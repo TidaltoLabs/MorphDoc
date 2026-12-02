@@ -316,7 +316,7 @@ GitHub Release 页面正文的基础；构建产物、校验和及详细验收�
 - 支持真实分页预览、固定 Chromium PDF 导出和 PDF 精确预览。
 - 支持长文档分页、页码导航、滚动同步以及 AIO Docker 容器部署。
 
-[Unreleased]: https://github.com/SkyJourney/MorphDoc/compare/v0.6.4...main
+[Unreleased]: https://github.com/TidaltoLabs/MorphDoc/compare/v0.6.4...main
 [0.6.4]: https://github.com/SkyJourney/MorphDoc/releases/tag/v0.6.4
 [0.6.2]: https://github.com/SkyJourney/MorphDoc/releases/tag/v0.6.2
 [0.6.1]: https://github.com/SkyJourney/MorphDoc/releases/tag/v0.6.1

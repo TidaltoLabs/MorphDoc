@@ -7,8 +7,8 @@
 
   面向结构化 Markdown 的主题化文档创作与发布工具
 
-  [![CI](https://github.com/SkyJourney/MorphDoc/actions/workflows/ci.yml/badge.svg)](https://github.com/SkyJourney/MorphDoc/actions/workflows/ci.yml)
-  [![Release](https://img.shields.io/github/v/release/SkyJourney/MorphDoc?label=release)](https://github.com/SkyJourney/MorphDoc/releases)
+  [![CI](https://github.com/TidaltoLabs/MorphDoc/actions/workflows/ci.yml/badge.svg)](https://github.com/TidaltoLabs/MorphDoc/actions/workflows/ci.yml)
+  [![Release](https://img.shields.io/github/v/release/TidaltoLabs/MorphDoc?label=release)](https://github.com/TidaltoLabs/MorphDoc/releases)
   [![License](https://img.shields.io/badge/license-Apache%202.0-green.svg)](LICENSE)
   [![Platform](https://img.shields.io/badge/platform-Web%20%7C%20Windows%20%7C%20macOS-lightgrey.svg)](#web-与桌面端)
   [![Node](https://img.shields.io/badge/node-%3E%3D22-brightgreen.svg)](#本地开发)
