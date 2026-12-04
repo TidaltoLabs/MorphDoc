@@ -166,6 +166,19 @@ pnpm run dev
 - API：http://localhost:3001
 - 健康检查：http://localhost:3001/api/health
 
+### 通用渲染包源码联调
+
+主题、分页、PDF 的独立仓库以平级子模块接入，路径为 `submodules/markdown-themes`、`submodules/paging-engine` 和 `submodules/paging-pdf`。需要联调时，初始化对应子模块并在其目录运行独立验证。例如：
+
+```sh
+git submodule update --init submodules/paging-engine
+pnpm --dir submodules/paging-engine install --frozen-lockfile
+pnpm --dir submodules/paging-engine exec playwright install chromium
+pnpm --dir submodules/paging-engine run check
+```
+
+MorphDoc 正式构建从锁文件安装 npm 发布包。仓库和 npm 包的对应关系见 [A1 通用渲染包设计](docs/architecture/A1-rendering-packages.md)。
+
 桌面端开发：
 
 ```text
