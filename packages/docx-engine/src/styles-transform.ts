@@ -1,9 +1,9 @@
-import type { DocxFontFamily } from "@morphdoc/core";
+import type { DocxFontFamily } from "@tidaltolabs/core";
 import type {
   DocxSlotStyleToken,
   DocxStyleSlotName,
   DocxThemeTokenSet
-} from "@morphdoc/docx-theme-engine";
+} from "@tidaltolabs/docx-theme-engine";
 import type { ResolvedDocxThemeStyle } from "./style-presets.js";
 import {
   DOCX_SLOT_WORD_STYLE_BINDINGS,

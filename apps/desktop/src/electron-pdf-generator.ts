@@ -7,7 +7,7 @@ import { performance } from "node:perf_hooks";
 import type {
   PagedDocumentPayload,
   PagedDocumentRenderResult
-} from "@morphdoc/core";
+} from "@tidaltolabs/core";
 import {
   PDF_RUNTIME_COMPLETE,
   PDF_RUNTIME_FAIL,

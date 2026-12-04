@@ -2,7 +2,7 @@ import {
   DOCX_STYLE_SLOT_NAMES,
   type DocxComputedStyle,
   type DocxThemeStyleCaptureRequest
-} from "@morphdoc/docx-theme-engine";
+} from "@tidaltolabs/docx-theme-engine";
 import { describe, expect, it, vi } from "vitest";
 import { captureDocxThemeStyleWithElectronWebContents } from "../src/electron-docx-theme-style.js";
 

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { defaultExportConfig } from "@morphdoc/core";
+import { defaultExportConfig } from "@tidaltolabs/core";
 import { describe, expect, it } from "vitest";
 import { applyPagedPageDecorations } from "../src/paged-page-decorations.js";
 import { createPagedPageSequence } from "../src/paged-page-sequence.js";

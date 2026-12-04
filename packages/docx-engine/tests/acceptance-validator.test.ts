@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { zipSync } from "fflate";
-import { defaultExportConfig } from "@morphdoc/core";
+import { defaultExportConfig } from "@tidaltolabs/core";
 import { inspectDocxAcceptance } from "../src/index.js";
 
 const encoder = new TextEncoder();

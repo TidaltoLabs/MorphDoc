@@ -8,7 +8,7 @@ import {
   type DocxMediaKind,
   type DocxDocumentLayoutPlan,
   type PreparedDocxMedia
-} from "@morphdoc/core";
+} from "@tidaltolabs/core";
 
 export interface PandocMediaMapItem {
   id: string;

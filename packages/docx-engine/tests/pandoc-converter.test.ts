@@ -12,8 +12,8 @@ import {
   defaultExportConfig,
   type PreparedDocxMedia,
   type ThemeManifest
-} from "@morphdoc/core";
-import type { DocxThemeTokenSet } from "@morphdoc/docx-theme-engine";
+} from "@tidaltolabs/core";
+import type { DocxThemeTokenSet } from "@tidaltolabs/docx-theme-engine";
 import {
   PandocDocxConversionError,
   PandocDocxConverter,

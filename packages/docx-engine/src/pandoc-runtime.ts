@@ -3,7 +3,7 @@ import {
   DOCX_PANDOC_VERSION,
   type DocxCapability,
   type DocxRuntimeStatus
-} from "@morphdoc/core";
+} from "@tidaltolabs/core";
 import {
   MAXIMUM_REFERENCE_DOCX_BYTES,
   readReferenceDocxPackage

@@ -2,23 +2,23 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createApplicationService } from "@morphdoc/application";
+import { createApplicationService } from "@tidaltolabs/application";
 import {
   DOCX_PANDOC_VERSION,
   defaultExportConfig
-} from "@morphdoc/core";
+} from "@tidaltolabs/core";
 import {
   DOCX_STYLE_SLOT_NAMES,
   createDocxThemeStyleFingerprint,
   normalizeDocxThemeMappingConfig,
   resolveDocxThemeTokens
-} from "@morphdoc/docx-theme-engine";
+} from "@tidaltolabs/docx-theme-engine";
 import {
   PandocRuntime,
   createDynamicReferenceDocx,
   readReferenceDocxPackage,
   resolveTokenFonts
-} from "@morphdoc/docx-engine";
+} from "@tidaltolabs/docx-engine";
 import { chromium } from "playwright";
 import { captureDocxThemeStyleWithPlaywrightPage } from "../dist/playwright-docx-theme-style.js";
 

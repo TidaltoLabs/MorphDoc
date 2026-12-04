@@ -3,7 +3,7 @@ import { readFile, realpath, stat } from "node:fs/promises";
 import { isIP } from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { extractMarkdownImageSources } from "@morphdoc/renderer";
+import { extractMarkdownImageSources } from "@tidaltolabs/renderer";
 
 export const MAXIMUM_IMAGE_COUNT = 50;
 export const MAXIMUM_IMAGE_BYTES = 8 * 1024 * 1024;

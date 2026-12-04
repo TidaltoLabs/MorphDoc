@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { themeFeatureSchema, type ThemeFeature } from "@morphdoc/core";
+import { themeFeatureSchema, type ThemeFeature } from "@tidaltolabs/core";
 import { describe, expect, it } from "vitest";
 import {
   defaultSeed,

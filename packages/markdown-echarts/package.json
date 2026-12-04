@@ -1,5 +1,5 @@
 {
-  "name": "@morphdoc/markdown-echarts",
+  "name": "@tidaltolabs/markdown-echarts",
   "version": "0.1.0",
   "private": true,
   "type": "module",

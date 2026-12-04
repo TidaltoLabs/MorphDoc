@@ -2,13 +2,13 @@ import {
   MarkdownDocumentParseError,
   renderMarkdown,
   type RenderedMarkdown
-} from "@morphdoc/renderer";
+} from "@tidaltolabs/renderer";
 import {
   docxExportRequestSchema,
   type DocxExportRequest,
   type ThemeManifest
-} from "@morphdoc/core";
-import type { DocxFontSource } from "@morphdoc/docx-engine";
+} from "@tidaltolabs/core";
+import type { DocxFontSource } from "@tidaltolabs/docx-engine";
 import {
   createThemeRegistry,
   type ThemeFontPackStatus,

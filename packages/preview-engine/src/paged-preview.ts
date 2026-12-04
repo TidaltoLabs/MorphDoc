@@ -3,7 +3,7 @@ import {
   type ExportConfig,
   type MarkdownDocumentMetadata,
   type PagedDocumentPayload
-} from "@morphdoc/core";
+} from "@tidaltolabs/core";
 export const PAGED_PREVIEW_MESSAGE_SCOPE = "morphdoc:paged-preview";
 
 export type PreviewMetadata = MarkdownDocumentMetadata;

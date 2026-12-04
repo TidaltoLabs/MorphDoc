@@ -1,4 +1,4 @@
-import echartsCss from "@morphdoc/markdown-echarts/styles.css?inline";
+import echartsCss from "@tidaltolabs/markdown-echarts/styles.css?inline";
 import {
   isPagedPreviewRenderRequest,
   PAGED_PREVIEW_MESSAGE_SCOPE,
@@ -9,7 +9,7 @@ import {
   resolvePagedRenderTarget,
   type PagedPreviewFrameMessage,
   type PagedPreviewPayload
-} from "@morphdoc/preview-engine";
+} from "@tidaltolabs/preview-engine";
 import katexCss from "katex/dist/katex.min.css?inline";
 import {
   beginPreviewFrameRender,

@@ -4,7 +4,7 @@ import {
   type DocxThemeStyleMode,
   type DocxThemeStyleOverrides,
   type ThemeManifest
-} from "@morphdoc/core";
+} from "@tidaltolabs/core";
 
 export interface NormalizedDocxThemeMappingConfig {
   mode: DocxThemeStyleMode;

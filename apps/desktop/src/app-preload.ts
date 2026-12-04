@@ -2,8 +2,8 @@ import { contextBridge, ipcRenderer } from "electron";
 import type {
   DocxExportRequestInput,
   PagedDocumentPayload
-} from "@morphdoc/core";
-import type { MarkdownRenderRequest } from "@morphdoc/application";
+} from "@tidaltolabs/core";
+import type { MarkdownRenderRequest } from "@tidaltolabs/application";
 import {
   DESKTOP_CONSUME_PENDING_MARKDOWN,
   DESKTOP_CREATE_NEW_WINDOW,

@@ -215,7 +215,7 @@ test("prepareRelease 从 git 读取上一个标签之后的提交、部署变化
 test("collectDependencyChanges 忽略工作区内部链接与没有基线的情形", () => {
   const directory = sampleRepository();
   const changes = collectDependencyChanges(directory, "v0.1.0");
-  assert.ok(changes.every((change) => !change.name.startsWith("@morphdoc/")));
+  assert.ok(changes.every((change) => !change.name.startsWith("@tidaltolabs/")));
   assert.deepEqual(collectDependencyChanges(directory, null), []);
 });
 

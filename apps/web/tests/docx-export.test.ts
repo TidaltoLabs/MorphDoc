@@ -3,7 +3,7 @@ import {
   DOCX_MIME_TYPE,
   defaultExportConfig,
   type DocxCapability
-} from "@morphdoc/core";
+} from "@tidaltolabs/core";
 import {
   createDocxDiagnosticsMessage,
   getDocxCapability,

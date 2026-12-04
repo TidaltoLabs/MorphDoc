@@ -1,4 +1,4 @@
-import type { ExportConfig } from "@morphdoc/core";
+import type { ExportConfig } from "@tidaltolabs/core";
 import { fitSvgDiagramsToPage } from "./diagram-page-fit.js";
 
 export function fitOversizedEChartsToPage(

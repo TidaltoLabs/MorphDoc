@@ -1,11 +1,11 @@
-import type { DocxFontFamily } from "@morphdoc/core";
+import type { DocxFontFamily } from "@tidaltolabs/core";
 import {
   docxThemeTokenSetSchema,
   type DocxResolvedStyleSlot,
   type DocxSlotStyleToken,
   type DocxStyleSlotName,
   type DocxThemeTokenSet
-} from "@morphdoc/docx-theme-engine";
+} from "@tidaltolabs/docx-theme-engine";
 
 export interface DocxWordStyleBinding {
   styleId: string;

@@ -1,5 +1,5 @@
 {
-  "name": "@morphdoc/document-visual-diff",
+  "name": "@tidaltolabs/document-visual-diff",
   "version": "0.1.0",
   "private": true,
   "type": "module",

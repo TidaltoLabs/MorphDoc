@@ -2,7 +2,7 @@ import {
   lengthToMillimeters,
   type FooterConfig,
   type HeaderConfig
-} from "@morphdoc/core";
+} from "@tidaltolabs/core";
 import {
   CONTENT_TYPES_NAMESPACE,
   OFFICE_RELATIONSHIP_NAMESPACE,

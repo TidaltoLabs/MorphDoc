@@ -1,4 +1,4 @@
-# @morphdoc/core
+# @tidaltolabs/core
 
 跨 Web、Server、Desktop 和渲染器共享的纯数据模型与校验规则。该包不
 依赖浏览器、Electron 或 Fastify，负责保证各运行端使用同一份协议。
@@ -31,7 +31,7 @@ import {
   defaultExportConfig,
   docxExportRequestSchema,
   exportConfigSchema
-} from "@morphdoc/core";
+} from "@tidaltolabs/core";
 
 const link = classifyDocumentLink("../docs/example.md");
 const config = exportConfigSchema.parse(defaultExportConfig);
@@ -64,8 +64,8 @@ PDF.js 注释层展示时再安全解码，避免 Chromium 将相对路径误转
 ## 开发与验证
 
 ```powershell
-pnpm --filter @morphdoc/core run dev
-pnpm --filter @morphdoc/core run test
-pnpm --filter @morphdoc/core run typecheck
-pnpm --filter @morphdoc/core run build
+pnpm --filter @tidaltolabs/core run dev
+pnpm --filter @tidaltolabs/core run test
+pnpm --filter @tidaltolabs/core run typecheck
+pnpm --filter @tidaltolabs/core run build
 ```

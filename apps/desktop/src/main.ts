@@ -12,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   createApplicationService,
   type ApplicationService
-} from "@morphdoc/application";
+} from "@tidaltolabs/application";
 import {
   parseFontPackResourceUrl,
   parseThemeResourceUrl

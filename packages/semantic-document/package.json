@@ -1,5 +1,5 @@
 {
-  "name": "@morphdoc/semantic-document",
+  "name": "@tidaltolabs/semantic-document",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -21,7 +21,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit --pretty false"
   },
   "dependencies": {
-    "@morphdoc/core": "workspace:*"
+    "@tidaltolabs/core": "workspace:*"
   },
   "devDependencies": {
     "vitest": "^4.1.10"

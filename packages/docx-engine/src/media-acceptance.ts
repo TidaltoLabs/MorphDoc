@@ -1,5 +1,5 @@
 import path from "node:path";
-import type { PreparedDocxMedia } from "@morphdoc/core";
+import type { PreparedDocxMedia } from "@tidaltolabs/core";
 import {
   DRAWING_NAMESPACE,
   OFFICE_RELATIONSHIP_NAMESPACE,

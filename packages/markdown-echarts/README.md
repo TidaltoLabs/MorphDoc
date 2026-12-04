@@ -1,12 +1,12 @@
-# @morphdoc/markdown-echarts
+# @tidaltolabs/markdown-echarts
 
 为 Markdown 增加安全、可验证、可复用的 ECharts YAML 围栏，
 并在浏览器中渲染为 SVG。
 
 该包不依赖 React、Paged.js 或特定 PDF 引擎。宿主可以将生成的
 HTML 用于网页预览，也可以在图表完成渲染后交给 Chromium 输出 PDF。
-本项目由 `@morphdoc/renderer` 接入围栏插件，再由
-`@morphdoc/preview-engine` 统一完成连续预览、分页适配和 SVG 冻结。
+本项目由 `@tidaltolabs/renderer` 接入围栏插件，再由
+`@tidaltolabs/preview-engine` 统一完成连续预览、分页适配和 SVG 冻结。
 
 ## 目录结构
 
@@ -248,7 +248,7 @@ markdown.use(markdownItECharts, {
 import MarkdownIt from "markdown-it";
 import {
   markdownItECharts
-} from "@morphdoc/markdown-echarts";
+} from "@tidaltolabs/markdown-echarts";
 
 const markdown = new MarkdownIt().use(markdownItECharts);
 const html = markdown.render(source);
@@ -262,8 +262,8 @@ const html = markdown.render(source);
 ```ts
 import {
   renderEChartsBlocks
-} from "@morphdoc/markdown-echarts/browser";
-import "@morphdoc/markdown-echarts/styles.css";
+} from "@tidaltolabs/markdown-echarts/browser";
+import "@tidaltolabs/markdown-echarts/styles.css";
 
 const outcomes = await renderEChartsBlocks(document, {
   outputMode: "inline-svg",
@@ -314,10 +314,10 @@ ECharts 围栏使用专用 `figure.md-echarts` DOM，不会套用普通代码围
 ## 开发与验证
 
 ```powershell
-pnpm --filter @morphdoc/markdown-echarts run dev
-pnpm --filter @morphdoc/markdown-echarts run test
-pnpm --filter @morphdoc/markdown-echarts run typecheck
-pnpm --filter @morphdoc/markdown-echarts run build
+pnpm --filter @tidaltolabs/markdown-echarts run dev
+pnpm --filter @tidaltolabs/markdown-echarts run test
+pnpm --filter @tidaltolabs/markdown-echarts run typecheck
+pnpm --filter @tidaltolabs/markdown-echarts run build
 ```
 
 参考：

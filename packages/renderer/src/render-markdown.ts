@@ -7,17 +7,17 @@ import type {
   MarkdownDocumentMetadata,
   RenderedMarkdownDocument,
   ThemeFeature
-} from "@morphdoc/core";
+} from "@tidaltolabs/core";
 import {
   classifyDocumentLink,
   documentProfileSchema,
   isSafeDocumentLink
-} from "@morphdoc/core";
-import { createSemanticDocumentModel } from "@morphdoc/semantic-document";
+} from "@tidaltolabs/core";
+import { createSemanticDocumentModel } from "@tidaltolabs/semantic-document";
 import {
   markdownItECharts,
   type MarkdownItEChartsErrorContext
-} from "@morphdoc/markdown-echarts";
+} from "@tidaltolabs/markdown-echarts";
 import matter from "gray-matter";
 import hljs from "highlight.js";
 import MarkdownIt from "markdown-it";
@@ -39,7 +39,7 @@ export class MarkdownDocumentParseError extends Error {
   }
 }
 
-export type { MarkdownDocumentMetadata } from "@morphdoc/core";
+export type { MarkdownDocumentMetadata } from "@tidaltolabs/core";
 
 export interface RenderMarkdownOptions {
   language?: string;

@@ -1,7 +1,7 @@
 import {
   docxStylePresetSchema,
   docxThemeStyleModeSchema
-} from "@morphdoc/core";
+} from "@tidaltolabs/core";
 import { z } from "zod";
 import { docxStyleSlotNameSchema } from "./slots.js";
 

@@ -1,5 +1,5 @@
 {
-  "name": "@morphdoc/desktop",
+  "name": "@tidaltolabs/desktop",
   "version": "0.6.7",
   "private": true,
   "productName": "MorphDoc",
@@ -30,10 +30,10 @@
     "verify:docx-theme-styles": "electron scripts/verify-docx-theme-styles.cjs"
   },
   "devDependencies": {
-    "@morphdoc/application": "workspace:*",
-    "@morphdoc/core": "workspace:*",
-    "@morphdoc/docx-engine": "workspace:*",
-    "@morphdoc/docx-theme-engine": "workspace:*",
+    "@tidaltolabs/application": "workspace:*",
+    "@tidaltolabs/core": "workspace:*",
+    "@tidaltolabs/docx-engine": "workspace:*",
+    "@tidaltolabs/docx-theme-engine": "workspace:*",
     "@types/node": "^24.10.1",
     "electron": "43.2.0",
     "electron-builder": "26.15.3",

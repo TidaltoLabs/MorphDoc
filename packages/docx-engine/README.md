@@ -1,4 +1,4 @@
-# @morphdoc/docx-engine
+# @tidaltolabs/docx-engine
 
 纯 Node.js 的 DOCX 模板和 Pandoc 编排核心。当前阶段负责读取固定 Pandoc
 版本的默认 `reference.docx`、验证 ZIP 安全边界，将归一化主题令牌和
@@ -15,7 +15,7 @@
 - 不依赖 Fastify、Electron 或浏览器 UI；
 - ZIP 使用纯 JavaScript `fflate`；
 - OOXML 使用 `@xmldom/xmldom`，不拼接未经转义的用户 XML；
-- 不解析任意主题 CSS，只消费 `@morphdoc/docx-theme-engine` 的受限
+- 不解析任意主题 CSS，只消费 `@tidaltolabs/docx-theme-engine` 的受限
   语义令牌；`docxStyle` 预设在槽位缺失时提供兼容降级；
 - 槽位只映射到稳定的标准或 `Md*` Word 样式，不包含主题 ID 分支；
 - Front Matter 结构、标题策略和分节意图只消费统一语义文档模型，不按
@@ -26,7 +26,7 @@
 - 每次转换使用独立临时目录、隔离 Pandoc data 目录并在 `finally` 清理；
 - 媒体映射检查顺序、PNG、像素、单图/总大小和物理显示尺寸；
 - 并发排队、跨端用例编排和错误协议映射由
-  `@morphdoc/application` 的 `DocxExportService` 统一负责。
+  `@tidaltolabs/application` 的 `DocxExportService` 统一负责。
 
 ## 安全限制
 
@@ -40,9 +40,9 @@
 ## 验证
 
 ```powershell
-pnpm --filter @morphdoc/docx-engine run test
-pnpm --filter @morphdoc/docx-engine run typecheck
-pnpm --filter @morphdoc/docx-engine run build
+pnpm --filter @tidaltolabs/docx-engine run test
+pnpm --filter @tidaltolabs/docx-engine run typecheck
+pnpm --filter @tidaltolabs/docx-engine run build
 pnpm run verify:docx-reference
 pnpm run verify:docx-conversion
 pnpm run verify:docx-acceptance

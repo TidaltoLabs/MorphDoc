@@ -14,7 +14,7 @@ import {
   type DocxTableLayout,
   type DocxTextBlockLayout,
   type PagedDocumentPayload
-} from "@morphdoc/core";
+} from "@tidaltolabs/core";
 import { PagedDocumentRuntime } from "./paged-document-runtime.js";
 import { stabilizePagedTableColumns } from "./paged-table-handler.js";
 

@@ -4,7 +4,7 @@ import {
   themeFeatureSchema,
   type PagedDocumentPayload,
   type PagedDocumentRenderResult
-} from "@morphdoc/core";
+} from "@tidaltolabs/core";
 
 const MAX_ARTICLE_HTML_LENGTH = 20 * 1024 * 1024;
 const MAX_THEME_CSS_LENGTH = 10 * 1024 * 1024;

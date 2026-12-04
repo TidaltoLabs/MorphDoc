@@ -1,4 +1,4 @@
-# @morphdoc/docx-theme-engine
+# @tidaltolabs/docx-theme-engine
 
 DOCX 主题映射引擎负责在浏览器主题 CSS 与 Word 样式之间建立稳定、可诊断
 的中间协议。
@@ -29,7 +29,7 @@ DOCX 主题映射引擎负责在浏览器主题 CSS 与 Word 样式之间建立�
 
 Server Playwright 与 Desktop Electron 适配器负责在现有受限浏览器生命周期
 中执行本包脚本；主题 CSS 和字体资源继续使用各平台已有的同源资源协议。
-`@morphdoc/application` 已负责指纹、快照缓存和令牌准备，
-`@morphdoc/docx-engine` 已消费本包令牌生成动态 `reference.docx`。
+`@tidaltolabs/application` 已负责指纹、快照缓存和令牌准备，
+`@tidaltolabs/docx-engine` 已消费本包令牌生成动态 `reference.docx`。
 Flex、Grid 和超出 Word 上限的装饰边不会静默丢弃，而是保留近似
 令牌与诊断，供语义文档结构层选择 Word 表格、分节或段落布局实现。

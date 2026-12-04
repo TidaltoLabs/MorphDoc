@@ -1,5 +1,5 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { decodeLocalDocumentLinkFromPdf } from "@morphdoc/core";
+import { decodeLocalDocumentLinkFromPdf } from "@tidaltolabs/core";
 
 export type PdfDestination = string | unknown[];
 

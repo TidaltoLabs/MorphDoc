@@ -2,8 +2,8 @@ import type { Page } from "playwright";
 import type {
   DocxMediaCaptureAdapter,
   DocxMediaCaptureRequest
-} from "@morphdoc/application";
-import type { DocxMediaCapturePlan } from "@morphdoc/core";
+} from "@tidaltolabs/application";
+import type { DocxMediaCapturePlan } from "@tidaltolabs/core";
 
 interface CaptureScreenshotResult {
   data: string;

@@ -252,7 +252,7 @@
 - 顺手发现并修复两个此前从未在 macOS 全新环境下暴露过的真实 bug：
   解压内置 Pandoc 时未保留 Unix 可执行权限位（`unzipSync` 不保留压缩包内权限，
   已补 `chmod 0o755`）；根 `package.json` 的 `build:web-runtime`/`dev`/`desktop:dev`
-  把 `@morphdoc/application` 排在其依赖的 `@morphdoc/preview-engine` 之前构建，
+  把 `@tidaltolabs/application` 排在其依赖的 `@tidaltolabs/preview-engine` 之前构建，
   在没有历史 `dist/` 残留的全新环境中会导致类型解析失败，已调整构建顺序。
 - 本机 macOS（Apple Silicon）实测：`pnpm run package:mac:arm64` 全链路成功，内置
   darwin-arm64 版 Pandoc 3.9.0.2 完成下载、哈希校验与真实 DOCX 冒烟转换；未打包
@@ -1506,7 +1506,7 @@ ECharts 第二阶段浏览器与 PDF 验证结果：
   `http://localhost:8080`；
 - 首页返回 200，`POST /api/render` 的 ECharts 冒烟请求返回
   `code`、`echarts` 功能标识和 `md-echarts` 安全占位；
-- 容器内 `@morphdoc/markdown-echarts` 工作区包可正常加载；
+- 容器内 `@tidaltolabs/markdown-echarts` 工作区包可正常加载；
 - 当前镜像已通过发布前手动验收，并作为 `v0.3.0` 发布镜像保留运行。
 
 此前主题阶段已使用浏览器插件完成视觉验证：

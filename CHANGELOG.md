@@ -80,8 +80,8 @@ GitHub Release 页面正文的基础；构建产物、校验和及详细验收�
   未保留 Unix 可执行权限位的问题（`unzipSync` 不保留压缩包内的权限信息），
   macOS/Linux 上解压出的二进制此前无法直接执行。
 - 修复根 `package.json` 中 `build:web-runtime`、`dev`、`desktop:dev` 三个
-  脚本的构建顺序错误：`@morphdoc/application` 依赖
-  `@morphdoc/preview-engine`，但被排在其构建之前，在没有历史 `dist/`
+  脚本的构建顺序错误：`@tidaltolabs/application` 依赖
+  `@tidaltolabs/preview-engine`，但被排在其构建之前，在没有历史 `dist/`
   残留的全新环境（如全新克隆 + 全新 `pnpm install`）中会导致类型解析失败。
 - 修正 `AGENTS.md` 中硬编码的 Windows 绝对路径与强制 PowerShell 语法，改为
   按当前 Shell 与仓库实际位置自适应。

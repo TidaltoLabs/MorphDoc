@@ -4,12 +4,12 @@ import { fileURLToPath } from "node:url";
 import {
   defaultExportConfig,
   themeManifestSchema
-} from "@morphdoc/core";
+} from "@tidaltolabs/core";
 import {
   PandocDocxConverter,
   PandocRuntime
-} from "@morphdoc/docx-engine";
-import { DOCX_STYLE_SLOT_NAMES } from "@morphdoc/docx-theme-engine";
+} from "@tidaltolabs/docx-engine";
+import { DOCX_STYLE_SLOT_NAMES } from "@tidaltolabs/docx-theme-engine";
 import { unzipSync } from "fflate";
 
 const directory = path.dirname(fileURLToPath(import.meta.url));

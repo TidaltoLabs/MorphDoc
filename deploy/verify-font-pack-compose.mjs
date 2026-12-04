@@ -5,7 +5,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { defaultExportConfig } from "@morphdoc/core";
+import { defaultExportConfig } from "@tidaltolabs/core";
 import { strFromU8, unzipSync } from "fflate";
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));

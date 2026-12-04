@@ -3,7 +3,7 @@ import {
   lengthToMillimeters,
   millimetersToCssPixels,
   type ExportConfig
-} from "@morphdoc/core";
+} from "@tidaltolabs/core";
 
 export interface DiagramDimensions {
   width: number;

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import { describe, expect, it, vi } from "vitest";
-import { encodeLocalDocumentLinkForPdf } from "@morphdoc/core";
+import { encodeLocalDocumentLinkForPdf } from "@tidaltolabs/core";
 import {
   createPdfAnnotationLinkService,
   resolvePdfDestinationPage,

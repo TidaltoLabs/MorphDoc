@@ -1,4 +1,4 @@
-# @morphdoc/semantic-document
+# @tidaltolabs/semantic-document
 
 统一语义文档模型构建器。该包把规范化 Front Matter 和正文标题信息转换为
 主题无关、渲染器无关的结构树，供 HTML/PDF 与 DOCX 共用。

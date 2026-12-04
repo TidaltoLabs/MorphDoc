@@ -12,7 +12,7 @@ import type {
   RenderedMarkdownDocument,
   ThemeCategory,
   DocumentProfileName
-} from "@morphdoc/core";
+} from "@tidaltolabs/core";
 
 declare global {
   const __APP_VERSION__: string;

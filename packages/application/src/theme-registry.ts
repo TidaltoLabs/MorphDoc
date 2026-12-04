@@ -17,7 +17,7 @@ import {
   themeManifestSchema,
   type DocxFontFace,
   type ThemeManifest
-} from "@morphdoc/core";
+} from "@tidaltolabs/core";
 import {
   discoverFontPacks,
   readInstalledFontPackAsset,
@@ -26,7 +26,7 @@ import {
   type FontPackFaceRequest,
   type FontPackRegistryResult,
   type ResolvedFontPackFace
-} from "@morphdoc/font-pack-registry";
+} from "@tidaltolabs/font-pack-registry";
 
 export interface ThemeRecord {
   manifest: ThemeManifest;

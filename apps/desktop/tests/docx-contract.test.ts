@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ApplicationRequestError,
   DocxExportServiceError
-} from "@morphdoc/application";
+} from "@tidaltolabs/application";
 import { toDesktopDocxExportFailure } from "../src/docx-contract.js";
 
 describe("Desktop DOCX IPC 契约", () => {
