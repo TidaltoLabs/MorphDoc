@@ -1,4 +1,4 @@
-import { defaultExportConfig } from "@morphdoc/core";
+import { defaultExportConfig } from "@tidaltolabs/morphdoc-core";
 import { describe, expect, it } from "vitest";
 import {
   buildPagedMediaCss,

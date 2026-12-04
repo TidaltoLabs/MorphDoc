@@ -3,7 +3,7 @@ import {
   MAXIMUM_DOCX_FONT_FACE_COUNT,
   MAXIMUM_DOCX_FONT_SOURCE_BYTES,
   MAXIMUM_DOCX_FONT_TOTAL_SOURCE_BYTES
-} from "@morphdoc/core";
+} from "@tidaltolabs/morphdoc-core";
 import fontverter from "fontverter";
 
 export const MAXIMUM_DOCX_FONT_SFNT_BYTES = 16 * 1024 * 1024;

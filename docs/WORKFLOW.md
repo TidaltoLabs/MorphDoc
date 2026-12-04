@@ -27,7 +27,22 @@ flowchart LR
 ## 2. 本地验证
 
 环境最低要求 Node.js 22（见 `package.json` 的 `engines`）；推荐使用 `.nvmrc` 指定的版本，CI 与容器固定使用它。pnpm 由 `package.json` 的 `packageManager`
-字段锁定（通过 Corepack 使用）。提交前运行：
+字段锁定（通过 Corepack 使用）。
+
+`packages/markdown-echarts` 是 submodule（独立仓库 <https://github.com/TidaltoLabs/markdown-echarts>），克隆时必须带上，否则 `pnpm install` 找不到该工作区包：
+
+```text
+git clone --recurse-submodules <仓库地址>
+```
+
+已经克隆的仓库用 `git submodule update --init --recursive` 补拉。子模块内容有更新时，先在子模块目录内提交并推送，再回到主仓库提交新的指针：
+
+```text
+git -C packages/markdown-echarts pull
+git add packages/markdown-echarts
+```
+
+提交前运行：
 
 ```text
 pnpm run ci:local
@@ -131,7 +146,7 @@ node scripts/stability.mjs --runs 10
 ### 4.5 端到端与视觉基线
 
 ```text
-pnpm run build:web-runtime && pnpm --filter @morphdoc/server run build
+pnpm run build:web-runtime && pnpm --filter @tidaltolabs/morphdoc-server run build
 pnpm run test:e2e
 ```
 

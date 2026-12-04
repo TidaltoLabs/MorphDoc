@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import type {
   SemanticDocumentModel,
   SemanticDocumentNode
-} from "@morphdoc/core";
+} from "@tidaltolabs/morphdoc-core";
 import type {
   DocxResolvedStyleSlot,
   DocxStyleSlotName,
   DocxThemeTokenSet
-} from "@morphdoc/docx-theme-engine";
+} from "@tidaltolabs/morphdoc-docx-theme-engine";
 import {
   createPandocStructurePlan,
   type PandocStructureBlock

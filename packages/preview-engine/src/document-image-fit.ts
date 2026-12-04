@@ -1,4 +1,4 @@
-import type { ExportConfig } from "@morphdoc/core";
+import type { ExportConfig } from "@tidaltolabs/morphdoc-core";
 import {
   calculateDiagramPageFit,
   ensurePageBreakAfter,

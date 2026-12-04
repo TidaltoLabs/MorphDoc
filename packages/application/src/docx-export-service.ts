@@ -4,13 +4,13 @@ import {
   type DocxCapability,
   type DocxExportErrorCode,
   type DocxExportResult
-} from "@morphdoc/core";
+} from "@tidaltolabs/morphdoc-core";
 import {
   PandocDocxConversionError,
   type PandocDocxConversionInput,
   type PandocDocxConversionResult,
   type PandocRuntimeResolution
-} from "@morphdoc/docx-engine";
+} from "@tidaltolabs/morphdoc-docx-engine";
 import {
   ApplicationRequestError,
   type ApplicationService,

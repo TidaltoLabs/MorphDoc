@@ -30,7 +30,7 @@ const metrics = ["lines", "statements", "functions", "branches"];
  * @returns {{ pkg: string, command: "test" | "build" }[]} 有序步骤
  */
 export function parseTestSteps(testScript) {
-  return [...testScript.matchAll(/--filter (@morphdoc\/[a-z0-9-]+) run (test|build)/gu)].map(
+  return [...testScript.matchAll(/--filter (@tidaltolabs\/[a-z0-9-]+) run (test|build)/gu)].map(
     (match) => ({ pkg: match[1], command: match[2] })
   );
 }
@@ -65,9 +65,9 @@ export function findViolations(measured, thresholds) {
   return violations;
 }
 
-/** 包名去掉作用域，作为目录与阈值键。 */
+/** 包名去掉作用域与 morphdoc 产品前缀，作为目录与阈值键。 */
 export function shortName(pkg) {
-  return pkg.replace(/^@morphdoc\//u, "");
+  return pkg.replace(/^@tidaltolabs\/(?:morphdoc-)?/u, "");
 }
 
 function run(command, args) {

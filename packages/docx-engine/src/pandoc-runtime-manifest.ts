@@ -1,4 +1,4 @@
-import { DOCX_PANDOC_VERSION } from "@morphdoc/core";
+import { DOCX_PANDOC_VERSION } from "@tidaltolabs/morphdoc-core";
 import runtimeManifest from "./pandoc-runtime.json" with { type: "json" };
 
 export interface PandocRuntimeArtifact {

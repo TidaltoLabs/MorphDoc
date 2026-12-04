@@ -1,5 +1,5 @@
 {
-  "name": "@morphdoc/preview-engine",
+  "name": "@tidaltolabs/morphdoc-preview-engine",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -21,8 +21,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit --pretty false"
   },
   "dependencies": {
-    "@morphdoc/core": "workspace:*",
-    "@morphdoc/markdown-echarts": "workspace:*",
+    "@tidaltolabs/morphdoc-core": "workspace:*",
+    "@tidaltolabs/markdown-echarts": "workspace:*",
     "@mermaid-js/layout-elk": "0.2.2",
     "echarts": "6.1.0",
     "mermaid": "11.16.0",

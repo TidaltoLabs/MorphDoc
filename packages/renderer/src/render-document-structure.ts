@@ -2,7 +2,7 @@ import type {
   SemanticDocumentModel,
   SemanticDocumentNode,
   SemanticDocumentRole
-} from "@morphdoc/core";
+} from "@tidaltolabs/morphdoc-core";
 
 export interface RenderedDocumentStructure {
   profile: NonNullable<SemanticDocumentModel["profile"]>;

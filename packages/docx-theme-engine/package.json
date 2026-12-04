@@ -1,5 +1,5 @@
 {
-  "name": "@morphdoc/docx-theme-engine",
+  "name": "@tidaltolabs/morphdoc-docx-theme-engine",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -21,7 +21,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit --pretty false"
   },
   "dependencies": {
-    "@morphdoc/core": "workspace:*",
+    "@tidaltolabs/morphdoc-core": "workspace:*",
     "zod": "^4.1.13"
   },
   "devDependencies": {

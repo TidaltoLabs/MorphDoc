@@ -3,7 +3,7 @@ import { performance } from "node:perf_hooks";
 import type {
   PagedDocumentPayload,
   PagedDocumentRenderResult
-} from "@morphdoc/core";
+} from "@tidaltolabs/morphdoc-core";
 
 export type PdfRenderPayload = PagedDocumentPayload;
 

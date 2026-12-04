@@ -31,7 +31,7 @@ if (macTargetArch && macTargetArch !== "arm64" && macTargetArch !== "x64") {
 module.exports = {
   appId: brand.appId,
   productName: brand.englishName,
-  copyright: "Copyright © YIXIONG Tech.ltd",
+  copyright: "Copyright © TidaltoLabs",
   asar: true,
   electronLanguages: ["zh-CN", "en-US"],
   directories: {

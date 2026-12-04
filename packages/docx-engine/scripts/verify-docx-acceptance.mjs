@@ -5,15 +5,15 @@ import {
   DOCX_PANDOC_VERSION,
   defaultExportConfig,
   themeManifestSchema
-} from "@morphdoc/core";
+} from "@tidaltolabs/morphdoc-core";
 import {
   PandocDocxConverter,
   PandocRuntime,
   createDocxMediaAcceptanceExpectation,
   inspectDocxAcceptance,
   resolveReferencePageOptions
-} from "@morphdoc/docx-engine";
-import { DOCX_STYLE_SLOT_NAMES } from "@morphdoc/docx-theme-engine";
+} from "@tidaltolabs/morphdoc-docx-engine";
+import { DOCX_STYLE_SLOT_NAMES } from "@tidaltolabs/morphdoc-docx-theme-engine";
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
 const packageDirectory = path.resolve(directory, "..");

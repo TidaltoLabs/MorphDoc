@@ -1,4 +1,4 @@
-import { themeManifestSchema } from "@morphdoc/core";
+import { themeManifestSchema } from "@tidaltolabs/morphdoc-core";
 import { describe, expect, it } from "vitest";
 import {
   DOCX_STYLE_SLOTS,

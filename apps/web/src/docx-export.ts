@@ -2,7 +2,7 @@ import {
   DOCX_MIME_TYPE,
   type DocxCapability,
   type DocxExportRequestInput
-} from "@morphdoc/core";
+} from "@tidaltolabs/morphdoc-core";
 import { parseContentDispositionFileName } from "./pdf-export";
 
 export interface DocxExportResult {

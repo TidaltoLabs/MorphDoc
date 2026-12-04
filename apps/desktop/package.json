@@ -1,10 +1,10 @@
 {
-  "name": "@morphdoc/desktop",
+  "name": "@tidaltolabs/morphdoc-desktop",
   "version": "0.6.7",
   "private": true,
   "productName": "MorphDoc",
   "description": "墨呈桌面端：面向结构化 Markdown 的主题化文档创作与发布工具",
-  "author": "YIXIONG Tech.ltd",
+  "author": "TidaltoLabs",
   "type": "module",
   "main": "dist/main.js",
   "scripts": {
@@ -30,10 +30,10 @@
     "verify:docx-theme-styles": "electron scripts/verify-docx-theme-styles.cjs"
   },
   "devDependencies": {
-    "@morphdoc/application": "workspace:*",
-    "@morphdoc/core": "workspace:*",
-    "@morphdoc/docx-engine": "workspace:*",
-    "@morphdoc/docx-theme-engine": "workspace:*",
+    "@tidaltolabs/morphdoc-application": "workspace:*",
+    "@tidaltolabs/morphdoc-core": "workspace:*",
+    "@tidaltolabs/morphdoc-docx-engine": "workspace:*",
+    "@tidaltolabs/morphdoc-docx-theme-engine": "workspace:*",
     "@types/node": "^24.10.1",
     "electron": "43.2.0",
     "electron-builder": "26.15.3",

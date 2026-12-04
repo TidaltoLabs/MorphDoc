@@ -20,8 +20,8 @@ import {
   type PreparedDocxMedia,
   type SemanticDocumentModel,
   type ThemeManifest
-} from "@morphdoc/core";
-import type { DocxThemeTokenSet } from "@morphdoc/docx-theme-engine";
+} from "@tidaltolabs/morphdoc-core";
+import type { DocxThemeTokenSet } from "@tidaltolabs/morphdoc-docx-theme-engine";
 import {
   createDynamicReferenceCacheKey,
   createDynamicReferenceDocx,

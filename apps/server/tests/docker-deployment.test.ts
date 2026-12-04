@@ -29,7 +29,7 @@ describe("Docker 部署契约", () => {
         `COPY packages/${workspace}/package.json packages/${workspace}/package.json`
       );
       expect(dockerfile).toContain(
-        `pnpm --filter @morphdoc/${workspace} run build`
+        `pnpm --filter @tidaltolabs/morphdoc-${workspace} run build`
       );
       expect(dockerfile).toContain(
         `/app/packages/${workspace}/dist ./packages/${workspace}/dist`

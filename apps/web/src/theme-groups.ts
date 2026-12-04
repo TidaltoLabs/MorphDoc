@@ -1,4 +1,4 @@
-import type { ThemeCategory } from "@morphdoc/core";
+import type { ThemeCategory } from "@tidaltolabs/morphdoc-core";
 import type { ThemeSummary } from "./application-backend";
 
 const themeCategoryOrder: readonly ThemeCategory[] = [

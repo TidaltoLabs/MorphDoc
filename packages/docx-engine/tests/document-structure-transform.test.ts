@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DocxThemeTokenSet } from "@morphdoc/docx-theme-engine";
+import type { DocxThemeTokenSet } from "@tidaltolabs/morphdoc-docx-theme-engine";
 import {
   finalizeGeneratedDocxStructure,
   readGeneratedDocxPackage,

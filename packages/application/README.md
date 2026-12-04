@@ -1,8 +1,8 @@
-# @morphdoc/application
+# @tidaltolabs/morphdoc-application
 
 Web Server 与 Electron Desktop 共用的应用服务层，组合
-`@morphdoc/core`、`@morphdoc/renderer` 和
-`@morphdoc/docx-engine`，统一处理 Markdown 渲染、主题发现、主题资源、
+`@tidaltolabs/morphdoc-core`、`@tidaltolabs/morphdoc-renderer` 和
+`@tidaltolabs/morphdoc-docx-engine`，统一处理 Markdown 渲染、主题发现、主题资源、
 图片资源和 DOCX 导出编排。Fastify 与 Electron IPC 只负责传输和平台
 能力适配。
 
@@ -29,7 +29,7 @@ tests/
 ## 使用
 
 ```ts
-import { createApplicationService } from "@morphdoc/application";
+import { createApplicationService } from "@tidaltolabs/morphdoc-application";
 
 const service = createApplicationService({
   bundledRoot,
@@ -77,8 +77,8 @@ Clean。额外主题从平台传入的
 ## 开发与验证
 
 ```powershell
-pnpm --filter @morphdoc/application run dev
-pnpm --filter @morphdoc/application run test
-pnpm --filter @morphdoc/application run typecheck
-pnpm --filter @morphdoc/application run build
+pnpm --filter @tidaltolabs/morphdoc-application run dev
+pnpm --filter @tidaltolabs/morphdoc-application run test
+pnpm --filter @tidaltolabs/morphdoc-application run typecheck
+pnpm --filter @tidaltolabs/morphdoc-application run build
 ```

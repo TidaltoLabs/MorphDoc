@@ -390,11 +390,11 @@ function readJsonAt(root, ref, path) {
   }
 }
 
-/** 依赖表中的工作区内部链接（workspace:*、@morphdoc/*）不是外部依赖，不列入变更。 */
+/** 依赖表中的工作区内部链接（workspace:*、@tidaltolabs/*）不是外部依赖，不列入变更。 */
 function externalDependencies(manifest) {
   const merged = { ...manifest?.dependencies, ...manifest?.devDependencies };
   return Object.fromEntries(
-    Object.entries(merged).filter(([name, range]) => !name.startsWith("@morphdoc/") && !String(range).startsWith("workspace:"))
+    Object.entries(merged).filter(([name, range]) => !name.startsWith("@tidaltolabs/") && !String(range).startsWith("workspace:"))
   );
 }
 

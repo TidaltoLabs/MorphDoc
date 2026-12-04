@@ -2,7 +2,7 @@ import path from "node:path";
 import type {
   ExportConfig,
   SemanticDocumentModel
-} from "@morphdoc/core";
+} from "@tidaltolabs/morphdoc-core";
 import {
   OFFICE_RELATIONSHIP_NAMESPACE,
   PACKAGE_RELATIONSHIP_NAMESPACE,

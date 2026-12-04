@@ -7,7 +7,7 @@ const isCi = Boolean(process.env.CI);
  *
  * 启动真实应用栈：Fastify 服务（渲染 API）+ `vite preview` 托管已构建的前端，
  * 后者通过 vite.config.ts 中已有的代理把 /api 转发到服务。运行前需要先构建：
- *   pnpm run build:web-runtime && pnpm --filter @morphdoc/server run build
+ *   pnpm run build:web-runtime && pnpm --filter @tidaltolabs/morphdoc-server run build
  *
  * 视觉基线只在 Linux 上生成与比对：不同操作系统的字体栅格化不同，跨平台比较会持续
  * 误报。基线更新流程见 docs/WORKFLOW.md。
@@ -55,7 +55,7 @@ export default defineConfig({
     },
     {
       command:
-        "pnpm --filter @morphdoc/web exec vite preview --host 127.0.0.1 --port 5173 --strictPort",
+        "pnpm --filter @tidaltolabs/morphdoc-web exec vite preview --host 127.0.0.1 --port 5173 --strictPort",
       cwd: "..",
       url: "http://127.0.0.1:5173/",
       reuseExistingServer: !isCi,

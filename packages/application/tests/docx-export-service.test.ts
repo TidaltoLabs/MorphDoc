@@ -4,13 +4,13 @@ import {
   type DocxCapability,
   type PreparedDocxMedia,
   type ThemeManifest
-} from "@morphdoc/core";
+} from "@tidaltolabs/morphdoc-core";
 import type {
   PandocDocxConversionInput,
   PandocDocxConversionResult,
   PandocRuntimeResolution
-} from "@morphdoc/docx-engine";
-import type { DocxThemeTokenSet } from "@morphdoc/docx-theme-engine";
+} from "@tidaltolabs/morphdoc-docx-engine";
+import type { DocxThemeTokenSet } from "@tidaltolabs/morphdoc-docx-theme-engine";
 import {
   DocxExportService,
   readDocxExportRuntimeLimits,

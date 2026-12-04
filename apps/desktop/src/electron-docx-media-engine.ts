@@ -2,11 +2,11 @@ import { BrowserWindow } from "electron";
 import type {
   DocxMediaCaptureAdapter,
   DocxMediaCaptureRequest
-} from "@morphdoc/application";
+} from "@tidaltolabs/morphdoc-application";
 import type {
   DocxThemeStyleCaptureAdapter,
   DocxThemeStyleCaptureRequest
-} from "@morphdoc/docx-theme-engine";
+} from "@tidaltolabs/morphdoc-docx-theme-engine";
 import { captureDocxMediaWithElectronWebContents } from "./electron-docx-media-capture.js";
 import { captureDocxThemeStyleWithElectronWebContents } from "./electron-docx-theme-style.js";
 import { isAllowedPdfRuntimeUrl } from "./pdf-contract.js";

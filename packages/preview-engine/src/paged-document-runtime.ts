@@ -1,7 +1,7 @@
 import type {
   PagedDocumentRenderResult,
   PagedDocumentTimings
-} from "@morphdoc/core";
+} from "@tidaltolabs/morphdoc-core";
 import {
   Previewer,
   type PagedBreakToken
@@ -68,7 +68,7 @@ import { applyPagedPageDecorations } from "./paged-page-decorations.js";
 export type {
   PagedDocumentRenderResult,
   PagedDocumentTimings
-} from "@morphdoc/core";
+} from "@tidaltolabs/morphdoc-core";
 
 export interface PagedDocumentRenderOptions {
   target: PagedRenderTarget;
@@ -337,7 +337,7 @@ export class PagedDocumentRuntime {
     | undefined;
   private echartsPromise:
     | Promise<
-        typeof import("@morphdoc/markdown-echarts/browser")
+        typeof import("@tidaltolabs/markdown-echarts/browser")
       >
     | undefined;
   private continuousSignatures: string[] = [];
@@ -530,7 +530,7 @@ export class PagedDocumentRuntime {
   private loadECharts() {
     if (!this.echartsPromise) {
       this.echartsPromise = import(
-        "@morphdoc/markdown-echarts/browser"
+        "@tidaltolabs/markdown-echarts/browser"
       );
     }
     return this.echartsPromise;

@@ -4,7 +4,7 @@ import {
   type DocxStylePreset,
   type DocxThemeStyle,
   type ThemeManifest
-} from "@morphdoc/core";
+} from "@tidaltolabs/morphdoc-core";
 
 export interface ResolvedDocxThemeStyle {
   preset: DocxStylePreset;

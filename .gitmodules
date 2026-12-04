@@ -1,0 +1,3 @@
+[submodule "packages/markdown-echarts"]
+	path = packages/markdown-echarts
+	url = git@github.com:TidaltoLabs/markdown-echarts.git

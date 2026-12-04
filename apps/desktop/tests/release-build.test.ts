@@ -41,12 +41,12 @@ describe("桌面发行构建链", () => {
     const desktopManifest = readManifest(`${desktopRoot}/package.json`);
     const webBuild = rootManifest.scripts?.["build:web-runtime"] ?? "";
     const expectedWorkspaces = [
-      "@morphdoc/markdown-echarts",
-      "@morphdoc/core",
-      "@morphdoc/renderer",
-      "@morphdoc/preview-engine",
-      "@morphdoc/application",
-      "@morphdoc/web"
+      "@tidaltolabs/markdown-echarts",
+      "@tidaltolabs/morphdoc-core",
+      "@tidaltolabs/morphdoc-renderer",
+      "@tidaltolabs/morphdoc-preview-engine",
+      "@tidaltolabs/morphdoc-application",
+      "@tidaltolabs/morphdoc-web"
     ];
 
     let previousIndex = -1;
@@ -72,7 +72,7 @@ describe("桌面发行构建链", () => {
       "pnpm run prepare:pandoc"
     );
     expect(rootManifest.scripts?.["desktop:package"]).toBe(
-      "pnpm run build:font-pack && pnpm --filter @morphdoc/desktop run package"
+      "pnpm run build:font-pack && pnpm --filter @tidaltolabs/morphdoc-desktop run package"
     );
     expect(rootManifest.scripts?.["desktop:make"]).toBe(
       "pnpm run build:font-pack && node scripts/build-desktop-release.mjs"
@@ -255,7 +255,7 @@ describe("桌面发行构建链", () => {
       "COPY samples ./samples"
     );
     const webBuildIndex = dockerfile.indexOf(
-      "pnpm --filter @morphdoc/web run build"
+      "pnpm --filter @tidaltolabs/morphdoc-web run build"
     );
 
     expect(samplesBuildCopyIndex).toBeGreaterThan(-1);

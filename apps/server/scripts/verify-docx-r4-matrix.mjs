@@ -3,7 +3,7 @@ import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { defaultExportConfig, themeManifestSchema } from "@morphdoc/core";
+import { defaultExportConfig, themeManifestSchema } from "@tidaltolabs/morphdoc-core";
 import { unzipSync } from "fflate";
 import matter from "gray-matter";
 import { buildApp } from "../dist/app.js";

@@ -1,6 +1,35 @@
 # 墨呈进度
 
-最后更新：2026-11-27
+最后更新：2026-12-04
+
+## 仓库迁移与包名重构（2026-12-04）
+
+**状态**：仓库已迁移到 `TidaltoLabs` 组织，身份、包名与文档已统一，`markdown-echarts` 已拆分为独立公开仓库并以 submodule 接入。**本地 `main` 有 5 个提交尚未推送**；npm 发布因账号两步验证待完成。
+
+**仓库身份**（提交 `3a0f94d`、`9ccc6ae`）：
+
+- 远端、README 徽章与 `CHANGELOG.md` 的 Unreleased 对比链接指向 `TidaltoLabs`；
+- `CHANGELOG.md` 与 `docs/releases/` 下 53 处旧组织链接、`NOTICE` 与 `docs/V0.6.0_DESIGN.md` 的版权主体、桌面端 `author`、`electron-builder` copyright 与字体安装器 Publisher 全部改为 TidaltoLabs；
+- 发行说明生成器测试的临时 git 身份与 v0.6.5 发行说明中的历史身份改用 `TidaltoLabs <contact@tidalto.com>`；
+- Git 提交作者仍使用个人身份，历史提交未改写。
+
+**包名**（提交 `42061a0`、`e033a18`）：
+
+- 14 个工作区包的作用域从 `@morphdoc` 改为 `@tidaltolabs`；
+- 除 `markdown-echarts` 外的 13 个包再加 `morphdoc` 前缀（如 `@tidaltolabs/morphdoc-core`），目录名保持不变；
+- `scripts/coverage.mjs` 的 `shortName` 同时剥离作用域与产品前缀，`coverage-thresholds.json` 的 14 个短名键不变；
+- `apps/server/tests/docker-deployment.test.ts` 的模板拼接断言同步改名。
+
+**markdown-echarts 拆分**（提交 `7bac2e3`）：
+
+- 独立公开仓库 <https://github.com/TidaltoLabs/markdown-echarts>，历史压缩为单个初始提交，含独立 README、`docs/USAGE.md` 使用指南、`LICENSE`、`NOTICE` 与 CI；
+- 主仓库 `packages/markdown-echarts` 改为 submodule，指针 `a0a6af3`（发布前把 `NOTICE` 纳入 `files` 的提交）；
+- 4 个 workflow 的 13 处 `actions/checkout` 增加 `submodules: recursive`，`README.md` 与 `deploy/README.md` 补充克隆需带 submodule；
+- 独立仓库 `package.json` 已配置 `publishConfig.access: "public"`；`@tidaltolabs/markdown-echarts@0.1.0` 的 npm 发布因账号两步验证待完成（需要一次性验证码，或启用 bypass 2FA 的 granular access token）。
+
+**验证**：改名与拆分后 `pnpm install --frozen-lockfile`、`pnpm run typecheck`、`pnpm test`、`pnpm run build`、`pnpm run test:coverage` 与 `git diff --check` 全部通过；覆盖率棘轮的 14 个包全部命中阈值键。
+
+**下一步**：完成 npm 发布 → 推送主仓库提交并开 PR（`main` 有分支保护，9 项必需检查）。
 
 ## 进行中：分页缺陷修复与 v0.6.7 发布准备（2026-11-27）
 
@@ -100,7 +129,7 @@
 
 ## 版本与 PR 记录（#5 至 #19）
 
-- #5 统一版本号来源，建立 `version:check`；#6 `version:set` 生成 CHANGELOG 与发行说明骨架；#7 测试临时仓库身份改为 SkyJourney。
+- #5 统一版本号来源，建立 `version:check`；#6 `version:set` 生成 CHANGELOG 与发行说明骨架；#7 测试临时仓库身份改为 TidaltoLabs。
 - #8、#9、#10 修复发行说明生成器：占位检查忽略折叠的提交正文、末尾只保留单个换行、折叠块只做精确匹配。
 - #11、#12、#13 发布 v0.6.5：发布提交使用 `release:` 前缀，标签指向 `29e0ff3`。
 - #14 CI 与发布基线升级到 Node 26，action 升级到 node24 运行时。
@@ -252,7 +281,7 @@
 - 顺手发现并修复两个此前从未在 macOS 全新环境下暴露过的真实 bug：
   解压内置 Pandoc 时未保留 Unix 可执行权限位（`unzipSync` 不保留压缩包内权限，
   已补 `chmod 0o755`）；根 `package.json` 的 `build:web-runtime`/`dev`/`desktop:dev`
-  把 `@morphdoc/application` 排在其依赖的 `@morphdoc/preview-engine` 之前构建，
+  把 `@tidaltolabs/morphdoc-application` 排在其依赖的 `@tidaltolabs/morphdoc-preview-engine` 之前构建，
   在没有历史 `dist/` 残留的全新环境中会导致类型解析失败，已调整构建顺序。
 - 本机 macOS（Apple Silicon）实测：`pnpm run package:mac:arm64` 全链路成功，内置
   darwin-arm64 版 Pandoc 3.9.0.2 完成下载、哈希校验与真实 DOCX 冒烟转换；未打包
@@ -1340,7 +1369,7 @@ git diff --check
 - 容器代码块回归 PDF 返回 HTTP 200，共 2 页、64,721 字节，
   Mermaid/ECharts 错误数均为 0；视觉检查确认长 SQL 正确换行、跨页
   连续、24 个字段完整且没有右侧越界。
-- 本机 NSIS 安装项版本为 `0.5.1`，发布者为 `YIXIONG Tech.ltd`；
+- 本机 NSIS 安装项版本为 `0.5.1`，发布者为 `TidaltoLabs`；
   用户完成安装和桌面端手动验收，未发现发布阻塞问题。
 
 2026-07-28 在当前完整工作区成功执行：
@@ -1506,7 +1535,7 @@ ECharts 第二阶段浏览器与 PDF 验证结果：
   `http://localhost:8080`；
 - 首页返回 200，`POST /api/render` 的 ECharts 冒烟请求返回
   `code`、`echarts` 功能标识和 `md-echarts` 安全占位；
-- 容器内 `@morphdoc/markdown-echarts` 工作区包可正常加载；
+- 容器内 `@tidaltolabs/markdown-echarts` 工作区包可正常加载；
 - 当前镜像已通过发布前手动验收，并作为 `v0.3.0` 发布镜像保留运行。
 
 此前主题阶段已使用浏览器插件完成视觉验证：

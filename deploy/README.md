@@ -9,6 +9,8 @@ Playwright Chromium 生成 PDF，并使用固定 Pandoc `3.9.0.2` 生成
 
 要求已经安装并启动 Docker Desktop。
 
+构建镜像需要 `packages/markdown-echarts` 的内容，它以 submodule 引用：克隆仓库时必须带上 submodule（`git clone --recurse-submodules`），已经克隆的仓库先执行 `git submodule update --init --recursive`。
+
 ```text
 docker compose -f deploy/compose.yaml up --build -d
 docker compose -f deploy/compose.yaml ps

@@ -4,7 +4,7 @@ import { zipSync } from "fflate";
 import {
   DOCX_PANDOC_VERSION,
   type DocxRuntimeStatus
-} from "@morphdoc/core";
+} from "@tidaltolabs/morphdoc-core";
 import {
   PandocRuntime,
   probePandocRuntime,

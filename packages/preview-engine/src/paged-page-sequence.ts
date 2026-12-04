@@ -1,7 +1,7 @@
 import type {
   PagedDocumentPayload,
   SemanticDocumentSectionIntent
-} from "@morphdoc/core";
+} from "@tidaltolabs/morphdoc-core";
 
 export type PagedPageKind = "cover" | "body-first" | "body-rest";
 

@@ -1,5 +1,5 @@
 import path from "node:path";
-import { MAXIMUM_DOCX_OUTPUT_BYTES } from "@morphdoc/core";
+import { MAXIMUM_DOCX_OUTPUT_BYTES } from "@tidaltolabs/morphdoc-core";
 import {
   CONTENT_TYPES_NAMESPACE,
   OFFICE_RELATIONSHIP_NAMESPACE,
