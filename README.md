@@ -152,6 +152,18 @@ logos/                  应用图标源文件
 
 要求 Node.js 22 或更高版本；推荐使用仓库根目录 `.nvmrc` 指定的版本（当前 26.13.1，与 CI 和容器镜像一致）。
 
+`packages/markdown-echarts` 已拆分为独立仓库并以 submodule 引用，克隆时必须带上 submodule，否则 `pnpm install` 找不到该工作区包：
+
+```text
+git clone --recurse-submodules git@github.com:TidaltoLabs/MorphDoc.git
+```
+
+已经克隆过的仓库补拉即可：
+
+```text
+git submodule update --init --recursive
+```
+
 ```text
 pnpm install
 pnpm run dev

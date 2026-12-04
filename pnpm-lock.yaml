@@ -8,6 +8,12 @@ importers:
 
   .:
     devDependencies:
+      '@napi-rs/canvas':
+        specifier: 1.0.2
+        version: 1.0.2
+      '@playwright/test':
+        specifier: 1.62.0
+        version: 1.62.0
       '@tidaltolabs/morphdoc-application':
         specifier: workspace:*
         version: link:packages/application
@@ -20,12 +26,6 @@ importers:
       '@tidaltolabs/morphdoc-docx-theme-engine':
         specifier: workspace:*
         version: link:packages/docx-theme-engine
-      '@napi-rs/canvas':
-        specifier: 1.0.2
-        version: 1.0.2
-      '@playwright/test':
-        specifier: 1.62.0
-        version: 1.62.0
       '@types/node':
         specifier: ^24.19.2
         version: 24.19.2
@@ -147,12 +147,12 @@ importers:
       '@codemirror/view':
         specifier: ^6.43.7
         version: 6.43.15
-      '@tidaltolabs/morphdoc-core':
-        specifier: workspace:*
-        version: link:../../packages/core
       '@tidaltolabs/markdown-echarts':
         specifier: workspace:*
         version: link:../../packages/markdown-echarts
+      '@tidaltolabs/morphdoc-core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@tidaltolabs/morphdoc-preview-engine':
         specifier: workspace:*
         version: link:../../packages/preview-engine
@@ -344,6 +344,9 @@ importers:
       markdown-it:
         specifier: ^14.3.0
         version: 14.3.3
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
       vitest:
         specifier: ^4.1.10
         version: 4.1.12(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(happy-dom@20.11.1)(vite@7.3.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
@@ -353,12 +356,12 @@ importers:
       '@mermaid-js/layout-elk':
         specifier: 0.2.2
         version: 0.2.2(mermaid@11.16.0)
-      '@tidaltolabs/morphdoc-core':
-        specifier: workspace:*
-        version: link:../core
       '@tidaltolabs/markdown-echarts':
         specifier: workspace:*
         version: link:../markdown-echarts
+      '@tidaltolabs/morphdoc-core':
+        specifier: workspace:*
+        version: link:../core
       echarts:
         specifier: 6.1.0
         version: 6.1.0
@@ -390,12 +393,12 @@ importers:
       '@mdit/plugin-tasklist':
         specifier: ^1.0.1
         version: 1.1.4(markdown-it@14.3.3)
-      '@tidaltolabs/morphdoc-core':
-        specifier: workspace:*
-        version: link:../core
       '@tidaltolabs/markdown-echarts':
         specifier: workspace:*
         version: link:../markdown-echarts
+      '@tidaltolabs/morphdoc-core':
+        specifier: workspace:*
+        version: link:../core
       '@tidaltolabs/morphdoc-semantic-document':
         specifier: workspace:*
         version: link:../semantic-document
