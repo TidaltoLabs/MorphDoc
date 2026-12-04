@@ -1,6 +1,35 @@
 # 墨呈进度
 
-最后更新：2026-11-27
+最后更新：2026-12-04
+
+## 仓库迁移与包名重构（2026-12-04）
+
+**状态**：仓库已迁移到 `TidaltoLabs` 组织，身份、包名与文档已统一，`markdown-echarts` 已拆分为独立公开仓库并以 submodule 接入。**本地 `main` 有 5 个提交尚未推送**；npm 发布因账号两步验证待完成。
+
+**仓库身份**（提交 `3a0f94d`、`9ccc6ae`）：
+
+- 远端、README 徽章与 `CHANGELOG.md` 的 Unreleased 对比链接指向 `TidaltoLabs`；
+- `CHANGELOG.md` 与 `docs/releases/` 下 53 处旧组织链接、`NOTICE` 与 `docs/V0.6.0_DESIGN.md` 的版权主体、桌面端 `author`、`electron-builder` copyright 与字体安装器 Publisher 全部改为 TidaltoLabs；
+- 发行说明生成器测试的临时 git 身份与 v0.6.5 发行说明中的历史身份改用 `TidaltoLabs <contact@tidalto.com>`；
+- Git 提交作者仍使用个人身份，历史提交未改写。
+
+**包名**（提交 `42061a0`、`e033a18`）：
+
+- 14 个工作区包的作用域从 `@morphdoc` 改为 `@tidaltolabs`；
+- 除 `markdown-echarts` 外的 13 个包再加 `morphdoc` 前缀（如 `@tidaltolabs/morphdoc-core`），目录名保持不变；
+- `scripts/coverage.mjs` 的 `shortName` 同时剥离作用域与产品前缀，`coverage-thresholds.json` 的 14 个短名键不变；
+- `apps/server/tests/docker-deployment.test.ts` 的模板拼接断言同步改名。
+
+**markdown-echarts 拆分**（提交 `7bac2e3`）：
+
+- 独立公开仓库 <https://github.com/TidaltoLabs/markdown-echarts>，历史压缩为单个初始提交，含独立 README、`docs/USAGE.md` 使用指南、`LICENSE`、`NOTICE` 与 CI；
+- 主仓库 `packages/markdown-echarts` 改为 submodule，指针 `a0a6af3`（发布前把 `NOTICE` 纳入 `files` 的提交）；
+- 4 个 workflow 的 13 处 `actions/checkout` 增加 `submodules: recursive`，`README.md` 与 `deploy/README.md` 补充克隆需带 submodule；
+- 独立仓库 `package.json` 已配置 `publishConfig.access: "public"`；`@tidaltolabs/markdown-echarts@0.1.0` 的 npm 发布因账号两步验证待完成（需要一次性验证码，或启用 bypass 2FA 的 granular access token）。
+
+**验证**：改名与拆分后 `pnpm install --frozen-lockfile`、`pnpm run typecheck`、`pnpm test`、`pnpm run build`、`pnpm run test:coverage` 与 `git diff --check` 全部通过；覆盖率棘轮的 14 个包全部命中阈值键。
+
+**下一步**：完成 npm 发布 → 推送主仓库提交并开 PR（`main` 有分支保护，9 项必需检查）。
 
 ## 进行中：分页缺陷修复与 v0.6.7 发布准备（2026-11-27）
 
