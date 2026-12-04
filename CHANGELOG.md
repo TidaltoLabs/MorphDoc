@@ -11,7 +11,7 @@ GitHub Release 页面正文的基础；构建产物、校验和及详细验收�
 
 ### 变更
 
-- 暂无。
+- 图表运行库改用 npm 上的 `@tidaltolabs/markdown-echarts@0.4.0`，ECharts 围栏可直接使用内置主题。
 
 ## [0.6.7] - 2026-11-27
 

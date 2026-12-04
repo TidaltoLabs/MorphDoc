@@ -26,7 +26,7 @@
     "@mdit/plugin-katex": "^1.0.1",
     "@mdit/plugin-tasklist": "^1.0.1",
     "@tidaltolabs/morphdoc-core": "workspace:*",
-    "@tidaltolabs/markdown-echarts": "workspace:*",
+    "@tidaltolabs/markdown-echarts": "0.4.0",
     "@tidaltolabs/morphdoc-semantic-document": "workspace:*",
     "gray-matter": "^4.0.3",
     "highlight.js": "^11.11.1",

@@ -168,7 +168,7 @@ const scenarios: ScenarioSpec[] = [
     // 两个 Mermaid 与一个 ECharts 都被冻结为静态 SVG 图片
     expect: [
       { selector: ".mermaid img", atLeast: 2 },
-      { selector: ".md-echarts img", atLeast: 1 }
+      { selector: '.md-echarts img[src^="data:image/svg+xml"]', atLeast: 1 }
     ],
     imagesLoaded: true,
     visual: true

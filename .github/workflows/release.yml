@@ -29,8 +29,6 @@ jobs:
       publish: ${{ steps.meta.outputs.publish }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          submodules: recursive
 
       # 发布门禁与其余任务使用同一个 Node 版本（.nvmrc），不依赖 runner 预装的版本
       - uses: actions/setup-node@v7
@@ -85,8 +83,6 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-        with:
-          submodules: recursive
       - uses: ./.github/actions/setup
       - name: Build installer and zip
         run: pnpm run desktop:make
@@ -107,8 +103,6 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-        with:
-          submodules: recursive
       - uses: ./.github/actions/setup
       - name: Build dmg
         run: pnpm run desktop:make:mac:arm64
@@ -129,8 +123,6 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-        with:
-          submodules: recursive
       - uses: ./.github/actions/setup
       - name: Build dmg
         run: pnpm run desktop:make:mac:x64
@@ -152,8 +144,6 @@ jobs:
       PUBLISH: ${{ needs.prepare.outputs.publish }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          submodules: recursive
       - uses: ./.github/actions/setup
 
       - name: Download desktop artifacts

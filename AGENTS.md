@@ -75,7 +75,7 @@ flowchart LR
 - 共享模型：`packages/core`。
 - Markdown 渲染：`packages/renderer`。
 - 连续预览与分页引擎：`packages/preview-engine`。
-- ECharts 协议与运行时：`packages/markdown-echarts`。
+- ECharts 协议与运行时：npm 包 `@tidaltolabs/markdown-echarts`。
 - PDF 引擎：Web 使用固定版本 Playwright Chromium，桌面端使用 Electron Chromium。
 - Markdown：markdown-it 及 `@mdit/plugin-*` 插件。
 - 元数据：gray-matter。
@@ -96,7 +96,6 @@ apps/desktop/         Electron 桌面壳、IPC、原生文件与 PDF 能力
 packages/application/ 共享应用服务、主题注册和图片资源处理
 packages/core/        导出配置和主题清单等共享模型
 packages/renderer/    Markdown 到安全 HTML 的渲染管线
-packages/markdown-echarts/ ECharts YAML 协议、验证和浏览器 SVG 运行时
 packages/preview-engine/ 连续预览、增量分页、媒体适配和 Paged.js 运行时
 themes/               内置主题
 deploy/               Docker、Compose、Nginx 和部署文档
