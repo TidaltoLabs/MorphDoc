@@ -9,9 +9,18 @@ GitHub Release 页面正文的基础；构建产物、校验和及详细验收�
 
 ## [Unreleased]
 
+## [0.6.8] - 2026-12-04
+
+### 新增
+
+- 导出设置新增 ECharts 静态 PNG 选项，应用于连续预览、分页预览以及 Web 和桌面 PDF。默认输出 SVG。
+
 ### 变更
 
-- 暂无。
+- 图表运行库切换为 npm 上的 `@tidaltolabs/markdown-echarts@0.4.0`，ECharts 围栏可直接使用内置主题。源码构建从锁文件安装图表运行库。
+- 迁移到 TidaltoLabs 组织并统一工作区包名 ([#25](https://github.com/TidaltoLabs/MorphDoc/pull/25))
+- 仓库迁移后将徽章与对比链接更新到 TidaltoLabs 组织 ([#24](https://github.com/TidaltoLabs/MorphDoc/pull/24))
+
 
 ## [0.6.7] - 2026-11-27
 

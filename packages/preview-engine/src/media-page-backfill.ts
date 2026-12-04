@@ -372,11 +372,11 @@ export function applyMediaBackfillCandidates(
     if (kind === "image") {
       visual.style.setProperty("object-fit", "contain");
     } else if (kind === "echarts") {
-      const svg = block.querySelector<SVGSVGElement>(
-        ".md-echarts-host svg"
+      const chart = block.querySelector<SVGSVGElement | HTMLImageElement>(
+        ".md-echarts-host svg, .md-echarts-host img.md-echarts-png-image"
       );
-      if (svg) {
-        setVisualSize(svg, width, height);
+      if (chart) {
+        setVisualSize(chart, width, height);
       }
       visual.style.removeProperty("aspect-ratio");
     }

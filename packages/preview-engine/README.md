@@ -66,6 +66,10 @@ const mediaPlan = await renderDocxMediaCapturePlan(
 `payload` 使用 `@tidaltolabs/morphdoc-core` 中的 `PagedDocumentPayload`。主题 CSS、
 纸张尺寸、页边距、页眉页脚及 Markdown 功能标识都随载荷传入。
 
+宿主通过 `payload.exportConfig.echartsOutput` 选择静态图表格式，默认值为 `"svg"`。
+`"png"` 使用库内采样，并按图表的 CSS 像素尺寸参与分页与回填。DOCX 仍使用内联
+SVG 定位图表并按打印尺寸捕获位图。
+
 ## 分页适配层
 
 Paged.js 有几处与直觉不符的行为（例如不识别内联 `break-*`、把带内联样式的元素误判为不显示），

@@ -125,7 +125,6 @@ packages/
   core/                 跨端文档、导出配置和主题协议
   renderer/             Markdown 到安全 #write HTML 的渲染管线
   application/          共享渲染、主题注册和图片资源应用服务
-  markdown-echarts/     ECharts YAML 协议、验证与浏览器 SVG 运行时
   preview-engine/       连续预览、增量分页、媒体适配和 Paged.js 运行时
 themes/                 内置主题与主题清单
 deploy/                 Dockerfile、Compose、Nginx 和部署文档
@@ -145,26 +144,18 @@ logos/                  应用图标源文件
 - [application](packages/application/README.md)
 - [core](packages/core/README.md)
 - [renderer](packages/renderer/README.md)
-- [markdown-echarts](packages/markdown-echarts/README.md)
+- [markdown-echarts](https://github.com/TidaltoLabs/markdown-echarts)
 - [preview-engine](packages/preview-engine/README.md)
 
 ## 本地开发
 
 要求 Node.js 22 或更高版本；推荐使用仓库根目录 `.nvmrc` 指定的版本（当前 26.13.1，与 CI 和容器镜像一致）。
 
-`packages/markdown-echarts` 已拆分为独立仓库并以 submodule 引用，克隆时必须带上 submodule，否则 `pnpm install` 找不到该工作区包：
+图表运行库由 pnpm 从 npm 安装，版本由锁文件固定。
 
 ```text
-git clone --recurse-submodules git@github.com:TidaltoLabs/MorphDoc.git
-```
-
-已经克隆过的仓库补拉即可：
-
-```text
-git submodule update --init --recursive
-```
-
-```text
+git clone git@github.com:TidaltoLabs/MorphDoc.git
+cd MorphDoc
 pnpm install
 pnpm run dev
 ```
@@ -213,7 +204,9 @@ Mermaid、ECharts 及其紧邻标题视为不可拆分媒体块，并按文档�
 跨页、重复重排和后续媒体顺序变化。
 
 ECharts 围栏语法、支持系列和安全边界详见
-[markdown-echarts 包文档](packages/markdown-echarts/README.md)。
+[markdown-echarts 包文档](https://github.com/TidaltoLabs/markdown-echarts/blob/v0.4.0/docs/USAGE.md)。
+在「导出设置 → ECharts 图表」可选择 SVG 矢量图或 PNG 静态图。默认使用 SVG，
+连续预览、分页预览和 PDF 共用该设置。
 
 ## 主题
 

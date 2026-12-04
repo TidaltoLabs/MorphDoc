@@ -894,7 +894,12 @@ export async function renderDocxMediaCapturePlan(
   payload: PagedDocumentPayload,
   dimensions: DocxMediaRenderDimensions
 ): Promise<DocxMediaCapturePlan> {
-  const pagedResult = await runtime.render(payload, {
+  // DOCX 的媒体捕获使用内联 SVG 定位图表，再按文档尺寸截取位图。
+  const capturePayload: PagedDocumentPayload = {
+    ...payload,
+    exportConfig: { ...payload.exportConfig, echartsOutput: "svg" }
+  };
+  const pagedResult = await runtime.render(capturePayload, {
     target: "pdf",
     // DOCX 只消费分页表格的宽度、偏移和列宽比例；完整行结构与样式随后
     // 从连续 DOM 重新采集。Paged.js 偶发丢失边界行时允许几何降级，
@@ -910,7 +915,7 @@ export async function renderDocxMediaCapturePlan(
     root,
     dimensions
   );
-  const renderResult = await runtime.renderContinuous(payload, {
+  const renderResult = await runtime.renderContinuous(capturePayload, {
     geometryCss: createGeometryCss(dimensions),
     themeMedia: "print"
   });

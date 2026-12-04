@@ -548,6 +548,23 @@ export function ExportSettingsDrawer({
           </section>
 
           <section className="settings-section">
+            <h3>ECharts 图表</h3>
+            <label className="setting-field">
+              <span>ECharts 输出格式</span>
+              <select
+                value={config.echartsOutput}
+                onChange={(event) => onChange({
+                  ...config,
+                  echartsOutput: event.currentTarget.value === "png" ? "png" : "svg"
+                })}
+              >
+                <option value="svg">SVG 矢量图</option>
+                <option value="png">PNG 静态图</option>
+              </select>
+            </label>
+          </section>
+
+          <section className="settings-section">
             <h3>Mermaid 图表</h3>
             <label className="setting-field">
               <span>布局算法</span>

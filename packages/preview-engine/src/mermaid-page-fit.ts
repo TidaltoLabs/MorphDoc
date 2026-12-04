@@ -1,7 +1,7 @@
 import type { ExportConfig } from "@tidaltolabs/morphdoc-core";
 import {
   calculateDiagramPageFit,
-  fitSvgDiagramsToPage,
+  fitDiagramsToPage,
   getPageContentDimensions,
   parseSvgViewBox,
   type DiagramDimensions,
@@ -20,7 +20,7 @@ export function fitOversizedMermaidToPage(
   container: ParentNode,
   config: ExportConfig
 ) {
-  fitSvgDiagramsToPage(container, config, {
+  fitDiagramsToPage(container, config, {
     containerSelector: ".mermaid"
   });
 }

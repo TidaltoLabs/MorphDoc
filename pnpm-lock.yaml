@@ -148,8 +148,8 @@ importers:
         specifier: ^6.43.7
         version: 6.43.15
       '@tidaltolabs/markdown-echarts':
-        specifier: workspace:*
-        version: link:../../packages/markdown-echarts
+        specifier: 0.4.0
+        version: 0.4.0(echarts@6.1.0)(markdown-it@14.3.3)
       '@tidaltolabs/morphdoc-core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -323,42 +323,14 @@ importers:
         specifier: ^4.1.10
         version: 4.1.12(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(happy-dom@20.11.1)(vite@7.3.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
-  packages/markdown-echarts:
-    dependencies:
-      yaml:
-        specifier: ^2.8.1
-        version: 2.9.1
-      zod:
-        specifier: ^4.1.13
-        version: 4.6.7
-    devDependencies:
-      '@types/markdown-it':
-        specifier: ^14.1.2
-        version: 14.2.0
-      echarts:
-        specifier: 6.1.0
-        version: 6.1.0
-      happy-dom:
-        specifier: 20.11.1
-        version: 20.11.1
-      markdown-it:
-        specifier: ^14.3.0
-        version: 14.3.3
-      typescript:
-        specifier: ^5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: ^4.1.10
-        version: 4.1.12(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(happy-dom@20.11.1)(vite@7.3.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-
   packages/preview-engine:
     dependencies:
       '@mermaid-js/layout-elk':
         specifier: 0.2.2
         version: 0.2.2(mermaid@11.16.0)
       '@tidaltolabs/markdown-echarts':
-        specifier: workspace:*
-        version: link:../markdown-echarts
+        specifier: 0.4.0
+        version: 0.4.0(echarts@6.1.0)(markdown-it@14.3.3)
       '@tidaltolabs/morphdoc-core':
         specifier: workspace:*
         version: link:../core
@@ -394,8 +366,8 @@ importers:
         specifier: ^1.0.1
         version: 1.1.4(markdown-it@14.3.3)
       '@tidaltolabs/markdown-echarts':
-        specifier: workspace:*
-        version: link:../markdown-echarts
+        specifier: 0.4.0
+        version: 0.4.0(echarts@6.1.0)(markdown-it@14.3.3)
       '@tidaltolabs/morphdoc-core':
         specifier: workspace:*
         version: link:../core
@@ -1360,6 +1332,14 @@ packages:
   '@szmarczak/http-timer@4.0.6':
     resolution: {integrity: sha512-4BAffykYOgO+5nzBWYwE3W90sBgLJoUPRWWcL8wlyiM8IB8ipJz3UMJ9KXQd1RKQXpKp8Tutn80HZtWsu2u76w==}
     engines: {node: '>=10'}
+
+  '@tidaltolabs/markdown-echarts@0.4.0':
+    resolution: {integrity: sha512-9W/kKNKWQvmbjqIWBAUUfjYl4Vv1IpuGrAXi/SGJ8Cr/42SMS/ZpoxtJ+dsne1qBYFk2CIglmPb+6AjpWOMJow==}
+    engines: {node: '>=22'}
+    hasBin: true
+    peerDependencies:
+      echarts: ^6.1.0
+      markdown-it: ^14.3.0
 
   '@types/babel__core@7.20.5':
     resolution: {integrity: sha512-qoQprZvz5wQFJwMDqeseRXWv3rqMvhgpbXFfVyWhbx9X47POIA6i/+dXefEmZKoAgOaTdaIgNSMqMIU61yRyzA==}
@@ -4285,6 +4265,13 @@ snapshots:
   '@szmarczak/http-timer@4.0.6':
     dependencies:
       defer-to-connect: 2.0.1
+
+  '@tidaltolabs/markdown-echarts@0.4.0(echarts@6.1.0)(markdown-it@14.3.3)':
+    dependencies:
+      echarts: 6.1.0
+      markdown-it: 14.3.3
+      yaml: 2.9.1
+      zod: 4.6.7
 
   '@types/babel__core@7.20.5':
     dependencies:

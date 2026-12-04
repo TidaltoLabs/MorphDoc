@@ -29,7 +29,6 @@ COPY packages/docx-theme-engine/package.json packages/docx-theme-engine/package.
 COPY packages/document-visual-diff/package.json packages/document-visual-diff/package.json
 COPY packages/font-pack-builder/package.json packages/font-pack-builder/package.json
 COPY packages/font-pack-registry/package.json packages/font-pack-registry/package.json
-COPY packages/markdown-echarts/package.json packages/markdown-echarts/package.json
 COPY packages/preview-engine/package.json packages/preview-engine/package.json
 COPY packages/renderer/package.json packages/renderer/package.json
 COPY packages/semantic-document/package.json packages/semantic-document/package.json
@@ -40,8 +39,7 @@ COPY apps ./apps
 COPY packages ./packages
 COPY logos ./logos
 COPY samples ./samples
-RUN pnpm --filter @tidaltolabs/markdown-echarts run build \
-    && pnpm --filter @tidaltolabs/morphdoc-core run build \
+RUN pnpm --filter @tidaltolabs/morphdoc-core run build \
     && pnpm --filter @tidaltolabs/morphdoc-semantic-document run build \
     && pnpm --filter @tidaltolabs/morphdoc-docx-theme-engine run build \
     && pnpm --filter @tidaltolabs/morphdoc-font-pack-registry run build \
@@ -76,7 +74,6 @@ COPY packages/docx-theme-engine/package.json packages/docx-theme-engine/package.
 COPY packages/document-visual-diff/package.json packages/document-visual-diff/package.json
 COPY packages/font-pack-builder/package.json packages/font-pack-builder/package.json
 COPY packages/font-pack-registry/package.json packages/font-pack-registry/package.json
-COPY packages/markdown-echarts/package.json packages/markdown-echarts/package.json
 COPY packages/preview-engine/package.json packages/preview-engine/package.json
 COPY packages/renderer/package.json packages/renderer/package.json
 COPY packages/semantic-document/package.json packages/semantic-document/package.json
@@ -90,7 +87,8 @@ RUN set -eu; mkdir -p /app-deps; \
       rel="${d#/app/}"; mkdir -p "/app-deps/$(dirname "$rel")"; cp -a "$d" "/app-deps/$rel"; \
     done; \
     mkdir -p /app-deps/node_modules && cp -a /app/node_modules/. /app-deps/node_modules/; \
-    test -e /app-deps/apps/server/node_modules/fastify/package.json
+    test -e /app-deps/apps/server/node_modules/fastify/package.json && \
+    test -e /app-deps/packages/renderer/node_modules/@tidaltolabs/markdown-echarts/package.json
 
 FROM ${NODE_BASE_IMAGE} AS pandoc-runtime
 
@@ -159,7 +157,6 @@ COPY --chown=pwuser:pwuser packages/docx-theme-engine/package.json packages/docx
 COPY --chown=pwuser:pwuser packages/font-pack-registry/package.json packages/font-pack-registry/package.json
 COPY --chown=pwuser:pwuser packages/docx-engine/package.json packages/docx-engine/package.json
 COPY --chown=pwuser:pwuser packages/application/package.json packages/application/package.json
-COPY --chown=pwuser:pwuser packages/markdown-echarts/package.json packages/markdown-echarts/package.json
 COPY --chown=pwuser:pwuser packages/preview-engine/package.json packages/preview-engine/package.json
 COPY --chown=pwuser:pwuser packages/renderer/package.json packages/renderer/package.json
 # 复制完整依赖树（含各 workspace 包的 node_modules），与 /app-deps 的相对结构一致。
@@ -184,7 +181,6 @@ COPY --chown=pwuser:pwuser --from=build /app/packages/font-pack-registry/dist ./
 COPY --chown=pwuser:pwuser --from=build /app/packages/docx-engine/dist ./packages/docx-engine/dist
 COPY --chown=pwuser:pwuser --from=build /app/packages/docx-engine/assets ./packages/docx-engine/assets
 COPY --chown=pwuser:pwuser --from=build /app/packages/application/dist ./packages/application/dist
-COPY --chown=pwuser:pwuser --from=build /app/packages/markdown-echarts/dist ./packages/markdown-echarts/dist
 COPY --chown=pwuser:pwuser --from=build /app/packages/preview-engine/dist ./packages/preview-engine/dist
 COPY --chown=pwuser:pwuser --from=build /app/packages/renderer/dist ./packages/renderer/dist
 COPY --chown=pwuser:pwuser --from=build /app/samples ./samples

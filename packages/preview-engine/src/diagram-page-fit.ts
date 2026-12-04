@@ -14,16 +14,17 @@ export interface DiagramPageFit extends DiagramDimensions {
   scaled: boolean;
 }
 
-export interface SvgDiagramFitOptions {
+type DiagramVisual = SVGSVGElement | HTMLImageElement;
+
+export interface DiagramFitOptions {
   containerSelector: string;
-  svgSelector?: string;
+  diagramSelector?: string;
   resolvePageContent?: (
     container: HTMLElement,
     pageContent: DiagramDimensions
   ) => DiagramDimensions;
   onFit?: (
     container: HTMLElement,
-    svg: SVGSVGElement,
     fit: DiagramPageFit
   ) => void;
 }
@@ -105,7 +106,7 @@ export function getPrecedingMediaTitleHeight(
  *
  * 注意：标记上的内联 `break-before` 不会被 Paged.js 识别，对分页没有作用；缩放到整页的
  * 媒体块靠“撑满一页后自然溢出”把后续内容推到下一页。改用 `forceBreakAfter` 的评估结论见
- * 下面 `fitSvgDiagramsToPage` 中的说明。
+ * 下面 `fitDiagramsToPage` 中的说明。
  */
 export function ensurePageBreakAfter(element: HTMLElement) {
   const existingMarker = element.nextElementSibling;
@@ -221,10 +222,20 @@ export function calculateDiagramPageFit(
   };
 }
 
-export function fitSvgDiagramsToPage(
+function getDiagramDimensions(visual: DiagramVisual): DiagramDimensions | undefined {
+  if (visual instanceof SVGSVGElement) {
+    return parseSvgViewBox(visual.getAttribute("viewBox")) ??
+      parseSvgDimensions(visual);
+  }
+  // PNG 的自然尺寸包含采样倍率，分页使用图表的 CSS 像素尺寸。
+  const { width, height } = visual.getBoundingClientRect();
+  return width > 0 && height > 0 ? { width, height } : undefined;
+}
+
+export function fitDiagramsToPage(
   root: ParentNode,
   config: ExportConfig,
-  options: SvgDiagramFitOptions
+  options: DiagramFitOptions
 ) {
   const pageContent = getPageContentDimensions(config);
   const containers = Array.from(
@@ -232,22 +243,25 @@ export function fitSvgDiagramsToPage(
   );
 
   for (const container of containers) {
-    const svg = container.querySelector<SVGSVGElement>(
-      options.svgSelector ?? "svg"
+    const visual = container.querySelector<DiagramVisual>(
+      options.diagramSelector ?? "svg"
     );
-    const intrinsic = svg
-      ? parseSvgViewBox(svg.getAttribute("viewBox")) ??
-        parseSvgDimensions(svg)
-      : undefined;
-    if (!svg || !intrinsic) {
+    if (!visual) {
       continue;
     }
+    const intrinsic = getDiagramDimensions(visual);
+    if (!intrinsic) {
+      continue;
+    }
+    const svg = visual instanceof SVGSVGElement ? visual : undefined;
 
     const resolvedPageContent =
       options.resolvePageContent?.(container, pageContent) ??
       pageContent;
     const availablePageContent = {
-      width: resolvedPageContent.width,
+      width: svg
+        ? resolvedPageContent.width
+        : Math.min(intrinsic.width, resolvedPageContent.width),
       height: Math.max(
         0,
         resolvedPageContent.height -
@@ -276,22 +290,23 @@ export function fitSvgDiagramsToPage(
       "important"
     );
     ensurePageBreakAfter(container);
-    if (!svg.getAttribute("viewBox")) {
-      svg.setAttribute(
-        "viewBox",
-        `0 0 ${intrinsic.width} ${intrinsic.height}`
-      );
+    if (svg) {
+      if (!svg.getAttribute("viewBox")) {
+        svg.setAttribute("viewBox", `0 0 ${intrinsic.width} ${intrinsic.height}`);
+      }
+      svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+    } else {
+      visual.style.setProperty("object-fit", "contain", "important");
     }
-    svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
-    svg.style.setProperty("display", "block");
-    svg.style.setProperty("width", `${fit.width}px`, "important");
-    svg.style.setProperty("height", `${fit.height}px`, "important");
-    svg.style.setProperty("max-width", "100%", "important");
-    svg.style.setProperty(
+    visual.style.setProperty("display", "block");
+    visual.style.setProperty("width", `${fit.width}px`, "important");
+    visual.style.setProperty("height", `${fit.height}px`, "important");
+    visual.style.setProperty("max-width", "100%", "important");
+    visual.style.setProperty(
       "max-height",
       `${fit.height}px`,
       "important"
     );
-    options.onFit?.(container, svg, fit);
+    options.onFit?.(container, fit);
   }
 }

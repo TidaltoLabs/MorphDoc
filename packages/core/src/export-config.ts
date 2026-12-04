@@ -209,6 +209,7 @@ export const exportConfigSchema = z.object({
   name: z.string().min(1).max(100),
   themeId: z.string().min(1),
   pageDecorationsMode: pageDecorationsModeSchema.default("theme"),
+  echartsOutput: z.enum(["svg", "png"]).default("svg"),
   mermaid: mermaidConfigSchema,
   paper: paperSchema,
   header: headerSchema,
@@ -275,6 +276,7 @@ export const defaultExportConfig: ExportConfig = {
   name: "默认 A4 文档",
   themeId: "typora-github",
   pageDecorationsMode: "theme",
+  echartsOutput: "svg",
   mermaid: {
     layout: "dagre",
     theme: "default",

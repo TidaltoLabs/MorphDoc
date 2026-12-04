@@ -546,9 +546,11 @@ export class PagedDocumentRuntime {
     }
 
     const { renderEChartsBlocks } = await this.loadECharts();
+    const usePng = payload.exportConfig.echartsOutput === "png";
     const outcomes = await renderEChartsBlocks(container, {
-      outputMode: "inline-svg",
-      concurrency,
+      outputMode: usePng ? "png-image" : "inline-svg",
+      // 位图采样串行执行，避免多个宽图同时分配 Canvas。
+      concurrency: usePng ? 1 : concurrency,
       timeoutMs: 5_000
     });
 
@@ -794,7 +796,9 @@ export class PagedDocumentRuntime {
           measurement.host,
           payload.exportConfig
         );
-        await this.replaceEChartsSvgWithImages(measurement.host);
+        if (payload.exportConfig.echartsOutput !== "png") {
+          await this.replaceEChartsSvgWithImages(measurement.host);
+        }
         echartsFitMs =
           performance.now() - echartsFitStartedAt;
 
@@ -1108,6 +1112,7 @@ export class PagedDocumentRuntime {
     const identity = JSON.stringify({
       themeCss: payload.themeCss,
       mermaid: payload.exportConfig.mermaid,
+      echartsOutput: payload.exportConfig.echartsOutput ?? "svg",
       geometryCss: options.geometryCss,
       themeMedia: options.themeMedia ?? "preview"
     });

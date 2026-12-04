@@ -9,3 +9,7 @@ allowBuilds:
   core-js: false
   es5-ext: false
   electron-winstaller: false
+
+# 自有包的发布年龄例外精确到已核验的版本。
+minimumReleaseAgeExclude:
+  - '@tidaltolabs/markdown-echarts@0.4.0'

@@ -6,7 +6,7 @@ import { fitOversizedMermaidToPage } from "../src/mermaid-page-fit.js";
 
 /**
  * `fitOversizedMermaidToPage` 此前没有任何直接测试。Mermaid 与 ECharts 共用
- * `fitSvgDiagramsToPage`，这里单独覆盖 Mermaid 入口的缩放行为与幂等性。
+ * `fitDiagramsToPage`，这里单独覆盖 Mermaid 入口的缩放行为与幂等性。
  *
  * 分页行为（缩放后的图之后内容是否落到下一页）依赖真实的 Paged.js，由
  * e2e/tests/media-fit.spec.ts 在真实浏览器里验证，不在这里断言。

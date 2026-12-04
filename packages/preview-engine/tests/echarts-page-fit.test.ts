@@ -2,6 +2,7 @@
 
 import { defaultExportConfig } from "@tidaltolabs/morphdoc-core";
 import { describe, expect, it } from "vitest";
+import { getPageContentDimensions } from "../src/diagram-page-fit.js";
 import { fitOversizedEChartsToPage } from "../src/echarts-page-fit.js";
 
 describe("ECharts 单页高度适配", () => {
@@ -75,5 +76,54 @@ describe("ECharts 单页高度适配", () => {
     );
     expect(figure?.dataset.pageHeightFitted).toBeUndefined();
     expect(host?.style.height).toBe("300px");
+  });
+
+  it("PNG 分页预留图注高度并按显示比例缩放", () => {
+    const root = document.createElement("div");
+    root.innerHTML = `
+      <figure class="md-echarts">
+        <div class="md-echarts-host">
+          <img class="md-echarts-png-image" width="2400" height="5600">
+        </div>
+      </figure>
+    `;
+    const figure = root.querySelector("figure")!;
+    const host = root.querySelector<HTMLElement>(".md-echarts-host")!;
+    const image = root.querySelector("img")!;
+    figure.getBoundingClientRect = () => new DOMRect(0, 0, 600, 1430);
+    host.getBoundingClientRect = () => new DOMRect(0, 0, 600, 1400);
+    image.getBoundingClientRect = () => new DOMRect(0, 0, 600, 1400);
+
+    fitOversizedEChartsToPage(root, defaultExportConfig);
+
+    const { height } = getPageContentDimensions(defaultExportConfig);
+    const fittedHeight = height - 30 - 1;
+    expect(figure.dataset.pageHeightFitted).toBe("true");
+    expect(Number.parseFloat(image.style.height)).toBeCloseTo(fittedHeight, 3);
+    expect(Number.parseFloat(image.style.width)).toBeCloseTo(
+      fittedHeight * 600 / 1400,
+      3
+    );
+    expect(host.style.width).toBe(image.style.width);
+    expect(host.style.height).toBe(image.style.height);
+    expect(image.style.objectFit).toBe("contain");
+  });
+
+  it("页内 PNG 按显示尺寸判断是否需要整页缩放", () => {
+    const root = document.createElement("div");
+    root.innerHTML = `
+      <figure class="md-echarts">
+        <div class="md-echarts-host">
+          <img class="md-echarts-png-image" width="1200" height="3200">
+        </div>
+      </figure>
+    `;
+    const image = root.querySelector("img")!;
+    image.getBoundingClientRect = () => new DOMRect(0, 0, 300, 800);
+
+    fitOversizedEChartsToPage(root, defaultExportConfig);
+
+    expect(root.querySelector("[data-page-height-fitted]")).toBeNull();
+    expect(image.style.height).toBe("");
   });
 });

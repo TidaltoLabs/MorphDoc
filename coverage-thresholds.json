@@ -1,12 +1,6 @@
 {
   "version": 1,
   "packages": {
-    "markdown-echarts": {
-      "lines": 81,
-      "statements": 81,
-      "functions": 88,
-      "branches": 66
-    },
     "core": {
       "lines": 93,
       "statements": 93,

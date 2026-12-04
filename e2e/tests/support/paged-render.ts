@@ -26,6 +26,7 @@ export interface PagedRenderOptions {
   themeId?: string;
   format?: PagedFormat;
   orientation?: PagedOrientation;
+  echartsOutput?: "svg" | "png";
   /** 在送入分页运行时之前改写文章 HTML，用来注入特殊标记。 */
   mutateHtml?: (html: string) => string;
 }
@@ -149,7 +150,10 @@ export async function renderPagedDocument(
     articleHtml,
     fileName: "e2e.md",
     themeCss,
-    exportConfig: buildExportConfig(themeId, format, orientation, margins)
+    exportConfig: {
+      ...buildExportConfig(themeId, format, orientation, margins),
+      echartsOutput: options.echartsOutput ?? "svg"
+    }
   };
   const result = await page.evaluate(
     (input) => window.__morphDocRender!(input, "pdf"),
