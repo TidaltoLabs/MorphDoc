@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { MAXIMUM_DOCX_OUTPUT_BYTES } from "@tidaltolabs/core";
+import { MAXIMUM_DOCX_OUTPUT_BYTES } from "@tidaltolabs/morphdoc-core";
 import { unzipSync, zipSync, type Zippable } from "fflate";
 
 export const MAXIMUM_REFERENCE_DOCX_BYTES = 2 * 1024 * 1024;

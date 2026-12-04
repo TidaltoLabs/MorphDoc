@@ -5,8 +5,8 @@
 
 该包不依赖 React、Paged.js 或特定 PDF 引擎。宿主可以将生成的
 HTML 用于网页预览，也可以在图表完成渲染后交给 Chromium 输出 PDF。
-本项目由 `@tidaltolabs/renderer` 接入围栏插件，再由
-`@tidaltolabs/preview-engine` 统一完成连续预览、分页适配和 SVG 冻结。
+本项目由 `@tidaltolabs/morphdoc-renderer` 接入围栏插件，再由
+`@tidaltolabs/morphdoc-preview-engine` 统一完成连续预览、分页适配和 SVG 冻结。
 
 ## 目录结构
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ThemeManifest } from "@tidaltolabs/core";
+import type { ThemeManifest } from "@tidaltolabs/morphdoc-core";
 import {
   inferDocxStylePreset,
   resolveDocxThemeStyle

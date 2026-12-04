@@ -9,7 +9,7 @@ import {
   resolvePagedRenderTarget,
   type PagedPreviewFrameMessage,
   type PagedPreviewPayload
-} from "@tidaltolabs/preview-engine";
+} from "@tidaltolabs/morphdoc-preview-engine";
 import katexCss from "katex/dist/katex.min.css?inline";
 import {
   beginPreviewFrameRender,

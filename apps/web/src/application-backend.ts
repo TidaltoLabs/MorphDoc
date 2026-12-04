@@ -5,7 +5,7 @@ import type {
   PageMargins,
   RenderedMarkdownDocument,
   ThemeCategory
-} from "@tidaltolabs/core";
+} from "@tidaltolabs/morphdoc-core";
 
 export interface ThemeSummary {
   id: string;

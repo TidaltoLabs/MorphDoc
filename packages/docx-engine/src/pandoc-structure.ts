@@ -5,11 +5,11 @@ import {
   type SemanticDocumentNode,
   type SemanticDocumentRole,
   type SemanticDocumentTextNode
-} from "@tidaltolabs/core";
+} from "@tidaltolabs/morphdoc-core";
 import {
   type DocxStyleSlotName,
   type DocxThemeTokenSet
-} from "@tidaltolabs/docx-theme-engine";
+} from "@tidaltolabs/morphdoc-docx-theme-engine";
 import {
   createDocxTokenSlotMap,
   DOCX_SLOT_WORD_STYLE_BINDINGS

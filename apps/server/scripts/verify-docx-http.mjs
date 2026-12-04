@@ -5,9 +5,9 @@ import { fileURLToPath } from "node:url";
 import {
   DOCX_MIME_TYPE,
   defaultExportConfig
-} from "@tidaltolabs/core";
-import { inspectDocxAcceptance } from "@tidaltolabs/docx-engine";
-import { DOCX_STYLE_SLOTS } from "@tidaltolabs/docx-theme-engine";
+} from "@tidaltolabs/morphdoc-core";
+import { inspectDocxAcceptance } from "@tidaltolabs/morphdoc-docx-engine";
+import { DOCX_STYLE_SLOTS } from "@tidaltolabs/morphdoc-docx-theme-engine";
 import { buildApp } from "../dist/app.js";
 
 const directory = path.dirname(fileURLToPath(import.meta.url));

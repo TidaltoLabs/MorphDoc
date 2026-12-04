@@ -2,11 +2,11 @@ import { chromium, type Browser, type BrowserContext } from "playwright";
 import type {
   DocxMediaCaptureAdapter,
   DocxMediaCaptureRequest
-} from "@tidaltolabs/application";
+} from "@tidaltolabs/morphdoc-application";
 import type {
   DocxThemeStyleCaptureAdapter,
   DocxThemeStyleCaptureRequest
-} from "@tidaltolabs/docx-theme-engine";
+} from "@tidaltolabs/morphdoc-docx-theme-engine";
 import { captureDocxMediaWithPlaywrightPage } from "./playwright-docx-media-capture.js";
 import { captureDocxThemeStyleWithPlaywrightPage } from "./playwright-docx-theme-style.js";
 import { isAllowedPdfRequestUrl } from "./pdf-engine.js";

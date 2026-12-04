@@ -1,10 +1,10 @@
 import type {
   DocxDocumentLayoutPlan
-} from "@tidaltolabs/core";
+} from "@tidaltolabs/morphdoc-core";
 import type {
   DocxSlotStyleToken,
   DocxThemeTokenSet
-} from "@tidaltolabs/docx-theme-engine";
+} from "@tidaltolabs/morphdoc-docx-theme-engine";
 import {
   DRAWING_NAMESPACE,
   WORD_NAMESPACE,

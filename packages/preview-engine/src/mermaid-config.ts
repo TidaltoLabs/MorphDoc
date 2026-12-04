@@ -1,4 +1,4 @@
-import type { MermaidExportConfig } from "@tidaltolabs/core";
+import type { MermaidExportConfig } from "@tidaltolabs/morphdoc-core";
 import type { MermaidConfig } from "mermaid";
 
 export const MERMAID_SECURE_CONFIG_KEYS = [

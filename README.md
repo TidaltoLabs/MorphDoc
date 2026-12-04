@@ -173,7 +173,7 @@ pnpm run desktop:dev
 
 ```text
 pnpm run desktop:package
-pnpm --filter @tidaltolabs/desktop run make
+pnpm --filter @tidaltolabs/morphdoc-desktop run make
 ```
 
 macOS 安装包（dmg）分别构建 arm64 与 x64：

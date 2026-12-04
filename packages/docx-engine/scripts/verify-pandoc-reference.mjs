@@ -7,12 +7,12 @@ import {
   DOCX_PANDOC_VERSION,
   defaultExportConfig,
   themeManifestSchema
-} from "@tidaltolabs/core";
+} from "@tidaltolabs/morphdoc-core";
 import {
   createDynamicReferenceDocx,
   PandocRuntime,
   validateGeneratedDocx
-} from "@tidaltolabs/docx-engine";
+} from "@tidaltolabs/morphdoc-docx-engine";
 import { unzipSync } from "fflate";
 
 const directory = path.dirname(fileURLToPath(import.meta.url));

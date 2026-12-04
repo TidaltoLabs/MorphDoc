@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { defaultExportConfig } from "@tidaltolabs/core";
+import { defaultExportConfig } from "@tidaltolabs/morphdoc-core";
 import { describe, expect, it } from "vitest";
 import { fitDocumentImagesToPage } from "../src/document-image-fit.js";
 

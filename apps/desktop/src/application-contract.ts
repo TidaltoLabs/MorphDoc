@@ -1,4 +1,4 @@
-import type { MarkdownRenderRequest } from "@tidaltolabs/application";
+import type { MarkdownRenderRequest } from "@tidaltolabs/morphdoc-application";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;

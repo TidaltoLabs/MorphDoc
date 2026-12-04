@@ -5,14 +5,14 @@ import {
   DOCX_PANDOC_VERSION,
   defaultExportConfig,
   themeManifestSchema
-} from "@tidaltolabs/core";
+} from "@tidaltolabs/morphdoc-core";
 import {
   PandocDocxConverter,
   PandocRuntime,
   resolveReferencePageOptions
-} from "@tidaltolabs/docx-engine";
-import { DOCX_STYLE_SLOT_NAMES } from "@tidaltolabs/docx-theme-engine";
-import { renderMarkdown } from "@tidaltolabs/renderer";
+} from "@tidaltolabs/morphdoc-docx-engine";
+import { DOCX_STYLE_SLOT_NAMES } from "@tidaltolabs/morphdoc-docx-theme-engine";
+import { renderMarkdown } from "@tidaltolabs/morphdoc-renderer";
 import { unzipSync } from "fflate";
 
 const directory = path.dirname(fileURLToPath(import.meta.url));

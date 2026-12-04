@@ -8,16 +8,16 @@ importers:
 
   .:
     devDependencies:
-      '@tidaltolabs/application':
+      '@tidaltolabs/morphdoc-application':
         specifier: workspace:*
         version: link:packages/application
-      '@tidaltolabs/core':
+      '@tidaltolabs/morphdoc-core':
         specifier: workspace:*
         version: link:packages/core
-      '@tidaltolabs/docx-engine':
+      '@tidaltolabs/morphdoc-docx-engine':
         specifier: workspace:*
         version: link:packages/docx-engine
-      '@tidaltolabs/docx-theme-engine':
+      '@tidaltolabs/morphdoc-docx-theme-engine':
         specifier: workspace:*
         version: link:packages/docx-theme-engine
       '@napi-rs/canvas':
@@ -59,16 +59,16 @@ importers:
 
   apps/desktop:
     devDependencies:
-      '@tidaltolabs/application':
+      '@tidaltolabs/morphdoc-application':
         specifier: workspace:*
         version: link:../../packages/application
-      '@tidaltolabs/core':
+      '@tidaltolabs/morphdoc-core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@tidaltolabs/docx-engine':
+      '@tidaltolabs/morphdoc-docx-engine':
         specifier: workspace:*
         version: link:../../packages/docx-engine
-      '@tidaltolabs/docx-theme-engine':
+      '@tidaltolabs/morphdoc-docx-theme-engine':
         specifier: workspace:*
         version: link:../../packages/docx-theme-engine
       '@types/node':
@@ -98,19 +98,19 @@ importers:
 
   apps/server:
     dependencies:
-      '@tidaltolabs/application':
+      '@tidaltolabs/morphdoc-application':
         specifier: workspace:*
         version: link:../../packages/application
-      '@tidaltolabs/core':
+      '@tidaltolabs/morphdoc-core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@tidaltolabs/docx-engine':
+      '@tidaltolabs/morphdoc-docx-engine':
         specifier: workspace:*
         version: link:../../packages/docx-engine
-      '@tidaltolabs/docx-theme-engine':
+      '@tidaltolabs/morphdoc-docx-theme-engine':
         specifier: workspace:*
         version: link:../../packages/docx-theme-engine
-      '@tidaltolabs/renderer':
+      '@tidaltolabs/morphdoc-renderer':
         specifier: workspace:*
         version: link:../../packages/renderer
       fastify:
@@ -147,13 +147,13 @@ importers:
       '@codemirror/view':
         specifier: ^6.43.7
         version: 6.43.15
-      '@tidaltolabs/core':
+      '@tidaltolabs/morphdoc-core':
         specifier: workspace:*
         version: link:../../packages/core
       '@tidaltolabs/markdown-echarts':
         specifier: workspace:*
         version: link:../../packages/markdown-echarts
-      '@tidaltolabs/preview-engine':
+      '@tidaltolabs/morphdoc-preview-engine':
         specifier: workspace:*
         version: link:../../packages/preview-engine
       '@uiw/react-codemirror':
@@ -193,22 +193,22 @@ importers:
 
   packages/application:
     dependencies:
-      '@tidaltolabs/core':
+      '@tidaltolabs/morphdoc-core':
         specifier: workspace:*
         version: link:../core
-      '@tidaltolabs/docx-engine':
+      '@tidaltolabs/morphdoc-docx-engine':
         specifier: workspace:*
         version: link:../docx-engine
-      '@tidaltolabs/docx-theme-engine':
+      '@tidaltolabs/morphdoc-docx-theme-engine':
         specifier: workspace:*
         version: link:../docx-theme-engine
-      '@tidaltolabs/font-pack-registry':
+      '@tidaltolabs/morphdoc-font-pack-registry':
         specifier: workspace:*
         version: link:../font-pack-registry
-      '@tidaltolabs/preview-engine':
+      '@tidaltolabs/morphdoc-preview-engine':
         specifier: workspace:*
         version: link:../preview-engine
-      '@tidaltolabs/renderer':
+      '@tidaltolabs/morphdoc-renderer':
         specifier: workspace:*
         version: link:../renderer
     devDependencies:
@@ -246,10 +246,10 @@ importers:
 
   packages/docx-engine:
     dependencies:
-      '@tidaltolabs/core':
+      '@tidaltolabs/morphdoc-core':
         specifier: workspace:*
         version: link:../core
-      '@tidaltolabs/docx-theme-engine':
+      '@tidaltolabs/morphdoc-docx-theme-engine':
         specifier: workspace:*
         version: link:../docx-theme-engine
       '@xmldom/xmldom':
@@ -271,7 +271,7 @@ importers:
 
   packages/docx-theme-engine:
     dependencies:
-      '@tidaltolabs/core':
+      '@tidaltolabs/morphdoc-core':
         specifier: workspace:*
         version: link:../core
       zod:
@@ -284,10 +284,10 @@ importers:
 
   packages/font-pack-builder:
     dependencies:
-      '@tidaltolabs/docx-engine':
+      '@tidaltolabs/morphdoc-docx-engine':
         specifier: workspace:*
         version: link:../docx-engine
-      '@tidaltolabs/font-pack-registry':
+      '@tidaltolabs/morphdoc-font-pack-registry':
         specifier: workspace:*
         version: link:../font-pack-registry
       fflate:
@@ -353,7 +353,7 @@ importers:
       '@mermaid-js/layout-elk':
         specifier: 0.2.2
         version: 0.2.2(mermaid@11.16.0)
-      '@tidaltolabs/core':
+      '@tidaltolabs/morphdoc-core':
         specifier: workspace:*
         version: link:../core
       '@tidaltolabs/markdown-echarts':
@@ -390,13 +390,13 @@ importers:
       '@mdit/plugin-tasklist':
         specifier: ^1.0.1
         version: 1.1.4(markdown-it@14.3.3)
-      '@tidaltolabs/core':
+      '@tidaltolabs/morphdoc-core':
         specifier: workspace:*
         version: link:../core
       '@tidaltolabs/markdown-echarts':
         specifier: workspace:*
         version: link:../markdown-echarts
-      '@tidaltolabs/semantic-document':
+      '@tidaltolabs/morphdoc-semantic-document':
         specifier: workspace:*
         version: link:../semantic-document
       gray-matter:
@@ -427,7 +427,7 @@ importers:
 
   packages/semantic-document:
     dependencies:
-      '@tidaltolabs/core':
+      '@tidaltolabs/morphdoc-core':
         specifier: workspace:*
         version: link:../core
     devDependencies:

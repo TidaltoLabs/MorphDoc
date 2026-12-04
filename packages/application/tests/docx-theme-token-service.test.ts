@@ -2,11 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import {
   defaultExportConfig,
   type ThemeManifest
-} from "@tidaltolabs/core";
+} from "@tidaltolabs/morphdoc-core";
 import {
   DOCX_STYLE_SLOTS,
   type DocxThemeStyleCaptureAdapter
-} from "@tidaltolabs/docx-theme-engine";
+} from "@tidaltolabs/morphdoc-docx-theme-engine";
 import {
   DocxThemeTokenService,
   type PreparedDocxExport

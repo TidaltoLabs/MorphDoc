@@ -8,7 +8,7 @@ import {
   type SemanticDocumentRegion,
   type SemanticDocumentRole,
   type SemanticDocumentTextNode
-} from "@tidaltolabs/core";
+} from "@tidaltolabs/morphdoc-core";
 
 export interface CreateSemanticDocumentModelOptions {
   metadata: MarkdownDocumentMetadata;

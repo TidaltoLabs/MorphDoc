@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import {
   DOCX_PANDOC_VERSION,
   lengthToMillimeters
-} from "@tidaltolabs/core";
+} from "@tidaltolabs/morphdoc-core";
 import {
   createHeaderFooterParts
 } from "./header-footer-transform.js";

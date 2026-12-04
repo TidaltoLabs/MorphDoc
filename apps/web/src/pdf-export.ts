@@ -1,7 +1,7 @@
 import type {
   ExportConfig,
   PagedDocumentPayload
-} from "@tidaltolabs/core";
+} from "@tidaltolabs/morphdoc-core";
 import type { MarkdownImageResource } from "./application-backend";
 
 export interface PdfExportRequest {

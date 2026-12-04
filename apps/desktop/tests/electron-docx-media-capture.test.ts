@@ -4,7 +4,7 @@ import {
   createPagedDocumentPayload,
   defaultExportConfig,
   type DocxMediaCapturePlan
-} from "@tidaltolabs/core";
+} from "@tidaltolabs/morphdoc-core";
 import { captureDocxMediaWithElectronWebContents } from "../src/electron-docx-media-capture.js";
 
 const plan: DocxMediaCapturePlan = {

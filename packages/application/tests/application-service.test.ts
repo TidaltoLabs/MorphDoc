@@ -21,7 +21,7 @@ import {
 import {
   MAXIMUM_DOCX_MARKDOWN_LENGTH,
   defaultExportConfig
-} from "@tidaltolabs/core";
+} from "@tidaltolabs/morphdoc-core";
 
 let temporaryDirectory: string | undefined;
 

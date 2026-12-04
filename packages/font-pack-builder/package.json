@@ -1,5 +1,5 @@
 {
-  "name": "@tidaltolabs/font-pack-builder",
+  "name": "@tidaltolabs/morphdoc-font-pack-builder",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -20,8 +20,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit --pretty false"
   },
   "dependencies": {
-    "@tidaltolabs/docx-engine": "workspace:*",
-    "@tidaltolabs/font-pack-registry": "workspace:*",
+    "@tidaltolabs/morphdoc-docx-engine": "workspace:*",
+    "@tidaltolabs/morphdoc-font-pack-registry": "workspace:*",
     "fflate": "0.8.3",
     "zod": "^4.1.13"
   },

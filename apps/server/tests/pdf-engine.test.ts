@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Browser } from "playwright";
-import { defaultExportConfig } from "@tidaltolabs/core";
+import { defaultExportConfig } from "@tidaltolabs/morphdoc-core";
 import {
   ConcurrencyGate,
   PdfEngineClosedError,

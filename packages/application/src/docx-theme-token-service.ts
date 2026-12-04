@@ -1,7 +1,7 @@
 import type {
   DocxThemeTokenSet,
   DocxThemeStyleCaptureAdapter
-} from "@tidaltolabs/docx-theme-engine";
+} from "@tidaltolabs/morphdoc-docx-theme-engine";
 import {
   DOCX_STYLE_SLOTS,
   DocxThemeStyleSnapshotCache,
@@ -9,9 +9,9 @@ import {
   normalizeDocxThemeMappingConfig,
   resolveDocxThemeTokens,
   type DocxThemeStyleSnapshot
-} from "@tidaltolabs/docx-theme-engine";
+} from "@tidaltolabs/morphdoc-docx-theme-engine";
 import type { PreparedDocxExport } from "./application-service.js";
-import { SHARED_HIGHLIGHT_CSS } from "@tidaltolabs/preview-engine";
+import { SHARED_HIGHLIGHT_CSS } from "@tidaltolabs/morphdoc-preview-engine";
 
 export interface PreparedDocxThemeTokens {
   tokens: DocxThemeTokenSet;

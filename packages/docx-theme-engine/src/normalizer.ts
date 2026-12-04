@@ -1,7 +1,7 @@
 import type {
   DocxFontFamily,
   DocxThemeStyleOverrides
-} from "@tidaltolabs/core";
+} from "@tidaltolabs/morphdoc-core";
 import {
   cssColorHasPartialAlpha,
   millimetersToPoints,

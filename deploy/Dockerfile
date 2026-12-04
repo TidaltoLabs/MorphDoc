@@ -41,16 +41,16 @@ COPY packages ./packages
 COPY logos ./logos
 COPY samples ./samples
 RUN pnpm --filter @tidaltolabs/markdown-echarts run build \
-    && pnpm --filter @tidaltolabs/core run build \
-    && pnpm --filter @tidaltolabs/semantic-document run build \
-    && pnpm --filter @tidaltolabs/docx-theme-engine run build \
-    && pnpm --filter @tidaltolabs/font-pack-registry run build \
-    && pnpm --filter @tidaltolabs/docx-engine run build \
-    && pnpm --filter @tidaltolabs/renderer run build \
-    && pnpm --filter @tidaltolabs/preview-engine run build \
-    && pnpm --filter @tidaltolabs/application run build \
-    && pnpm --filter @tidaltolabs/web run build \
-    && pnpm --filter @tidaltolabs/server run build
+    && pnpm --filter @tidaltolabs/morphdoc-core run build \
+    && pnpm --filter @tidaltolabs/morphdoc-semantic-document run build \
+    && pnpm --filter @tidaltolabs/morphdoc-docx-theme-engine run build \
+    && pnpm --filter @tidaltolabs/morphdoc-font-pack-registry run build \
+    && pnpm --filter @tidaltolabs/morphdoc-docx-engine run build \
+    && pnpm --filter @tidaltolabs/morphdoc-renderer run build \
+    && pnpm --filter @tidaltolabs/morphdoc-preview-engine run build \
+    && pnpm --filter @tidaltolabs/morphdoc-application run build \
+    && pnpm --filter @tidaltolabs/morphdoc-web run build \
+    && pnpm --filter @tidaltolabs/morphdoc-server run build
 
 FROM ${NODE_BASE_IMAGE} AS production-dependencies
 
@@ -80,7 +80,7 @@ COPY packages/markdown-echarts/package.json packages/markdown-echarts/package.js
 COPY packages/preview-engine/package.json packages/preview-engine/package.json
 COPY packages/renderer/package.json packages/renderer/package.json
 COPY packages/semantic-document/package.json packages/semantic-document/package.json
-RUN pnpm install --frozen-lockfile --prod --filter @tidaltolabs/server...
+RUN pnpm install --frozen-lockfile --prod --filter @tidaltolabs/morphdoc-server...
 # pnpm 的 workspace 包各自持有 node_modules，其符号链接使用相对路径指向根的 .pnpm 存储。
 # 运行层只复制根 node_modules 会使这些链接断开（服务报 Cannot find package fastify）。
 # 这里把全部 workspace 包的 node_modules 原样收集到 /app-deps，保留相对结构，并在构建期断言

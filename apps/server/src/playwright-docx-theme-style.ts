@@ -3,7 +3,7 @@ import {
   parseDocxThemeStyleRuntimeCapture,
   type DocxThemeStyleCaptureRequest,
   type DocxThemeStyleSnapshot
-} from "@tidaltolabs/docx-theme-engine";
+} from "@tidaltolabs/morphdoc-docx-theme-engine";
 import type { Page } from "playwright";
 
 export async function captureDocxThemeStyleWithPlaywrightPage(

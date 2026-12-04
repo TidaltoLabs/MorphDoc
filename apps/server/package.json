@@ -1,5 +1,5 @@
 {
-  "name": "@tidaltolabs/server",
+  "name": "@tidaltolabs/morphdoc-server",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -14,11 +14,11 @@
     "verify:docx-theme-styles": "node scripts/verify-docx-theme-styles.mjs"
   },
   "dependencies": {
-    "@tidaltolabs/application": "workspace:*",
-    "@tidaltolabs/core": "workspace:*",
-    "@tidaltolabs/docx-engine": "workspace:*",
-    "@tidaltolabs/docx-theme-engine": "workspace:*",
-    "@tidaltolabs/renderer": "workspace:*",
+    "@tidaltolabs/morphdoc-application": "workspace:*",
+    "@tidaltolabs/morphdoc-core": "workspace:*",
+    "@tidaltolabs/morphdoc-docx-engine": "workspace:*",
+    "@tidaltolabs/morphdoc-docx-theme-engine": "workspace:*",
+    "@tidaltolabs/morphdoc-renderer": "workspace:*",
     "fflate": "0.8.3",
     "fastify": "^5.6.2",
     "playwright": "1.62.0"

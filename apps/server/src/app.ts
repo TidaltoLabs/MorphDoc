@@ -9,7 +9,7 @@ import {
   defaultExportConfig,
   exportConfigSchema,
   supportedPaperFormats
-} from "@tidaltolabs/core";
+} from "@tidaltolabs/morphdoc-core";
 import {
   ApplicationRequestError,
   DocxExportService,
@@ -19,12 +19,12 @@ import {
   readDocxExportRuntimeLimits,
   type ApplicationService,
   type ApplicationServiceOptions
-} from "@tidaltolabs/application";
+} from "@tidaltolabs/morphdoc-application";
 import {
   PandocDocxConverter,
   PandocRuntime
-} from "@tidaltolabs/docx-engine";
-import { RENDERER_VERSION } from "@tidaltolabs/renderer";
+} from "@tidaltolabs/morphdoc-docx-engine";
+import { RENDERER_VERSION } from "@tidaltolabs/morphdoc-renderer";
 import {
   createDocxMediaEngine,
   type ServerDocxMediaCaptureAdapter

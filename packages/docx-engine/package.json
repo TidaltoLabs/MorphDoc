@@ -1,5 +1,5 @@
 {
-  "name": "@tidaltolabs/docx-engine",
+  "name": "@tidaltolabs/morphdoc-docx-engine",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -26,8 +26,8 @@
     "verify:themes": "node scripts/verify-theme-docx-matrix.mjs"
   },
   "dependencies": {
-    "@tidaltolabs/core": "workspace:*",
-    "@tidaltolabs/docx-theme-engine": "workspace:*",
+    "@tidaltolabs/morphdoc-core": "workspace:*",
+    "@tidaltolabs/morphdoc-docx-theme-engine": "workspace:*",
     "@xmldom/xmldom": "0.9.10",
     "fflate": "0.8.3",
     "fontverter": "2.0.0"

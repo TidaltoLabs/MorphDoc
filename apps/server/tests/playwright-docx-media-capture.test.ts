@@ -4,7 +4,7 @@ import {
   createPagedDocumentPayload,
   defaultExportConfig,
   type DocxMediaCapturePlan
-} from "@tidaltolabs/core";
+} from "@tidaltolabs/morphdoc-core";
 import { captureDocxMediaWithPlaywrightPage } from "../src/playwright-docx-media-capture.js";
 
 const plan: DocxMediaCapturePlan = {

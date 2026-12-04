@@ -65,9 +65,9 @@ export function findViolations(measured, thresholds) {
   return violations;
 }
 
-/** 包名去掉作用域，作为目录与阈值键。 */
+/** 包名去掉作用域与 morphdoc 产品前缀，作为目录与阈值键。 */
 export function shortName(pkg) {
-  return pkg.replace(/^@tidaltolabs\//u, "");
+  return pkg.replace(/^@tidaltolabs\/(?:morphdoc-)?/u, "");
 }
 
 function run(command, args) {

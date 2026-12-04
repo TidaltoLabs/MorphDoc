@@ -3,7 +3,7 @@ import type {
   DocxMediaKind,
   DocxPngMediaResource,
   PreparedDocxMedia
-} from "@tidaltolabs/core";
+} from "@tidaltolabs/morphdoc-core";
 import { preparePandocMedia } from "../src/index.js";
 
 const png = Uint8Array.from([

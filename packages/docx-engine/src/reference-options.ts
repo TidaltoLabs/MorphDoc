@@ -7,8 +7,8 @@ import {
   type MarkdownDocumentMetadata,
   type SemanticDocumentModel,
   type ThemeManifest
-} from "@tidaltolabs/core";
-import type { DocxThemeTokenSet } from "@tidaltolabs/docx-theme-engine";
+} from "@tidaltolabs/morphdoc-core";
+import type { DocxThemeTokenSet } from "@tidaltolabs/morphdoc-docx-theme-engine";
 
 export interface DynamicReferenceDocxOptions {
   exportConfig: ExportConfig;

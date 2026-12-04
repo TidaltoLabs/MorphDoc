@@ -1,4 +1,4 @@
-import { encodeLocalDocumentLinkForPdf } from "@tidaltolabs/core";
+import { encodeLocalDocumentLinkForPdf } from "@tidaltolabs/morphdoc-core";
 
 export function preparePdfDocumentLinks(root: ParentNode) {
   let rewritten = 0;

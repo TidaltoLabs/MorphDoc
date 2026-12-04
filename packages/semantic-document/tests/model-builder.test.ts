@@ -1,7 +1,7 @@
 import {
   semanticDocumentModelSchema,
   type MarkdownDocumentMetadata
-} from "@tidaltolabs/core";
+} from "@tidaltolabs/morphdoc-core";
 import { describe, expect, it } from "vitest";
 import { createSemanticDocumentModel } from "../src/index.js";
 

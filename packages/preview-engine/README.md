@@ -1,4 +1,4 @@
-# @tidaltolabs/preview-engine
+# @tidaltolabs/morphdoc-preview-engine
 
 墨呈的共享预览与分页引擎。Web 连续/快速预览、服务端
 Playwright PDF 和 Electron PDF 均通过同一套运行时完成媒体渲染、尺寸
@@ -37,7 +37,7 @@ tests/                          引擎单元测试
 `?inline` 导入语法：
 
 ```ts
-import { PagedDocumentRuntime } from "@tidaltolabs/preview-engine";
+import { PagedDocumentRuntime } from "@tidaltolabs/morphdoc-preview-engine";
 
 const runtime = new PagedDocumentRuntime(root, {
   highlightCss,
@@ -63,7 +63,7 @@ const mediaPlan = await renderDocxMediaCapturePlan(
 );
 ```
 
-`payload` 使用 `@tidaltolabs/core` 中的 `PagedDocumentPayload`。主题 CSS、
+`payload` 使用 `@tidaltolabs/morphdoc-core` 中的 `PagedDocumentPayload`。主题 CSS、
 纸张尺寸、页边距、页眉页脚及 Markdown 功能标识都随载荷传入。
 
 ## 分页适配层
@@ -111,7 +111,7 @@ Web/Desktop 平台处理，HTTP/HTTPS 和文档内锚点保持原始 PDF 行为�
 
 ## 设计边界
 
-- 本包不解析 Markdown；语义 HTML 由 `@tidaltolabs/renderer` 生成。
+- 本包不解析 Markdown；语义 HTML 由 `@tidaltolabs/morphdoc-renderer` 生成。
 - 本包不读取文件、不发 HTTP 请求，也不决定 Web 或 Electron 平台行为。
 - 第三方展示样式由宿主注入，便于浏览器、Playwright 和 Electron 复用。
 - 媒体块按文档顺序串行判断回填，每个媒体元素至多触发一次重排。
@@ -120,7 +120,7 @@ Web/Desktop 平台处理，HTTP/HTTPS 和文档内锚点保持原始 PDF 行为�
 ## 验证
 
 ```powershell
-pnpm --filter @tidaltolabs/preview-engine run test
-pnpm --filter @tidaltolabs/preview-engine run typecheck
-pnpm --filter @tidaltolabs/preview-engine run build
+pnpm --filter @tidaltolabs/morphdoc-preview-engine run test
+pnpm --filter @tidaltolabs/morphdoc-preview-engine run typecheck
+pnpm --filter @tidaltolabs/morphdoc-preview-engine run build
 ```

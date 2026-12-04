@@ -2,7 +2,7 @@ import {
   defaultExportConfig,
   resolvePageMargins,
   type ExportConfig
-} from "@tidaltolabs/core";
+} from "@tidaltolabs/morphdoc-core";
 import type { ThemeSummary } from "./application-backend";
 
 function marginsEqual(

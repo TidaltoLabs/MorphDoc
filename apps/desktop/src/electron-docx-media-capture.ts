@@ -2,8 +2,8 @@ import type { WebContents } from "electron";
 import type {
   DocxMediaCaptureAdapter,
   DocxMediaCaptureRequest
-} from "@tidaltolabs/application";
-import type { DocxMediaCapturePlan } from "@tidaltolabs/core";
+} from "@tidaltolabs/morphdoc-application";
+import type { DocxMediaCapturePlan } from "@tidaltolabs/morphdoc-core";
 
 interface CaptureScreenshotResult {
   data: string;

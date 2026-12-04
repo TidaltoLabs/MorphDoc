@@ -1,5 +1,5 @@
 {
-  "name": "@tidaltolabs/core",
+  "name": "@tidaltolabs/morphdoc-core",
   "version": "0.1.0",
   "private": true,
   "type": "module",

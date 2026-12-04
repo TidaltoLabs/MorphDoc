@@ -1,4 +1,4 @@
-import { defaultExportConfig } from "@tidaltolabs/core";
+import { defaultExportConfig } from "@tidaltolabs/morphdoc-core";
 import { describe, expect, it } from "vitest";
 import {
   calculateMermaidPageFit,

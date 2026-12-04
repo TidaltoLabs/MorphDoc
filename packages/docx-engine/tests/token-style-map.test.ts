@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DocxThemeTokenSet } from "@tidaltolabs/docx-theme-engine";
+import type { DocxThemeTokenSet } from "@tidaltolabs/morphdoc-docx-theme-engine";
 import {
   DOCX_SLOT_WORD_STYLE_BINDINGS,
   collectDocxTokenFonts,

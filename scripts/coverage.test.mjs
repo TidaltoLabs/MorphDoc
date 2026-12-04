@@ -9,13 +9,13 @@ import {
 
 test("parseTestSteps 按出现顺序提取 test 与 build 步骤并忽略其他命令", () => {
   const script =
-    "pnpm run test:release-stage && pnpm --filter @tidaltolabs/core run test && " +
-    "node --test scripts/a.test.mjs && pnpm --filter @tidaltolabs/core run build && " +
-    "pnpm --filter @tidaltolabs/docx-engine run test";
+    "pnpm run test:release-stage && pnpm --filter @tidaltolabs/morphdoc-core run test && " +
+    "node --test scripts/a.test.mjs && pnpm --filter @tidaltolabs/morphdoc-core run build && " +
+    "pnpm --filter @tidaltolabs/morphdoc-docx-engine run test";
   assert.deepEqual(parseTestSteps(script), [
-    { pkg: "@tidaltolabs/core", command: "test" },
-    { pkg: "@tidaltolabs/core", command: "build" },
-    { pkg: "@tidaltolabs/docx-engine", command: "test" }
+    { pkg: "@tidaltolabs/morphdoc-core", command: "test" },
+    { pkg: "@tidaltolabs/morphdoc-core", command: "build" },
+    { pkg: "@tidaltolabs/morphdoc-docx-engine", command: "test" }
   ]);
 });
 
@@ -49,6 +49,7 @@ test("findViolations 仅报告低于阈值的指标，缺失阈值视为无要�
   assert.deepEqual(findViolations(measured, undefined), []);
 });
 
-test("shortName 去除 @tidaltolabs/ 作用域", () => {
-  assert.equal(shortName("@tidaltolabs/docx-engine"), "docx-engine");
+test("shortName 去除 @tidaltolabs/ 作用域与 morphdoc 产品前缀", () => {
+  assert.equal(shortName("@tidaltolabs/morphdoc-docx-engine"), "docx-engine");
+  assert.equal(shortName("@tidaltolabs/markdown-echarts"), "markdown-echarts");
 });

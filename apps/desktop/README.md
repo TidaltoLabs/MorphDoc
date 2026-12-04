@@ -36,9 +36,9 @@ Electron 自带 Chromium 生成。Web 与 Docker 继续通过 Fastify HTTP
 ## 构建与打包
 
 ```text
-pnpm --filter @tidaltolabs/desktop run build
+pnpm --filter @tidaltolabs/morphdoc-desktop run build
 pnpm run desktop:package
-pnpm --filter @tidaltolabs/desktop run make
+pnpm --filter @tidaltolabs/morphdoc-desktop run make
 ```
 
 `package` 和 `make` 会先调用根级 `build:web-runtime`，完整重建
@@ -53,7 +53,7 @@ Pandoc 构建缓存位于被 Git 忽略的 `apps/desktop/.runtime/`。发行目�
 以下命令离线复验：
 
 ```text
-pnpm --filter @tidaltolabs/desktop run verify:pandoc-runtime
+pnpm --filter @tidaltolabs/morphdoc-desktop run verify:pandoc-runtime
 ```
 
 版本化目录包、NSIS `Setup.exe` 和 ZIP 输出到

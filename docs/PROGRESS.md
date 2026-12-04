@@ -252,7 +252,7 @@
 - 顺手发现并修复两个此前从未在 macOS 全新环境下暴露过的真实 bug：
   解压内置 Pandoc 时未保留 Unix 可执行权限位（`unzipSync` 不保留压缩包内权限，
   已补 `chmod 0o755`）；根 `package.json` 的 `build:web-runtime`/`dev`/`desktop:dev`
-  把 `@tidaltolabs/application` 排在其依赖的 `@tidaltolabs/preview-engine` 之前构建，
+  把 `@tidaltolabs/morphdoc-application` 排在其依赖的 `@tidaltolabs/morphdoc-preview-engine` 之前构建，
   在没有历史 `dist/` 残留的全新环境中会导致类型解析失败，已调整构建顺序。
 - 本机 macOS（Apple Silicon）实测：`pnpm run package:mac:arm64` 全链路成功，内置
   darwin-arm64 版 Pandoc 3.9.0.2 完成下载、哈希校验与真实 DOCX 冒烟转换；未打包

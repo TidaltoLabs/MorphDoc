@@ -11,7 +11,7 @@ import {
   type FooterConfig,
   type HeaderConfig,
   type MermaidExportConfig
-} from "@tidaltolabs/core";
+} from "@tidaltolabs/morphdoc-core";
 import { useEffect, useState } from "react";
 import type { ThemeSummary } from "./application-backend";
 

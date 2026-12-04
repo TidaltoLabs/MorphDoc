@@ -18,14 +18,14 @@ import {
   resolve,
   sep
 } from "node:path";
-import { prepareDocxFonts, type PreparedDocxFont } from "@tidaltolabs/docx-engine";
+import { prepareDocxFonts, type PreparedDocxFont } from "@tidaltolabs/morphdoc-docx-engine";
 import {
   discoverFontPacks,
   fontPackManifestSchema,
   readInstalledFontPackAsset,
   type FontPackManifest,
   type InstalledFontPack
-} from "@tidaltolabs/font-pack-registry";
+} from "@tidaltolabs/morphdoc-font-pack-registry";
 import { fontPackRecipeSchema, type FontPackRecipe } from "./recipe.js";
 
 const MAXIMUM_RECIPE_BYTES = 256 * 1024;

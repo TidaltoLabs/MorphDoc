@@ -3,7 +3,7 @@ import {
   defaultExportConfig,
   type DocxMediaCapturePlan,
   type ThemeManifest
-} from "@tidaltolabs/core";
+} from "@tidaltolabs/morphdoc-core";
 import {
   getDocxMediaRenderDimensions,
   prepareDocxMedia,

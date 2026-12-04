@@ -12,7 +12,7 @@ await new Promise((resolvePromise, reject) => {
   // Windows 下 pnpm 是 .cmd 包装脚本，需要经由 shell 启动；参数均为固定常量。
   const child = spawn(
     "pnpm",
-    ["--filter", "@tidaltolabs/desktop", "run", "make"],
+    ["--filter", "@tidaltolabs/morphdoc-desktop", "run", "make"],
     {
       cwd: repositoryRoot,
       env: process.env,

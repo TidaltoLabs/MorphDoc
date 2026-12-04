@@ -1,7 +1,7 @@
 import type {
   PagedDocumentRenderResult,
   PagedDocumentTimings
-} from "@tidaltolabs/core";
+} from "@tidaltolabs/morphdoc-core";
 import {
   Previewer,
   type PagedBreakToken
@@ -68,7 +68,7 @@ import { applyPagedPageDecorations } from "./paged-page-decorations.js";
 export type {
   PagedDocumentRenderResult,
   PagedDocumentTimings
-} from "@tidaltolabs/core";
+} from "@tidaltolabs/morphdoc-core";
 
 export interface PagedDocumentRenderOptions {
   target: PagedRenderTarget;

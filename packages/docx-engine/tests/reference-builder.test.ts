@@ -5,11 +5,11 @@ import {
   defaultExportConfig,
   type ExportConfig,
   type ThemeManifest
-} from "@tidaltolabs/core";
+} from "@tidaltolabs/morphdoc-core";
 import type {
   DocxResolvedStyleSlot,
   DocxThemeTokenSet
-} from "@tidaltolabs/docx-theme-engine";
+} from "@tidaltolabs/morphdoc-docx-theme-engine";
 import {
   createDynamicReferenceDocx,
   validateGeneratedDocx,

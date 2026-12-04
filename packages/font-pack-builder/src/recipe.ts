@@ -7,7 +7,7 @@ import {
   MAXIMUM_FONT_PACK_TOTAL_BYTES,
   MAXIMUM_FONT_PACK_WEB_FONT_BYTES,
   semanticVersionSchema
-} from "@tidaltolabs/font-pack-registry";
+} from "@tidaltolabs/morphdoc-font-pack-registry";
 
 export const FONT_PACK_RECIPE_VERSION = 1;
 

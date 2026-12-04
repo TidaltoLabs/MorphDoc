@@ -16,7 +16,7 @@ import {
   millimetersToCssPixels,
   type DocxCapability,
   type ExportConfig
-} from "@tidaltolabs/core";
+} from "@tidaltolabs/morphdoc-core";
 import { ExportSettingsDrawer } from "./ExportSettingsDrawer";
 import { PreviewPageControl } from "./PreviewPageControl";
 import { PreviewZoomControl } from "./PreviewZoomControl";
@@ -29,7 +29,7 @@ import {
   createPagedPreviewRenderRequest,
   isPagedPreviewFrameMessage,
   type PagedPreviewPayload
-} from "@tidaltolabs/preview-engine";
+} from "@tidaltolabs/morphdoc-preview-engine";
 import {
   getNearestPageNumber,
   getPreviewPageScrollTop

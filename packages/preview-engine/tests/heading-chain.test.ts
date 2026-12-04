@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { defaultExportConfig } from "@tidaltolabs/core";
+import { defaultExportConfig } from "@tidaltolabs/morphdoc-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   getPrecedingHeadingChain,

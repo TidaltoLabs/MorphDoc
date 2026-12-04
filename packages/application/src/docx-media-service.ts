@@ -13,7 +13,7 @@ import {
   type DocxPngMediaResource,
   type PagedDocumentPayload,
   type PreparedDocxMedia
-} from "@tidaltolabs/core";
+} from "@tidaltolabs/morphdoc-core";
 import type { PreparedDocxExport } from "./application-service.js";
 
 export interface DocxMediaRenderDimensions {

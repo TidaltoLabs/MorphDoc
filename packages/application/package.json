@@ -1,5 +1,5 @@
 {
-  "name": "@tidaltolabs/application",
+  "name": "@tidaltolabs/morphdoc-application",
   "version": "0.4.1",
   "private": true,
   "type": "module",
@@ -21,12 +21,12 @@
     "typecheck": "tsc -p tsconfig.json --noEmit --pretty false"
   },
   "dependencies": {
-    "@tidaltolabs/core": "workspace:*",
-    "@tidaltolabs/docx-engine": "workspace:*",
-    "@tidaltolabs/docx-theme-engine": "workspace:*",
-    "@tidaltolabs/font-pack-registry": "workspace:*",
-    "@tidaltolabs/preview-engine": "workspace:*",
-    "@tidaltolabs/renderer": "workspace:*"
+    "@tidaltolabs/morphdoc-core": "workspace:*",
+    "@tidaltolabs/morphdoc-docx-engine": "workspace:*",
+    "@tidaltolabs/morphdoc-docx-theme-engine": "workspace:*",
+    "@tidaltolabs/morphdoc-font-pack-registry": "workspace:*",
+    "@tidaltolabs/morphdoc-preview-engine": "workspace:*",
+    "@tidaltolabs/morphdoc-renderer": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^24.10.1",

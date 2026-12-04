@@ -1,7 +1,7 @@
 import { readFile, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { docxThemeStyleSchema } from "@tidaltolabs/core";
+import { docxThemeStyleSchema } from "@tidaltolabs/morphdoc-core";
 
 const bundledThemeNames = {
   "typora-github": "GitHub",

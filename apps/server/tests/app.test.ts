@@ -9,12 +9,12 @@ import {
   createPdfContentDisposition,
   createPdfFileName
 } from "../src/app.js";
-import { createThemeRegistry } from "@tidaltolabs/application";
+import { createThemeRegistry } from "@tidaltolabs/morphdoc-application";
 import {
   PdfEngineOverloadedError,
   type PdfGenerator
 } from "../src/pdf-engine.js";
-import { defaultExportConfig } from "@tidaltolabs/core";
+import { defaultExportConfig } from "@tidaltolabs/morphdoc-core";
 
 let app: FastifyInstance | undefined;
 let temporaryDirectory: string | undefined;

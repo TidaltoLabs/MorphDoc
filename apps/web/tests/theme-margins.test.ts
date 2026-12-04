@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultExportConfig } from "@tidaltolabs/core";
+import { defaultExportConfig } from "@tidaltolabs/morphdoc-core";
 import type { ThemeSummary } from "../src/application-backend";
 import {
   applyThemeDefaults,

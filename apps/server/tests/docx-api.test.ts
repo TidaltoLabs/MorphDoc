@@ -4,13 +4,13 @@ import {
   ApplicationRequestError,
   DocxExportServiceError,
   type DocxMediaCaptureAdapter
-} from "@tidaltolabs/application";
+} from "@tidaltolabs/morphdoc-application";
 import {
   DOCX_MIME_TYPE,
   defaultExportConfig,
   type DocxCapability,
   type DocxExportResult
-} from "@tidaltolabs/core";
+} from "@tidaltolabs/morphdoc-core";
 import { buildApp } from "../src/app.js";
 import type { PdfGenerator } from "../src/pdf-engine.js";
 import type { ServerDocxMediaCaptureAdapter } from "../src/docx-media-engine.js";

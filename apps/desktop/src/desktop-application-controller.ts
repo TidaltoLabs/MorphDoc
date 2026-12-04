@@ -21,11 +21,11 @@ import {
   MAXIMUM_MARKDOWN_LENGTH,
   readDocxExportRuntimeLimits,
   type ApplicationService
-} from "@tidaltolabs/application";
+} from "@tidaltolabs/morphdoc-application";
 import {
   PandocDocxConverter,
   PandocRuntime
-} from "@tidaltolabs/docx-engine";
+} from "@tidaltolabs/morphdoc-docx-engine";
 import {
   DESKTOP_CONSUME_PENDING_MARKDOWN,
   DESKTOP_CREATE_NEW_WINDOW,

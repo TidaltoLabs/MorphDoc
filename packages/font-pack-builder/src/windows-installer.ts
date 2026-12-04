@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { lstat, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { getMakeNsisPath } from "app-builder-lib/out/toolsets/windows.js";
-import { fontPackManifestSchema } from "@tidaltolabs/font-pack-registry";
+import { fontPackManifestSchema } from "@tidaltolabs/morphdoc-font-pack-registry";
 import { verifyFontPack } from "./builder.js";
 
 export const WINDOWS_FONT_PACK_ARCHITECTURE = "x86_64";

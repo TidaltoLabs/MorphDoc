@@ -2,8 +2,8 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createApplicationService } from "@tidaltolabs/application";
-import { defaultExportConfig } from "@tidaltolabs/core";
+import { createApplicationService } from "@tidaltolabs/morphdoc-application";
+import { defaultExportConfig } from "@tidaltolabs/morphdoc-core";
 import {
   DOCX_STYLE_SLOT_NAMES,
   createDocxThemeStyleCaptureScript,
@@ -11,7 +11,7 @@ import {
   normalizeDocxThemeMappingConfig,
   parseDocxThemeStyleRuntimeCapture,
   resolveDocxThemeTokens
-} from "@tidaltolabs/docx-theme-engine";
+} from "@tidaltolabs/morphdoc-docx-theme-engine";
 import { app, BrowserWindow } from "electron";
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
