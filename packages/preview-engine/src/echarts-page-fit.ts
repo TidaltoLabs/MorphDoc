@@ -1,13 +1,13 @@
 import type { ExportConfig } from "@tidaltolabs/morphdoc-core";
-import { fitSvgDiagramsToPage } from "./diagram-page-fit.js";
+import { fitDiagramsToPage } from "./diagram-page-fit.js";
 
 export function fitOversizedEChartsToPage(
   container: ParentNode,
   config: ExportConfig
 ) {
-  fitSvgDiagramsToPage(container, config, {
+  fitDiagramsToPage(container, config, {
     containerSelector: ".md-echarts",
-    svgSelector: ".md-echarts-host svg",
+    diagramSelector: ".md-echarts-host svg, .md-echarts-host img.md-echarts-png-image",
     resolvePageContent(figure, pageContent) {
       const host = figure.querySelector<HTMLElement>(
         ".md-echarts-host"
@@ -23,7 +23,7 @@ export function fitOversizedEChartsToPage(
         height: Math.max(0, pageContent.height - nonChartHeight)
       };
     },
-    onFit(figure, _svg, fit) {
+    onFit(figure, fit) {
       const host = figure.querySelector<HTMLElement>(
         ".md-echarts-host"
       );

@@ -64,6 +64,21 @@ describe("导出配置", () => {
     expect(exportConfigSchema.safeParse(defaultExportConfig).success).toBe(true);
   });
 
+  it("旧导出配置默认用 SVG，显式 PNG 通过校验", () => {
+    expect(exportConfigSchema.parse({
+      ...defaultExportConfig,
+      echartsOutput: undefined
+    }).echartsOutput).toBe("svg");
+    expect(exportConfigSchema.parse({
+      ...defaultExportConfig,
+      echartsOutput: "png"
+    }).echartsOutput).toBe("png");
+    expect(exportConfigSchema.safeParse({
+      ...defaultExportConfig,
+      echartsOutput: "canvas"
+    }).success).toBe(false);
+  });
+
   it("提供可由主题推荐的页眉和页码配置", () => {
     expect(defaultExportConfig.header).toMatchObject({
       fontFamily: '"Segoe UI", "Microsoft YaHei", sans-serif',

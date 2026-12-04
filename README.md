@@ -205,6 +205,8 @@ Mermaid、ECharts 及其紧邻标题视为不可拆分媒体块，并按文档�
 
 ECharts 围栏语法、支持系列和安全边界详见
 [markdown-echarts 包文档](https://github.com/TidaltoLabs/markdown-echarts/blob/v0.4.0/docs/USAGE.md)。
+在「导出设置 → ECharts 图表」可选择 SVG 矢量图或 PNG 静态图。默认使用 SVG，
+连续预览、分页预览和 PDF 共用该设置。
 
 ## 主题
 

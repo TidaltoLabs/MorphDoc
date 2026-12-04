@@ -302,7 +302,31 @@ test.describe("预览渲染（功能）", () => {
     });
   }
 
-  test("恶意输入不会在页面或预览帧中执行脚本", async ({ page }) => {
+test("导出设置驱动分页和连续预览切换 ECharts SVG 与 PNG", async ({ page }) => {
+  await openFixture(page, "diagrams.md");
+  const frame = previewFrame(page);
+  await expect(frame.locator('.md-echarts img[src^="data:image/svg+xml"]')).toHaveCount(1);
+  const settingsButton = page.getByRole("button", { name: "导出设置", exact: true });
+  const settings = page.getByRole("dialog", { name: "导出设置" });
+  const output = settings.getByLabel("ECharts 输出格式");
+  const png = frame.locator('.md-echarts img[src^="data:image/png"]');
+  await settingsButton.click();
+  await expect(output).toHaveValue("svg");
+  await output.selectOption("png");
+  await expect(png).toHaveCount(1);
+  await expect.poll(() => png.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await settings.getByRole("button", { name: "关闭导出设置" }).click();
+
+  await page.getByRole("button", { name: "连续", exact: true }).click();
+  await expect(frame.locator(".pagedjs_page")).toHaveCount(0);
+  await expect(png).toHaveCount(1);
+  await settingsButton.click();
+  await output.selectOption("svg");
+  await expect(frame.locator(".md-echarts-host svg")).toHaveCount(1);
+  await expect(png).toHaveCount(0);
+});
+
+test("恶意输入不会在页面或预览帧中执行脚本", async ({ page }) => {
     await openFixture(page, "security-xss.md");
 
     expect(await page.evaluate(() => window.__pwned)).toBeUndefined();

@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { defaultExportConfig } from "@tidaltolabs/morphdoc-core";
 import {
   collectPagedDocxTableGeometries,
   collectDocxDocumentLayoutPlan,
@@ -29,7 +30,7 @@ describe("DOCX 媒体捕获计划", () => {
     window.scrollTo(0, 0);
   });
 
-  it("连续布局使用原始打印媒体主题 CSS", async () => {
+  it("连续布局使用打印媒体主题 CSS，媒体采集使用内联 SVG", async () => {
     const render = vi.fn(async () => ({
       echartsErrors: [],
       mermaidErrors: []
@@ -64,19 +65,23 @@ describe("DOCX 媒体捕获计划", () => {
         },
         features: [],
         themeCss: "@media print { html { font-size: 13px; } }",
-        exportConfig: {} as never
+        exportConfig: { ...defaultExportConfig, echartsOutput: "png" }
       },
       { contentWidthPx: 640, contentHeightPx: 900 }
     );
 
     expect(renderContinuous).toHaveBeenCalledWith(
-      expect.anything(),
+      expect.objectContaining({
+        exportConfig: expect.objectContaining({ echartsOutput: "svg" })
+      }),
       expect.objectContaining({ themeMedia: "print" })
     );
     // DOCX 借用分页布局测量表格几何：允许几何降级，且必须显式关闭“适配页宽”，
     // 否则表格列宽会被改成适应页面的样子，与 Word 的表格模型对不上
     expect(render).toHaveBeenCalledWith(
-      expect.anything(),
+      expect.objectContaining({
+        exportConfig: expect.objectContaining({ echartsOutput: "svg" })
+      }),
       {
         target: "pdf",
         allowIncompleteTableGeometry: true,

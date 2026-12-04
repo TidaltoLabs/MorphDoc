@@ -122,6 +122,38 @@ test.describe("连续标题紧接整页媒体", () => {
   }
 });
 
+test("PNG 图表与连续标题同页，按显示尺寸缩放并且只渲染一次", async ({ page }) => {
+  const { articleHtml, layoutWarnings } = await renderPagedDocument(
+    page,
+    read("heading-chain-media.md"),
+    { format: "A5", orientation: "landscape", echartsOutput: "png" }
+  );
+  expect(layoutWarnings).toEqual([]);
+  const chart = page.locator('.pagedjs_page .md-echarts img[src^="data:image/png"]');
+  await expect(chart).toHaveCount(1);
+  const geometry = await chart.evaluate((image: HTMLImageElement) => {
+    const { width, bottom } = image.getBoundingClientRect();
+    const figure = image.closest<HTMLElement>(".md-echarts")!;
+    const pageArea = image.closest(".pagedjs_area")!.getBoundingClientRect();
+    return {
+      supersampled: image.naturalWidth >= width * 1.9,
+      fits: bottom <= pageArea.bottom + 2,
+      fitted: figure.dataset.pageHeightFitted,
+      headings: [
+        figure.previousElementSibling?.previousElementSibling?.tagName,
+        figure.previousElementSibling?.tagName
+      ]
+    };
+  });
+  expect(geometry).toEqual({
+    supersampled: true, fits: true, fitted: "true", headings: ["H2", "H3"]
+  });
+  const health = await readPageHealth(page);
+  expect(health.blankPages).toEqual([]);
+  expect(health.strandedHeadings).toEqual([]);
+  await expectContentConserved(page, articleHtml, "PNG 连续标题整页缩放");
+});
+
 test.describe("被约束的独立封面", () => {
   test("A5 横向：封面被约束为单页，之后不产生空白页，正文从下一页开始", async ({ page }) => {
     const { articleHtml } = await renderPagedDocument(page, read("cover-tender.md"), {
