@@ -17,49 +17,49 @@ GitHub Release 页面正文的基础；构建产物、校验和及详细验收�
 
 ### 修复
 
-- 修复 Paged.js 分页接缝导致的表格重复、空页与标题孤立 ([#22](https://github.com/SkyJourney/MorphDoc/pull/22))
+- 修复 Paged.js 分页接缝导致的表格重复、空页与标题孤立 ([#22](https://github.com/TidaltoLabs/MorphDoc/pull/22))
 
 ### 变更
 
-- 记录阶段收尾状态、分支与镜像清理结果 ([#21](https://github.com/SkyJourney/MorphDoc/pull/21))
-- 同步 Node 版本、平台说明、发版流程与进度文档 ([#20](https://github.com/SkyJourney/MorphDoc/pull/20))
-- 发布 Prepare 接入发布门禁 ([#19](https://github.com/SkyJourney/MorphDoc/pull/19))
+- 记录阶段收尾状态、分支与镜像清理结果 ([#21](https://github.com/TidaltoLabs/MorphDoc/pull/21))
+- 同步 Node 版本、平台说明、发版流程与进度文档 ([#20](https://github.com/TidaltoLabs/MorphDoc/pull/20))
+- 发布 Prepare 接入发布门禁 ([#19](https://github.com/TidaltoLabs/MorphDoc/pull/19))
 
 
 ## [0.6.6] - 2026-11-21
 
 ### 修复
 
-- 锁定 Node.js 26.13.1 并增加镜像冒烟验收 ([#16](https://github.com/SkyJourney/MorphDoc/pull/16))
+- 锁定 Node.js 26.13.1 并增加镜像冒烟验收 ([#16](https://github.com/TidaltoLabs/MorphDoc/pull/16))
 
 ### 变更
 
-- 将 CI 与发布基线升级到 Node 26，并使用 node24 运行时的 action ([#14](https://github.com/SkyJourney/MorphDoc/pull/14))
+- 将 CI 与发布基线升级到 Node 26，并使用 node24 运行时的 action ([#14](https://github.com/TidaltoLabs/MorphDoc/pull/14))
 
 ### 其他变更
 
-- 容器运行时基础镜像升级到 Node 26，并修复两个既有启动缺陷 ([#15](https://github.com/SkyJourney/MorphDoc/pull/15))
+- 容器运行时基础镜像升级到 Node 26，并修复两个既有启动缺陷 ([#15](https://github.com/TidaltoLabs/MorphDoc/pull/15))
 
 ## [0.6.5] - 2026-11-20
 
 ### 新增
 
-- 版本号同步时生成 CHANGELOG 与发行说明骨架 ([#6](https://github.com/SkyJourney/MorphDoc/pull/6))
+- 版本号同步时生成 CHANGELOG 与发行说明骨架 ([#6](https://github.com/TidaltoLabs/MorphDoc/pull/6))
 
 ### 修复
 
-- 折叠块的去除只匹配完整结构，不误删人工段落 ([#10](https://github.com/SkyJourney/MorphDoc/pull/10))
-- 发行说明末尾只保留一个换行 ([#9](https://github.com/SkyJourney/MorphDoc/pull/9))
-- 发行说明的占位检查忽略折叠的提交正文 ([#8](https://github.com/SkyJourney/MorphDoc/pull/8))
-- 修复渲染器与公式显示的已知缺陷并补充回归测试 ([#2](https://github.com/SkyJourney/MorphDoc/pull/2))
+- 折叠块的去除只匹配完整结构，不误删人工段落 ([#10](https://github.com/TidaltoLabs/MorphDoc/pull/10))
+- 发行说明末尾只保留一个换行 ([#9](https://github.com/TidaltoLabs/MorphDoc/pull/9))
+- 发行说明的占位检查忽略折叠的提交正文 ([#8](https://github.com/TidaltoLabs/MorphDoc/pull/8))
+- 修复渲染器与公式显示的已知缺陷并补充回归测试 ([#2](https://github.com/TidaltoLabs/MorphDoc/pull/2))
 
 ### 变更
 
-- 临时仓库的 git 身份改为 SkyJourney ([#7](https://github.com/SkyJourney/MorphDoc/pull/7))
-- 统一版本号来源并建立版本校验 ([#5](https://github.com/SkyJourney/MorphDoc/pull/5))
-- 增加常驻的 Actionlint 检查 ([#4](https://github.com/SkyJourney/MorphDoc/pull/4))
-- Release 以版本标签为唯一触发器并改用手动演练 ([#3](https://github.com/SkyJourney/MorphDoc/pull/3))
-- 建立 CI/CD 流水线与测试体系 ([#1](https://github.com/SkyJourney/MorphDoc/pull/1))
+- 临时仓库的 git 身份改为 TidaltoLabs ([#7](https://github.com/TidaltoLabs/MorphDoc/pull/7))
+- 统一版本号来源并建立版本校验 ([#5](https://github.com/TidaltoLabs/MorphDoc/pull/5))
+- 增加常驻的 Actionlint 检查 ([#4](https://github.com/TidaltoLabs/MorphDoc/pull/4))
+- Release 以版本标签为唯一触发器并改用手动演练 ([#3](https://github.com/TidaltoLabs/MorphDoc/pull/3))
+- 建立 CI/CD 流水线与测试体系 ([#1](https://github.com/TidaltoLabs/MorphDoc/pull/1))
 
 
 ## [0.6.4] - 2026-08-26
@@ -317,19 +317,19 @@ GitHub Release 页面正文的基础；构建产物、校验和及详细验收�
 - 支持长文档分页、页码导航、滚动同步以及 AIO Docker 容器部署。
 
 [Unreleased]: https://github.com/TidaltoLabs/MorphDoc/compare/v0.6.4...main
-[0.6.4]: https://github.com/SkyJourney/MorphDoc/releases/tag/v0.6.4
-[0.6.2]: https://github.com/SkyJourney/MorphDoc/releases/tag/v0.6.2
-[0.6.1]: https://github.com/SkyJourney/MorphDoc/releases/tag/v0.6.1
-[0.6.0]: https://github.com/SkyJourney/MorphDoc/releases/tag/v0.6.0
-[0.5.1]: https://github.com/SkyJourney/MorphDoc/releases/tag/v0.5.1
-[0.5.0]: https://github.com/SkyJourney/MorphDoc/releases/tag/v0.5.0
-[0.4.5]: https://github.com/SkyJourney/MorphDoc/releases/tag/v0.4.5
-[0.4.4]: https://github.com/SkyJourney/MorphDoc/releases/tag/v0.4.4
-[0.4.3]: https://github.com/SkyJourney/MorphDoc/releases/tag/v0.4.3
-[0.4.2]: https://github.com/SkyJourney/MorphDoc/releases/tag/v0.4.2
-[0.4.1]: https://github.com/SkyJourney/MorphDoc/releases/tag/v0.4.1
-[0.4.0]: https://github.com/SkyJourney/MorphDoc/releases/tag/v0.4.0
-[0.3.1]: https://github.com/SkyJourney/MorphDoc/releases/tag/v0.3.1
-[0.3.0]: https://github.com/SkyJourney/MorphDoc/releases/tag/v0.3.0
-[0.2.0]: https://github.com/SkyJourney/MorphDoc/releases/tag/v0.2.0
-[0.1.0]: https://github.com/SkyJourney/MorphDoc/releases/tag/v0.1.0
+[0.6.4]: https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.6.4
+[0.6.2]: https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.6.2
+[0.6.1]: https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.6.1
+[0.6.0]: https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.6.0
+[0.5.1]: https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.5.1
+[0.5.0]: https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.5.0
+[0.4.5]: https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.4.5
+[0.4.4]: https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.4.4
+[0.4.3]: https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.4.3
+[0.4.2]: https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.4.2
+[0.4.1]: https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.4.1
+[0.4.0]: https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.4.0
+[0.3.1]: https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.3.1
+[0.3.0]: https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.3.0
+[0.2.0]: https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.2.0
+[0.1.0]: https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.1.0

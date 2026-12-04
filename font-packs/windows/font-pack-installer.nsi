@@ -58,7 +58,7 @@ VIProductVersion "1.0.0.0"
 VIAddVersionKey /LANG=${LANG_SIMPCHINESE} "ProductName" "墨呈字体包"
 VIAddVersionKey /LANG=${LANG_SIMPCHINESE} "FileDescription" "${PACK_NAME}"
 VIAddVersionKey /LANG=${LANG_SIMPCHINESE} "FileVersion" "${PACK_VERSION}"
-VIAddVersionKey /LANG=${LANG_SIMPCHINESE} "LegalCopyright" "Copyright © YIXIONG Tech.ltd"
+VIAddVersionKey /LANG=${LANG_SIMPCHINESE} "LegalCopyright" "Copyright © TidaltoLabs"
 
 Section "安装字体包" SEC_FONT_PACK
   SetShellVarContext current
@@ -98,7 +98,7 @@ Section "安装字体包" SEC_FONT_PACK
     !ifdef REGISTER_UNINSTALL
       WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\morphdoc-font-pack-${PACK_ID}" "DisplayName" "墨呈字体包 - ${PACK_NAME}"
       WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\morphdoc-font-pack-${PACK_ID}" "DisplayVersion" "${PACK_VERSION}"
-      WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\morphdoc-font-pack-${PACK_ID}" "Publisher" "YIXIONG Tech.ltd"
+      WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\morphdoc-font-pack-${PACK_ID}" "Publisher" "TidaltoLabs"
       WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\morphdoc-font-pack-${PACK_ID}" "InstallLocation" "$INSTDIR"
       WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\morphdoc-font-pack-${PACK_ID}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
       WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\morphdoc-font-pack-${PACK_ID}" "NoModify" 1
