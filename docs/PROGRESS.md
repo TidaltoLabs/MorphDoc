@@ -2,6 +2,13 @@
 
 最后更新：2026-12-04
 
+## v0.6.8 静态 PNG 与发布验证（2026-12-04）
+
+- 「导出设置 → ECharts 图表」选择输出格式。默认 SVG，静态 PNG 应用于连续预览、分页预览和 Web／桌面 PDF。旧导出配置自动使用 SVG，DOCX 延续原有媒体捕获流程。
+- 本地 CI、逐包覆盖率门禁和 119 项 macOS Playwright 用例通过。7 项 Linux 视觉用例由 Linux 工作流运行。
+- Web Chromium 与 Electron 的真实 PDF 各 3 页，各有两幅完整的 PNG 图表。逐页检查了中文、跨页表格、代码、公式、Mermaid 和图片。两端 DOCX 也通过含图表的混排验证。
+- 发布由 PR 必需检查、发布演练及版本标签工作流验收。产物和校验文件随 GitHub Release 发布，详见 [v0.6.8 发行说明](releases/v0.6.8.md)。
+
 ## 图表运行库迁移到 npm（2026-12-04）
 
 `renderer`、`preview-engine` 和 Web 改为使用 npm 的
@@ -24,8 +31,6 @@ SHA-512 完整性值与 GitHub Release 安装包一致。构建、测试、CI �
   `pnpm run verify:docker-smoke` 验证了 Node.js 26.13.1、健康检查、Chromium 预热和
   可搜索的中文 PDF。另用容器内的 `0.4.0` 渲染内置主题图表，实际导出 1 页 PDF，
   图表错误为零，两项坐标轴标签均可提取。
-
-可选静态 PNG 在本批迁移验收后单独接入。
 
 ## 仓库迁移与包名重构（2026-12-04）
 
