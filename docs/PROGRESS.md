@@ -6,7 +6,7 @@
 
 - 主题、分页和打印包已在隔离工作树完成接入，构建使用从独立仓固定提交生成的 npm 压缩包。
 - 14 套主题 CSS 与发布基线逐字节相同。真实 Web 和 Electron 通过连续预览、分页、SVG／PNG PDF 以及 DOCX 混排验证。具体对照记录见 [独立渲染包里程碑](milestones/M01-independent-rendering-packages.md)。
-- 项目维护方已确认三套 Typora 派生主题的独立分发授权。三个包系统一准备 `0.2.0`，正式依赖安装、Docker 冷缓存和 MorphDoc PR CI 随 npm 发布验证。
+- 项目维护方已确认三套 Typora 派生主题的独立分发授权。三个包系的 `v0.2.0` 标签已通过 GitHub Release，21 个 npm 暂存版本已通过自动验证。维护方完成双因素发布批准后验证正式依赖安装、Docker 冷缓存和 MorphDoc PR CI。
 
 ## v0.6.8 静态 PNG 与发布验证（2026-12-04）
 
