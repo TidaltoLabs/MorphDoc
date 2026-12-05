@@ -13,7 +13,7 @@
   [![Platform](https://img.shields.io/badge/platform-Web%20%7C%20Windows%20%7C%20macOS-lightgrey.svg)](#web-与桌面端)
   [![Node](https://img.shields.io/badge/node-%3E%3D22-brightgreen.svg)](#本地开发)
 
-  [快速开始](#本地开发) · [功能特性](#核心特性) · [部署指南](#docker-compose-部署) · [开发文档](docs/PROGRESS.md)
+  [快速开始](#本地开发) · [功能特性](#核心特性) · [部署指南](#docker-compose-部署) · [工程文档](docs/README.md)
 
 </div>
 

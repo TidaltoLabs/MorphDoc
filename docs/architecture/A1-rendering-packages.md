@@ -1,7 +1,7 @@
 ---
 title: A1 · 通用渲染包设计
-type: design-spec
-status: draft-v4
+type: architecture
+status: draft-v5
 updated: 2026-12-05
 ---
 
@@ -224,3 +224,12 @@ flowchart LR
 分页仓库已抽取浏览器分页核心、统一注册与媒体布局、Markdown 图片适配，以及独立可选的 `@tidaltolabs/markdown-paging-mermaid` 和 `@tidaltolabs/markdown-paging-echarts`。独立仓库运行类型检查、单元测试及真实 Chromium 验证。主题和 PDF 仓库现阶段提供各自的设计与接入说明。
 
 子模块按提交固定源码联调版本，Docker 构建上下文排除 `submodules/`。分页包首次通过 npm 发布前，MorphDoc 继续使用现有 `preview-engine` 兼容入口和锁定的 npm 依赖。首次接入已发布分页包时，通过应用的包清单和锁文件切换。
+
+## 十一、整体兼容与统一收口（draft-v5）
+
+| 编号 | 约束 | 类型 | 来源 |
+| --- | --- | --- | --- |
+| C13 | 三仓先按固定提交构建并验证各个 npm 压缩包，MorphDoc 以实际打包产物验证发布前集成。 | 工程 | [[D1-independent-rendering-repositories]] |
+| C14 | 保持原有主题 ID、Markdown 输入、分页、Web/Electron PDF 和 DOCX 的外部表现，以相同环境和 `v0.6.8` 样例对照。 | 工程 | [[M01-independent-rendering-packages]] |
+
+独立仓库维护本仓版本与工程文档，MorphDoc 维护跨仓验收与部署。兼容阶段保留本地自定义主题、主题共享字体、资源策略及 DOCX 表格几何的宿主语义。`paging-engine` 的既有 `v0.1.0` 标签记录独立制品验收，统一 npm 发布在三仓和宿主对照通过后进行。
