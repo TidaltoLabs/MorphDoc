@@ -63,7 +63,7 @@ describe("字体包注册器", () => {
     const root = await temporaryDirectory();
     await writeFontPack(root, {
       id: "future-pack",
-      minimumAppVersion: "0.7.0"
+      minimumAppVersion: "42.7.0"
     });
     await writeFontPack(root, { id: "broken-pack", corruptWebHash: true });
     const result = await discoverFontPacks({ roots: [root], appVersion: "0.6.0" });

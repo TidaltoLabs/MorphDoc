@@ -2,6 +2,12 @@
 
 最后更新：2026-12-05
 
+## v0.7.0 严格图表统计接入（2026-12-05）
+
+- 图表运行库固定到 npm 的 `@tidaltolabs/markdown-echarts@0.5.0`（源码 `df3e597`），分页核心及三个适配器固定到 `0.2.2`（源码 `622635d`）。冻结安装和锁文件摘要核对通过，四处解析到同一图表实例。 [图表标签](https://github.com/TidaltoLabs/markdown-echarts/tree/v0.5.0) · [分页发布](https://github.com/TidaltoLabs/paging-engine/releases/tag/v0.2.2)
+- 大数据前端已合并正式依赖，943 项单测、构建与 Chromium 回归通过。 [下游接入](https://gitea.rk-health.com/renkang/big-data-project/pulls/130)
+- 本地 CI 五项检查及逐包覆盖率通过。以双轴组合图、漏斗与桑基对照 `0.6.11`，Web 分页截图和四份 PDF 的 16 页逐像素一致，桌面连续和分页预览的图表尺寸一致。arm64 试装通过 Markdown 文件关联、冷启动和已有实例复用。 [发行说明](releases/v0.7.0.md)
+
 ## v0.6.11 图表升级与 macOS 文件关联（2026-12-05）
 
 - 图表运行库固定到 npm 的 `@tidaltolabs/markdown-echarts@0.4.2`（源码 `85a857f`），分页核心和三个适配器固定到 `0.2.1`（源码 `bf7c908`）。五个 npm 包的锁文件摘要与标签产物一致，四处图表消费共用同一安装实例。 [图表发布标签](https://github.com/TidaltoLabs/markdown-echarts/tree/v0.4.2) · [分页发布](https://github.com/TidaltoLabs/paging-engine/releases/tag/v0.2.1)
