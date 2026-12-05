@@ -64,6 +64,17 @@ describe("导出配置", () => {
     expect(exportConfigSchema.safeParse(defaultExportConfig).success).toBe(true);
   });
 
+  it("旧导出配置默认使用亮色，可保存其他 ECharts 默认主题", () => {
+    expect(exportConfigSchema.parse({
+      ...defaultExportConfig,
+      echartsTheme: undefined
+    }).echartsTheme).toBe("light");
+    expect(exportConfigSchema.parse({
+      ...defaultExportConfig,
+      echartsTheme: "editorial"
+    }).echartsTheme).toBe("editorial");
+  });
+
   it("旧导出配置默认用 SVG，显式 PNG 通过校验", () => {
     expect(exportConfigSchema.parse({
       ...defaultExportConfig,

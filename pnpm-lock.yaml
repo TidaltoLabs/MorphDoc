@@ -230,6 +230,9 @@ importers:
       '@tidaltolabs/markdown-theme-red-briefing':
         specifier: 0.2.0
         version: 0.2.0
+      '@tidaltolabs/markdown-theme-slate':
+        specifier: 0.2.0
+        version: 0.2.0
       '@tidaltolabs/markdown-theme-tender-blind':
         specifier: 0.2.0
         version: 0.2.0
@@ -380,6 +383,9 @@ importers:
 
   packages/preview-engine:
     dependencies:
+      '@tidaltolabs/markdown-echarts':
+        specifier: 0.4.0
+        version: 0.4.0(echarts@6.1.0)(markdown-it@14.3.3)
       '@tidaltolabs/markdown-paging':
         specifier: 0.2.0
         version: 0.2.0
@@ -1449,6 +1455,10 @@ packages:
 
   '@tidaltolabs/markdown-theme-red-briefing@0.2.0':
     resolution: {integrity: sha512-vsSyRiD4uDzCS0eivXOvXTilz8JDceOPiiMfTIvVfogGdeJ70jG+wkOB7yIE9By4CT/2fRkUp+QmXTAm1ykiug==}
+    engines: {node: '>=22'}
+
+  '@tidaltolabs/markdown-theme-slate@0.2.0':
+    resolution: {integrity: sha512-Iv5//dMykTFeaIIR6pE2EzYBYUj7cEVB9iZf07ydBQ4sn5ueghcIQC/+ziFht+/ZSoDU0nqxrmdW+VrgDYNf4w==}
     engines: {node: '>=22'}
 
   '@tidaltolabs/markdown-theme-tender-blind@0.2.0':
@@ -4459,6 +4469,8 @@ snapshots:
   '@tidaltolabs/markdown-theme-pixyll@0.2.0': {}
 
   '@tidaltolabs/markdown-theme-red-briefing@0.2.0': {}
+
+  '@tidaltolabs/markdown-theme-slate@0.2.0': {}
 
   '@tidaltolabs/markdown-theme-tender-blind@0.2.0': {}
 

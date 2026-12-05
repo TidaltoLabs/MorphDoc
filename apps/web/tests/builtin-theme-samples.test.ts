@@ -12,6 +12,7 @@ const expectedThemeIds = [
   "gov-red-letter",
   "gov-red-standard",
   "red-briefing",
+  "slate",
   "tender-blind",
   "tender-business-blue",
   "tender-classic",

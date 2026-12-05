@@ -326,6 +326,39 @@ test("导出设置驱动分页和连续预览切换 ECharts SVG 与 PNG", async 
   await expect(png).toHaveCount(0);
 });
 
+test("ECharts 默认主题在分页和连续预览生效，围栏指定亮色优先", async ({ page }) => {
+  await openFixture(page, resolve(__dirname, "../../samples/themes/slate.md"));
+  const frame = previewFrame(page);
+  const charts = frame.locator(".md-echarts-host");
+  const settings = page.getByRole("dialog", { name: "导出设置" });
+  const settingsButton = page.getByRole("button", { name: "导出设置", exact: true });
+  const theme = settings.getByLabel("ECharts 默认主题");
+  const close = settings.getByRole("button", { name: "关闭导出设置" });
+
+  async function expectEditorialCharts(expected: boolean[]) {
+    await expect.poll(() => charts.evaluateAll((hosts) => hosts.map((host) => {
+      const image = host.querySelector<HTMLImageElement>("img");
+      const inlineSvg = host.querySelector("svg")?.outerHTML;
+      const markup = inlineSvg ?? (image ? decodeURIComponent(image.src.split(",")[1] ?? "") : "");
+      return markup.includes("#1e40af");
+    }))).toEqual(expected);
+  }
+
+  await expect(frame.locator('.md-echarts img[src^="data:image/svg+xml"]')).toHaveCount(3);
+  await settingsButton.click();
+  await expect(theme).toHaveValue("light");
+  await expectEditorialCharts([false, false, false]);
+  await theme.selectOption("editorial");
+  await expectEditorialCharts([true, true, false]);
+  await close.click();
+  await page.getByRole("button", { name: "连续", exact: true }).click();
+  await expect(charts.locator("svg")).toHaveCount(3);
+  await expectEditorialCharts([true, true, false]);
+  await settingsButton.click();
+  await theme.selectOption("light");
+  await expectEditorialCharts([false, false, false]);
+});
+
 test("恶意输入不会在页面或预览帧中执行脚本", async ({ page }) => {
     await openFixture(page, "security-xss.md");
 

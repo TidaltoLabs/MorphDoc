@@ -1,4 +1,5 @@
 import {
+  DEFAULT_ECHARTS_THEME,
   defaultExportConfig,
   getPaperDimensionsMm,
   lengthToMillimeters,
@@ -13,6 +14,7 @@ import {
   type MermaidExportConfig
 } from "@tidaltolabs/morphdoc-core";
 import { useEffect, useState } from "react";
+import type { ThemeListEntry } from "@tidaltolabs/markdown-echarts";
 import type { ThemeSummary } from "./application-backend";
 
 interface ExportSettingsDrawerProps {
@@ -251,6 +253,47 @@ function MermaidFontInput({
           <option key={fontFamily} value={fontFamily} />
         ))}
       </datalist>
+    </label>
+  );
+}
+
+function EChartsThemeInput({ value, onChange }: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const [themes, setThemes] = useState<ThemeListEntry[]>();
+
+  useEffect(() => {
+    let active = true;
+    void import("@tidaltolabs/markdown-echarts").then(
+      ({ listThemes }) => {
+        if (active) {
+          setThemes(listThemes().filter(({ name }) => name !== "document"));
+        }
+      },
+      () => {
+        if (active) {
+          setThemes([]);
+        }
+      }
+    );
+    return () => { active = false; };
+  }, []);
+
+  return (
+    <label className="setting-field">
+      <span>ECharts 默认主题</span>
+      <select
+        disabled={!themes?.length}
+        value={themes?.some(({ name }) => name === value) ? value : DEFAULT_ECHARTS_THEME}
+        onChange={(event) => onChange(event.currentTarget.value)}
+      >
+        {themes?.length ? themes.map(({ name, label }) => (
+          <option key={name} value={name}>{label}</option>
+        )) : (
+          <option value={DEFAULT_ECHARTS_THEME}>{themes ? "主题目录暂不可用" : "加载主题目录…"}</option>
+        )}
+      </select>
     </label>
   );
 }
@@ -562,6 +605,10 @@ export function ExportSettingsDrawer({
                 <option value="png">PNG 静态图</option>
               </select>
             </label>
+            <EChartsThemeInput
+              value={config.echartsTheme}
+              onChange={(echartsTheme) => onChange({ ...config, echartsTheme })}
+            />
           </section>
 
           <section className="settings-section">

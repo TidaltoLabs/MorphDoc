@@ -2,6 +2,13 @@
 
 最后更新：2026-12-05
 
+## v0.6.10 ECharts 默认主题与 Slate（2026-12-05）
+
+- 「导出设置 → ECharts 图表」从 `markdown-echarts` 读取主题清单。旧配置默认亮色。省略 `theme` 或用 `theme: document` 的图表跟随导出设置，显式主题优先。
+- Slate 使用公开 npm 包 `@tidaltolabs/markdown-theme-slate@0.2.0`。已核对主题清单、CSS、打印 CSS 与许可文件和主题子模块 `cfabc96` 一致。内置主题增至 15 套。
+- 本地 CI 与覆盖率门禁通过。真实 Playwright 验证连续和分页预览的默认主题切换与显式主题优先，以及已有 SVG、PNG 切换。
+- 对同一份 Slate 混排文档验证 Web 和 Electron。两端各输出三页 PDF 和一份 DOCX。PDF 页面与 DOCX 内嵌图像的配色均符合预期，DOCX 保留可编辑正文、表格和公式。 [发行说明](releases/v0.6.10.md)
+
 ## 独立渲染包验收与合并（2026-12-05）
 
 - 维护方确认验收。接入 PR 的 9 项检查全部通过，Linux Playwright 通过 128 项，含 7 项视觉基线。接入已合并至 `main` 的 `dca0022`，本地 `main` 已用 `--ff-only` 同步。 [PR #28](https://github.com/TidaltoLabs/MorphDoc/pull/28) · [CI](https://github.com/TidaltoLabs/MorphDoc/actions/runs/47478405074) · [Linux E2E](https://github.com/TidaltoLabs/MorphDoc/actions/runs/47478405028)

@@ -9,6 +9,18 @@ GitHub Release 页面正文的基础；构建产物、校验和及详细验收�
 
 ## [Unreleased]
 
+## [0.6.10] - 2026-12-05
+
+### 新增
+
+- 「导出设置 → ECharts 图表」新增默认主题选择，主题清单来自 `markdown-echarts`。旧配置使用亮色，围栏显式指定的主题优先。连续预览、分页预览及 Web、桌面端的 PDF 与 DOCX 共用这项设置。
+- 新增 Slate 文档主题及内置示例，共提供 15 套文档主题。
+
+### 变更
+
+- 补记 MorphDoc 历史验收与归档 ([#30](https://github.com/TidaltoLabs/MorphDoc/pull/30))
+
+
 ## [0.6.9] - 2026-12-05
 
 ### 变更

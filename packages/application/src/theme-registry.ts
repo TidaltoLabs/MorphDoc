@@ -94,7 +94,7 @@ const sharedThemeAssetScheme = "theme-shared:";
 const sharedFontCssPath = "official-fonts/fonts.css";
 const builtinThemes = [
   "enterprise-red-simple", "formal-feasibility", "formal-regulation",
-  "formal-report", "gov-red-letter", "gov-red-standard", "red-briefing",
+  "formal-report", "gov-red-letter", "gov-red-standard", "red-briefing", "slate",
   "tender-blind", "tender-business-blue", "tender-classic", "typora-github",
   "typora-like", "typora-pixyll", "typora-whitey"
 ] as const;
