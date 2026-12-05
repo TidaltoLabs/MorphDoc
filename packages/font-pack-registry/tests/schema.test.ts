@@ -15,12 +15,12 @@ describe("字体包协议", () => {
 
   it("使用包含下限、不包含上限的应用兼容区间", () => {
     const compatibility = {
-      minimumAppVersion: "0.6.0",
-      maximumAppVersionExclusive: "0.7.0"
+      minimumAppVersion: "42.6.0",
+      maximumAppVersionExclusive: "42.7.0"
     };
-    expect(isAppVersionCompatible("0.6.0", compatibility)).toBe(true);
-    expect(isAppVersionCompatible("0.6.9", compatibility)).toBe(true);
-    expect(isAppVersionCompatible("0.7.0", compatibility)).toBe(false);
+    expect(isAppVersionCompatible("42.6.0", compatibility)).toBe(true);
+    expect(isAppVersionCompatible("42.6.9", compatibility)).toBe(true);
+    expect(isAppVersionCompatible("42.7.0", compatibility)).toBe(false);
   });
 
   it("拒绝越界资源路径和倒置的兼容区间", () => {
