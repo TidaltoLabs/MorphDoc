@@ -44,6 +44,6 @@
     "wait-on": "^9.0.1"
   },
   "dependencies": {
-    "@tidaltolabs/paging-pdf": "0.1.0"
+    "@tidaltolabs/paging-pdf": "0.2.0"
   }
 }

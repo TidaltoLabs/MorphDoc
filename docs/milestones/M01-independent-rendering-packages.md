@@ -64,4 +64,4 @@ MorphDoc 候选通过 121 项 macOS Playwright 用例。另使用同一个 Linux
 
 构建、类型检查、单元测试和宿主覆盖率门禁均通过。macOS arm64 应用包装入全部 14 套主题，在安装形态中生成 PDF，并使用内置 Pandoc 生成 DOCX。DOCX 媒体转换、纸张与页饰矩阵和 HTTP 路由验收均通过。验收脚本使用标准 Letter 横向尺寸并显式提供空字体列表，覆盖不嵌入字体的转换路径。压缩包校验和保存在本地验收目录 `output/a1-npm-checksums/`。
 
-独立源版本为分页包 `95934f1`、PDF 包 `3dbbe99` 和主题本地候选 `1420ac2`。主题仓的公开分支已包含工程文档；三套 Typora 派生资源的独立分发授权待核实。npm 认证预检返回 401。 [分页 CI](https://github.com/TidaltoLabs/paging-engine/actions/runs/47470697002) · [PDF CI](https://github.com/TidaltoLabs/paging-pdf/actions/runs/47470172768) · [ECharts CI](https://github.com/TidaltoLabs/markdown-echarts/actions/runs/47469612150)
+验收候选源版本为分页包 `95934f1`、PDF 包 `3dbbe99` 和主题包 `1420ac2`。项目维护方已确认三套 Typora 派生主题可独立分发，随三个包系准备 `0.2.0`。正式接入使用对应版本标签的发布制品和 npm 锁文件。 [分页 CI](https://github.com/TidaltoLabs/paging-engine/actions/runs/47470697002) · [PDF CI](https://github.com/TidaltoLabs/paging-pdf/actions/runs/47470172768) · [ECharts CI](https://github.com/TidaltoLabs/markdown-echarts/actions/runs/47469612150)
