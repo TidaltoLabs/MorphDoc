@@ -11,6 +11,7 @@ import {
   rm,
   writeFile
 } from "node:fs/promises";
+import assert from "node:assert/strict";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -39,7 +40,13 @@ it("从独立 npm 包读取的内置主题与基线的清单、CSS、字体一�
     await expect(candidate.getCss(id)).resolves.toBe(await baseline.getCss(id));
   }
   const font = "official-fonts/FandolSong-Regular.woff2";
-  await expect(candidate.getAsset("_shared", font)).resolves.toEqual(await baseline.getAsset("_shared", font));
+  const [baselineFont, candidateFont] = await Promise.all([
+    baseline.getAsset("_shared", font),
+    candidate.getAsset("_shared", font)
+  ]);
+  assert.ok(baselineFont && candidateFont);
+  expect(candidateFont.contentType).toBe(baselineFont.contentType);
+  expect(candidateFont.content.equals(baselineFont.content)).toBe(true);
 });
 
 afterEach(async () => {
