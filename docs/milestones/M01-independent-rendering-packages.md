@@ -60,12 +60,16 @@ version_range: 0.6.x
 
 MorphDoc 候选通过 121 项 macOS Playwright 用例。另使用同一个 Linux Chromium 和两份容器部署的宿主，对照七个场景的首页图像，截图逐字节一致。SVG 与 PNG 两种模式下，Web 和 Electron 的 12 页 PDF 等比例渲染后均逐像素一致。两端 DOCX 的正文和样式 XML 一致，四个图形均已解码。桌面捕获的个别媒体边缘存在轻微像素差异，尺寸与内容一致。
 
-基于固定的生产镜像和已校验 npm 候选压缩包启动的 Linux 容器，通过 Node 版本、健康检查、Chromium 预热和可搜索中文 PDF 冒烟。外部 npm 冻结安装、MorphDoc 远端 PR、三仓正式发布仍待完成。部署使用现有发布年龄规则。
+基于固定的生产镜像和已校验 npm 候选压缩包启动的 Linux 容器，通过 Node 版本、健康检查、Chromium 预热和可搜索中文 PDF 冒烟。
 
 构建、类型检查、单元测试和宿主覆盖率门禁均通过。macOS arm64 应用包装入全部 14 套主题，在安装形态中生成 PDF，并使用内置 Pandoc 生成 DOCX。DOCX 媒体转换、纸张与页饰矩阵和 HTTP 路由验收均通过。验收脚本使用标准 Letter 横向尺寸并显式提供空字体列表，覆盖不嵌入字体的转换路径。压缩包校验和保存在本地验收目录 `output/a1-npm-checksums/`。
 
 验收候选源版本为分页包 `95934f1`、PDF 包 `3dbbe99` 和主题包 `1420ac2`。项目维护方已确认三套 Typora 派生主题可独立分发，随三个包系准备 `0.2.0`。正式接入使用对应版本标签的发布制品和 npm 锁文件。 [分页 CI](https://github.com/TidaltoLabs/paging-engine/actions/runs/47470697002) · [PDF CI](https://github.com/TidaltoLabs/paging-pdf/actions/runs/47470172768) · [ECharts CI](https://github.com/TidaltoLabs/markdown-echarts/actions/runs/47469612150)
 
-三个 `v0.2.0` 标签工作流均已通过并生成 21 份正式压缩包。制品内容与本地本版本验收包一致，Git 提交元数据由标签构建写入。已按各 Release 的 SHA-512 清单核对全部压缩包并提交 npm 暂存区。正式锁文件从公开版本重建，构建沿用现有发布年龄规则。 [主题制品](https://github.com/TidaltoLabs/markdown-themes/releases/tag/v0.2.0) · [分页制品](https://github.com/TidaltoLabs/paging-engine/releases/tag/v0.2.0) · [PDF 制品](https://github.com/TidaltoLabs/paging-pdf/releases/tag/v0.2.0)
+三个 `v0.2.0` 标签工作流均已通过并生成 21 份正式压缩包。制品内容与本地本版本验收包一致，Git 提交元数据由标签构建写入。使用这些原始压缩包复跑 MorphDoc 本地 CI 和 121 项 macOS Playwright 测试，双端 SVG／PNG PDF 对照与 DOCX 正文、样式 XML 对照通过。 [主题制品](https://github.com/TidaltoLabs/markdown-themes/releases/tag/v0.2.0) · [分页制品](https://github.com/TidaltoLabs/paging-engine/releases/tag/v0.2.0) · [PDF 制品](https://github.com/TidaltoLabs/paging-pdf/releases/tag/v0.2.0)
 
-使用 GitHub Release 的原始压缩包复跑 MorphDoc 本地 CI 和 121 项 macOS Playwright 测试，双端 SVG／PNG PDF 对照与 DOCX 正文、样式 XML 对照通过。21 个 npm 暂存版本均通过自动验证，等待维护方完成双因素发布批准。
+2026-12-05，21 个 `0.2.0` 版本全部在 npm 公开。逐一核对 GitHub Release、npm `dist.integrity` 和 `pnpm-lock.yaml` 的 SHA-512，结果一致。使用空 pnpm store 从正式锁文件完成冻结安装，工作区沿用原有发布年龄规则。
+
+三个子模块分别固定到主题 `00b9034`、分页 `dab36da`、PDF `0f10b8f` 的发布提交。
+
+首次 Linux amd64 Compose 冷构建进入生产依赖安装后，pnpm 因发布年龄拒绝锁文件。以 npm 公布的最后一项发布时间为准，三仓全部版本在北京时间 2026-12-06 12:06:03 满足 24 小时门禁。到期复跑无缓存构建和镜像冒烟。

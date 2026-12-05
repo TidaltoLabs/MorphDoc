@@ -58,6 +58,10 @@ importers:
         version: 5.9.3
 
   apps/desktop:
+    dependencies:
+      '@tidaltolabs/paging-pdf':
+        specifier: 0.2.0
+        version: 0.2.0
     devDependencies:
       '@tidaltolabs/morphdoc-application':
         specifier: workspace:*
@@ -113,6 +117,9 @@ importers:
       '@tidaltolabs/morphdoc-renderer':
         specifier: workspace:*
         version: link:../../packages/renderer
+      '@tidaltolabs/paging-pdf':
+        specifier: 0.2.0
+        version: 0.2.0
       fastify:
         specifier: ^5.6.2
         version: 5.12.7
@@ -193,6 +200,54 @@ importers:
 
   packages/application:
     dependencies:
+      '@tidaltolabs/markdown-theme-assets':
+        specifier: 0.2.0
+        version: 0.2.0
+      '@tidaltolabs/markdown-theme-enterprise-red-simple':
+        specifier: 0.2.0
+        version: 0.2.0
+      '@tidaltolabs/markdown-theme-formal-feasibility':
+        specifier: 0.2.0
+        version: 0.2.0
+      '@tidaltolabs/markdown-theme-formal-regulation':
+        specifier: 0.2.0
+        version: 0.2.0
+      '@tidaltolabs/markdown-theme-formal-report':
+        specifier: 0.2.0
+        version: 0.2.0
+      '@tidaltolabs/markdown-theme-github':
+        specifier: 0.2.0
+        version: 0.2.0
+      '@tidaltolabs/markdown-theme-gov-red-letter':
+        specifier: 0.2.0
+        version: 0.2.0
+      '@tidaltolabs/markdown-theme-gov-red-standard':
+        specifier: 0.2.0
+        version: 0.2.0
+      '@tidaltolabs/markdown-theme-pixyll':
+        specifier: 0.2.0
+        version: 0.2.0
+      '@tidaltolabs/markdown-theme-red-briefing':
+        specifier: 0.2.0
+        version: 0.2.0
+      '@tidaltolabs/markdown-theme-tender-blind':
+        specifier: 0.2.0
+        version: 0.2.0
+      '@tidaltolabs/markdown-theme-tender-business-blue':
+        specifier: 0.2.0
+        version: 0.2.0
+      '@tidaltolabs/markdown-theme-tender-classic':
+        specifier: 0.2.0
+        version: 0.2.0
+      '@tidaltolabs/markdown-theme-typora-like':
+        specifier: 0.2.0
+        version: 0.2.0
+      '@tidaltolabs/markdown-theme-whitey':
+        specifier: 0.2.0
+        version: 0.2.0
+      '@tidaltolabs/markdown-themes-engine':
+        specifier: 0.2.0
+        version: 0.2.0(markdown-it@14.3.3)
       '@tidaltolabs/morphdoc-core':
         specifier: workspace:*
         version: link:../core
@@ -325,24 +380,21 @@ importers:
 
   packages/preview-engine:
     dependencies:
-      '@mermaid-js/layout-elk':
-        specifier: 0.2.2
-        version: 0.2.2(mermaid@11.16.0)
-      '@tidaltolabs/markdown-echarts':
-        specifier: 0.4.0
-        version: 0.4.0(echarts@6.1.0)(markdown-it@14.3.3)
+      '@tidaltolabs/markdown-paging':
+        specifier: 0.2.0
+        version: 0.2.0
+      '@tidaltolabs/markdown-paging-echarts':
+        specifier: 0.2.0
+        version: 0.2.0(echarts@6.1.0)(markdown-it@14.3.3)
+      '@tidaltolabs/markdown-paging-mermaid':
+        specifier: 0.2.0
+        version: 0.2.0
       '@tidaltolabs/morphdoc-core':
         specifier: workspace:*
         version: link:../core
-      echarts:
-        specifier: 6.1.0
-        version: 6.1.0
-      mermaid:
-        specifier: 11.16.0
-        version: 11.16.0
-      pagedjs:
-        specifier: ^0.4.3
-        version: 0.4.3
+      '@tidaltolabs/paging-engine':
+        specifier: 0.2.0
+        version: 0.2.0
     devDependencies:
       happy-dom:
         specifier: 20.11.1
@@ -368,6 +420,12 @@ importers:
       '@tidaltolabs/markdown-echarts':
         specifier: 0.4.0
         version: 0.4.0(echarts@6.1.0)(markdown-it@14.3.3)
+      '@tidaltolabs/markdown-paging':
+        specifier: 0.2.0
+        version: 0.2.0
+      '@tidaltolabs/markdown-paging-mermaid':
+        specifier: 0.2.0
+        version: 0.2.0
       '@tidaltolabs/morphdoc-core':
         specifier: workspace:*
         version: link:../core
@@ -1340,6 +1398,95 @@ packages:
     peerDependencies:
       echarts: ^6.1.0
       markdown-it: ^14.3.0
+
+  '@tidaltolabs/markdown-paging-echarts@0.2.0':
+    resolution: {integrity: sha512-zzEyvev1zXFcjZf02MSRwvtZuLlqEig0IlwY/ODPR1qKP7dn5oMoL8vODcHEllJLzwQLfpd8mjWsQbCJXwrAIg==}
+    engines: {node: '>=22'}
+
+  '@tidaltolabs/markdown-paging-mermaid@0.2.0':
+    resolution: {integrity: sha512-tOfdfjfeauZQ7ZBjXtnMz5+82ooJ5iR+ELYGsaaHhIKH6IlKi7mCo4RyH9wL6j9oG2jr+yrW7oxjgseOj9GAxw==}
+    engines: {node: '>=22'}
+
+  '@tidaltolabs/markdown-paging@0.2.0':
+    resolution: {integrity: sha512-yplYsSXuLzeZS5GfENWcfx+hRS62aM+twzHUzkfH74hjn6gsRO+DVqcooofErcndg7ua459qcYW8KSAqg96FAg==}
+    engines: {node: '>=22'}
+
+  '@tidaltolabs/markdown-theme-assets@0.2.0':
+    resolution: {integrity: sha512-Tq0ZvSmbYlur8qEVMY2oGa49srpWDJsWlT051LnKYmeXtsy04knhSFfZ0BPS70D3H5Q45Tr9ZFSabP0VpJOiGQ==}
+    engines: {node: '>=22'}
+
+  '@tidaltolabs/markdown-theme-enterprise-red-simple@0.2.0':
+    resolution: {integrity: sha512-qnhk1sWyga3Ifm2nGY2VAx9hJYKXHIfjaONRoqg0bPspVnRSo91sJU9r69MUUw3gp9oUBllcpUu6JXRyiB/GxQ==}
+    engines: {node: '>=22'}
+
+  '@tidaltolabs/markdown-theme-formal-feasibility@0.2.0':
+    resolution: {integrity: sha512-PMS9YzZy5uD1BslEu8b4Y44ca4z9qZQgyIqaV/1IbmSkXaHcKak3EWPRbqbUXAO0T9ewzNZiVkQzMHuw9UNVZA==}
+    engines: {node: '>=22'}
+
+  '@tidaltolabs/markdown-theme-formal-regulation@0.2.0':
+    resolution: {integrity: sha512-7e4QcUIXkdE9Ct8DxiETpoBWkPhlooyUT60TqsOGK4JbScYztxsu8WzzIT304RwJqzkZmvBG361f6kXd/l83zw==}
+    engines: {node: '>=22'}
+
+  '@tidaltolabs/markdown-theme-formal-report@0.2.0':
+    resolution: {integrity: sha512-+qDigKQMnqWrDjPBiSF/F0lrw3FQcZw8MsO+fXENeZX+uGbXjBSlj2b/QbX2M/02DIlJOEenIg4J859Einox+Q==}
+    engines: {node: '>=22'}
+
+  '@tidaltolabs/markdown-theme-github@0.2.0':
+    resolution: {integrity: sha512-T8x83gEO/Ywu6MFwecrkH7Pa1i9CbH510WThVL0ClTnLYF+uSgzKOIzWiwJCO1ZAH0CvhgBX0NI2fO/Ly+7qHw==}
+    engines: {node: '>=22'}
+
+  '@tidaltolabs/markdown-theme-gov-red-letter@0.2.0':
+    resolution: {integrity: sha512-vOGC7pNTP9VeFTYEMqraSnYHRYCu3Cj0T1Y1cNYdfJCkdV6z2F5eMTxL3Tims53RfBWINL3MWBpI6hodbJdduQ==}
+    engines: {node: '>=22'}
+
+  '@tidaltolabs/markdown-theme-gov-red-standard@0.2.0':
+    resolution: {integrity: sha512-qFZTPfhpgm+bKj693f3tJkZNmTgdmGZBHx7fFFA/7DXJ6wwFhFehNtb3+1Vl5Xw6u5a0UaKm+xENyHIvAIbjCg==}
+    engines: {node: '>=22'}
+
+  '@tidaltolabs/markdown-theme-pixyll@0.2.0':
+    resolution: {integrity: sha512-7fua1i1b35Un8CqLSHVpf+FaVS4QwO/dUt2996Kdfv81uXno3rGOKVSMdsIOThDBdGfhJECfmk3baRKfkg5UYg==}
+    engines: {node: '>=22'}
+
+  '@tidaltolabs/markdown-theme-red-briefing@0.2.0':
+    resolution: {integrity: sha512-vsSyRiD4uDzCS0eivXOvXTilz8JDceOPiiMfTIvVfogGdeJ70jG+wkOB7yIE9By4CT/2fRkUp+QmXTAm1ykiug==}
+    engines: {node: '>=22'}
+
+  '@tidaltolabs/markdown-theme-tender-blind@0.2.0':
+    resolution: {integrity: sha512-Ptdl39TI6Occa9LlVQ/2wniyC0j2hJGl0t1TfJlvIpm7wxzwJyl0oYr8SDh49JpaaJcBNsANPVYHGVrsZFrc9w==}
+    engines: {node: '>=22'}
+
+  '@tidaltolabs/markdown-theme-tender-business-blue@0.2.0':
+    resolution: {integrity: sha512-AhbbL+XKytYwSD8fuicOqRNzz5peSMIhvAJCua7pXsGPeBx83HASNbeLsBk2BR75IfP3QWK0RNc39maJeYtdnQ==}
+    engines: {node: '>=22'}
+
+  '@tidaltolabs/markdown-theme-tender-classic@0.2.0':
+    resolution: {integrity: sha512-9IvFLQWHuz+HGkBjp/vp50gz7TCH1U9U+nT572e59BNA2c464QHiRTtnUl17oZXOqFHy+nh6VkJTlDRk5XjM0g==}
+    engines: {node: '>=22'}
+
+  '@tidaltolabs/markdown-theme-typora-like@0.2.0':
+    resolution: {integrity: sha512-uaWt7l3Qd3BpWOHgfS9ssnQgcS5FPllNoyBbf9U1Zl0KZ42XrsFUkCaz8lWEaM8wCKRkibCymqCXXtFVy3/pjA==}
+    engines: {node: '>=22'}
+
+  '@tidaltolabs/markdown-theme-whitey@0.2.0':
+    resolution: {integrity: sha512-2Zzaaih5hyoEzk41oKUI6Z3rZDhj0nKn7A1p68JwUcAeQgBR7PAlvPBVomnwJtemM7pn+kpKwAXeByyPnGLhcQ==}
+    engines: {node: '>=22'}
+
+  '@tidaltolabs/markdown-themes-engine@0.2.0':
+    resolution: {integrity: sha512-K4mt5z4miIosiW3uYAI+CrV1QXGCdtpNSwPwSMxmZn0QvOgWr3KojXBn7tGWr+W1mgBgsGcrtp4VuFFM9UY+PQ==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      markdown-it: ^14.3.0
+    peerDependenciesMeta:
+      markdown-it:
+        optional: true
+
+  '@tidaltolabs/paging-engine@0.2.0':
+    resolution: {integrity: sha512-iJV7mETsYXmpkHYMgcYF4WIcURjHFWlJxijDr5seKNAsjI/VqomLwccn1Ooqai4O7u5oWY6PRl1tY0cgZNjAjg==}
+    engines: {node: '>=22'}
+
+  '@tidaltolabs/paging-pdf@0.2.0':
+    resolution: {integrity: sha512-us7T+qjGde0KOZP/OWNcUYcb9H4AEKHMDa2X2cRA6mqmWgyT5mSAtCL0lNc7CsqlDFc3jfxF+vaip/Ju/tVb4w==}
+    engines: {node: '>=22'}
 
   '@types/babel__core@7.20.5':
     resolution: {integrity: sha512-qoQprZvz5wQFJwMDqeseRXWv3rqMvhgpbXFfVyWhbx9X47POIA6i/+dXefEmZKoAgOaTdaIgNSMqMIU61yRyzA==}
@@ -4272,6 +4419,66 @@ snapshots:
       markdown-it: 14.3.3
       yaml: 2.9.1
       zod: 4.6.7
+
+  '@tidaltolabs/markdown-paging-echarts@0.2.0(echarts@6.1.0)(markdown-it@14.3.3)':
+    dependencies:
+      '@tidaltolabs/markdown-echarts': 0.4.0(echarts@6.1.0)(markdown-it@14.3.3)
+      '@tidaltolabs/paging-engine': 0.2.0
+    transitivePeerDependencies:
+      - echarts
+      - markdown-it
+
+  '@tidaltolabs/markdown-paging-mermaid@0.2.0':
+    dependencies:
+      '@mermaid-js/layout-elk': 0.2.2(mermaid@11.16.0)
+      '@tidaltolabs/paging-engine': 0.2.0
+      markdown-it: 14.3.3
+      mermaid: 11.16.0
+
+  '@tidaltolabs/markdown-paging@0.2.0':
+    dependencies:
+      '@tidaltolabs/paging-engine': 0.2.0
+      markdown-it: 14.3.3
+
+  '@tidaltolabs/markdown-theme-assets@0.2.0': {}
+
+  '@tidaltolabs/markdown-theme-enterprise-red-simple@0.2.0': {}
+
+  '@tidaltolabs/markdown-theme-formal-feasibility@0.2.0': {}
+
+  '@tidaltolabs/markdown-theme-formal-regulation@0.2.0': {}
+
+  '@tidaltolabs/markdown-theme-formal-report@0.2.0': {}
+
+  '@tidaltolabs/markdown-theme-github@0.2.0': {}
+
+  '@tidaltolabs/markdown-theme-gov-red-letter@0.2.0': {}
+
+  '@tidaltolabs/markdown-theme-gov-red-standard@0.2.0': {}
+
+  '@tidaltolabs/markdown-theme-pixyll@0.2.0': {}
+
+  '@tidaltolabs/markdown-theme-red-briefing@0.2.0': {}
+
+  '@tidaltolabs/markdown-theme-tender-blind@0.2.0': {}
+
+  '@tidaltolabs/markdown-theme-tender-business-blue@0.2.0': {}
+
+  '@tidaltolabs/markdown-theme-tender-classic@0.2.0': {}
+
+  '@tidaltolabs/markdown-theme-typora-like@0.2.0': {}
+
+  '@tidaltolabs/markdown-theme-whitey@0.2.0': {}
+
+  '@tidaltolabs/markdown-themes-engine@0.2.0(markdown-it@14.3.3)':
+    optionalDependencies:
+      markdown-it: 14.3.3
+
+  '@tidaltolabs/paging-engine@0.2.0':
+    dependencies:
+      pagedjs: 0.4.3
+
+  '@tidaltolabs/paging-pdf@0.2.0': {}
 
   '@types/babel__core@7.20.5':
     dependencies:
