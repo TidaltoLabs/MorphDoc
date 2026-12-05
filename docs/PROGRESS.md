@@ -2,13 +2,16 @@
 
 最后更新：2026-12-05
 
-## 独立渲染包接入（2026-12-05）
+## 独立渲染包验收与合并（2026-12-05）
 
+- 维护方确认验收。接入 PR 的 9 项检查全部通过，Linux Playwright 通过 128 项，含 7 项视觉基线。接入已合并至 `main` 的 `dca0022`，本地 `main` 已用 `--ff-only` 同步。 [PR #28](https://github.com/TidaltoLabs/MorphDoc/pull/28) · [CI](https://github.com/TidaltoLabs/MorphDoc/actions/runs/47478405074) · [Linux E2E](https://github.com/TidaltoLabs/MorphDoc/actions/runs/47478405028)
+- 三个子模块的 Git 指针、实际检出及各仓库 `v0.2.0` 标签一致。主题为 `00b9034`，分页为 `dab36da`，PDF 为 `0f10b8f`。
 - 主题、分页和打印包共 21 个 `0.2.0` 版本已公开发布。三个源码子模块固定到对应发布提交，MorphDoc 构建通过正式锁文件从 npm 安装。
 - 14 套主题 CSS 与发布基线逐字节相同。真实 Web 和 Electron 通过连续预览、分页、SVG／PNG PDF 以及 DOCX 混排验证。具体对照记录见 [独立渲染包里程碑](milestones/M01-independent-rendering-packages.md)。
 - 已核对 npm、GitHub Release 和锁文件中的 21 份 SHA-512，使用空 pnpm store 完成冻结安装。
 - pnpm 工作区对 `@tidaltolabs/*` 自有包免除发布年龄限制。第三方依赖继续执行默认门禁。
 - 正式锁文件通过 Linux amd64 Compose 无缓存构建和镜像冒烟。远端检查见 [接入 PR](https://github.com/TidaltoLabs/MorphDoc/pull/28)。
+- 重构后的宿主发行版本为 `0.6.9`，发布记录见 [发行说明](releases/v0.6.9.md)。此前发布的 `v0.6.8` 指向 `af7e5f7`。
 
 ## v0.6.8 静态 PNG 与发布验证（2026-12-04）
 

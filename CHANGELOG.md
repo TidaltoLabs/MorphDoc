@@ -9,6 +9,14 @@ GitHub Release 页面正文的基础；构建产物、校验和及详细验收�
 
 ## [Unreleased]
 
+## [0.6.9] - 2026-12-05
+
+### 变更
+
+- 接入三个独立仓库的 21 个主题、分页和 PDF npm 包。正式构建从锁文件安装，三个平级子模块固定源码联调版本。 ([#28](https://github.com/TidaltoLabs/MorphDoc/pull/28))
+- Mermaid、ECharts 和普通图片共享分页媒体注册机制。保留原有主题、默认 SVG、可选 PNG 和 Web、桌面导出的现有行为。
+- MorphDoc 工作区允许 `@tidaltolabs/*` 自有包发布后立即安装，第三方依赖沿用 pnpm 默认发布年龄门禁。
+
 ## [0.6.8] - 2026-12-04
 
 ### 新增

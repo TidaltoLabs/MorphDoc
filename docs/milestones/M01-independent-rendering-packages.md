@@ -1,7 +1,7 @@
 ---
 title: M01 · 独立渲染包兼容接入
 type: milestone
-status: active
+status: accepted
 updated: 2026-12-05
 version_range: 0.6.x
 ---
@@ -77,3 +77,5 @@ MorphDoc 候选通过 121 项 macOS Playwright 用例。另使用同一个 Linux
 Linux amd64 使用 `docker compose -f deploy/compose.yaml build --pull --no-cache` 从正式锁文件完成构建。构建和生产依赖两层均从 npm 冻结安装。对同一镜像执行 `pnpm run verify:docker-smoke`，Node.js 26.13.1、健康检查、Chromium 预热和可搜索 PDF 全部通过。
 
 正式锁文件安装通过本地类型检查、单元测试、生产构建和覆盖率门禁。121 项 macOS Playwright 用例通过，7 项 Linux 视觉用例由远端 E2E 工作流执行。远端检查见 [MorphDoc PR #28](https://github.com/TidaltoLabs/MorphDoc/pull/28)。
+
+2026-12-05 维护方确认验收，9 项 PR 检查全部通过，Linux Playwright 通过 128 项，包含 7 项视觉基线。接入合并为 `dca0022`，三个子模块实际检出与发布标签核对一致。 [CI](https://github.com/TidaltoLabs/MorphDoc/actions/runs/47478405074) · [Linux E2E](https://github.com/TidaltoLabs/MorphDoc/actions/runs/47478405028)
