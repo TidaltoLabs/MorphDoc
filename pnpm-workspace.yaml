@@ -13,3 +13,7 @@ allowBuilds:
 # TidaltoLabs 自有包可在发布后立即安装，第三方依赖继续执行默认发布年龄门禁。
 minimumReleaseAgeExclude:
   - '@tidaltolabs/*'
+
+# 只覆盖分页图表适配器 0.2.2 中固定的图表版本。
+overrides:
+  '@tidaltolabs/markdown-paging-echarts@0.2.2>@tidaltolabs/markdown-echarts': '0.5.1'

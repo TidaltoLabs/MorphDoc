@@ -9,6 +9,13 @@ GitHub Release 页面正文的基础；构建产物、校验和及详细验收�
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-06
+
+### 变更
+
+- 将图表运行库及图表源码子模块同步到 `@tidaltolabs/markdown-echarts@0.5.1`。工作区定向覆盖分页 ECharts 适配器 `0.2.2` 的传递依赖，预览、分页与 PDF 共用同一个严格统计运行库实例。
+- 接入按实际图表高度计算 CSS 百分比和 `px` 网格边距的上游修复，图表布局入口在标题和图例处留出所需空间。
+
 ## [0.7.0] - 2026-12-05
 
 ### 变更
@@ -365,7 +372,8 @@ GitHub Release 页面正文的基础；构建产物、校验和及详细验收�
 - 支持真实分页预览、固定 Chromium PDF 导出和 PDF 精确预览。
 - 支持长文档分页、页码导航、滚动同步以及 AIO Docker 容器部署。
 
-[Unreleased]: https://github.com/TidaltoLabs/MorphDoc/compare/v0.7.0...main
+[Unreleased]: https://github.com/TidaltoLabs/MorphDoc/compare/v0.7.1...main
+[0.7.1]: https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.7.1
 [0.7.0]: https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.7.0
 [0.6.11]: https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.6.11
 [0.6.4]: https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.6.4
