@@ -188,7 +188,7 @@ async function createFontPackFixture(
       licenseBytes: Buffer.byteLength(license),
       compatibility: {
         minimumAppVersion: options.minimumAppVersion ?? "0.6.0",
-        maximumAppVersionExclusive: "0.7.0"
+        maximumAppVersionExclusive: "42.7.0"
       },
       faces: [
         {

@@ -9,6 +9,14 @@ GitHub Release 页面正文的基础；构建产物、校验和及详细验收�
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-05
+
+### 变更
+
+- 接入 `@tidaltolabs/markdown-echarts@0.5.0` 的严格统计契约。分页核心与三个 Markdown 适配器统一到 `0.2.2`，同步锁文件和图表、分页源码指针。
+- 预览、分页与 PDF 通过同一公开渲染入口派生完整图表统计。现有 Markdown 围栏、主题选择和 SVG／PNG 导出选项可继续使用。
+
+
 ## [0.6.11] - 2026-12-05
 
 ### 修复
@@ -357,7 +365,8 @@ GitHub Release 页面正文的基础；构建产物、校验和及详细验收�
 - 支持真实分页预览、固定 Chromium PDF 导出和 PDF 精确预览。
 - 支持长文档分页、页码导航、滚动同步以及 AIO Docker 容器部署。
 
-[Unreleased]: https://github.com/TidaltoLabs/MorphDoc/compare/v0.6.11...main
+[Unreleased]: https://github.com/TidaltoLabs/MorphDoc/compare/v0.7.0...main
+[0.7.0]: https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.7.0
 [0.6.11]: https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.6.11
 [0.6.4]: https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.6.4
 [0.6.2]: https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.6.2

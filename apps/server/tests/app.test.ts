@@ -67,7 +67,7 @@ async function createServerFontPack(root: string) {
       licenseBytes: Buffer.byteLength(license),
       compatibility: {
         minimumAppVersion: "0.6.0",
-        maximumAppVersionExclusive: "0.7.0"
+        maximumAppVersionExclusive: "42.7.0"
       },
       faces: [
         {

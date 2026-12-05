@@ -35,7 +35,7 @@ describe("字体包协议", () => {
       licenseSha256: "a".repeat(64),
       licenseBytes: 10,
       compatibility: {
-        minimumAppVersion: "0.7.0",
+        minimumAppVersion: "42.7.0",
         maximumAppVersionExclusive: "0.6.0"
       },
       faces: []
