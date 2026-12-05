@@ -2,6 +2,14 @@
 
 最后更新：2026-12-05
 
+## ECharts 0.4.1 正式版接入（2026-12-05）
+
+- Web、Markdown 渲染器和预览引擎升级到 npm 的 `@tidaltolabs/markdown-echarts@0.4.1`。工作区将分页适配器的图表依赖也固定到同一版本，已核对四处调用入口共用同一个安装实例。源码子模块固定到 `v0.4.1` 发布提交 `e8bfc38`。 [接入约定](architecture/A1-rendering-packages.md)
+- 连续预览、分页和 PDF 通过公开渲染入口获得由规范化 option 派生的完整 `ThemeStats`。三类验收图表均核对了坐标系、双轴、右轴和提示方式的派生值。
+- 修复 Electron 在同一进程先导出 SVG 再导出 PNG 时的 Canvas 编码超时。透明离屏窗口在渲染前激活，打印完成或渲染失败后隐藏。窗口复用与清理时序已补回归测试。
+- 冻结锁文件安装、本地 CI 五项检查和覆盖率门禁通过。Web 连续预览、分页预览及 Web／Electron PDF 验证均通过，覆盖双轴组合图、漏斗图和桑基图。四份 SVG／PNG PDF 各 4 页，图表错误为零，保留可搜索的中文正文。样例、导出文件及日志保存在 `output/pdf/echarts-041/`。
+- Linux Playwright 共运行 129 项，128 项通过。唯一失败的 `gfm-basic.md` 截图在该容器中与仓库基线相差 1065 像素。用升级前的 `66fc0a0` 在同一镜像复测，实际截图和差异图均与升级后逐字节一致。保留原基线。
+
 ## ECharts 源码联调（2026-12-05）
 
 - 新增平级子模块 `submodules/markdown-echarts`，固定到远端 `v0.4.0` 对应提交 `1d881bd`。文档主题、分页和 PDF 子模块继续固定到 `cfabc96`、`dab36da` 和 `0f10b8f`。

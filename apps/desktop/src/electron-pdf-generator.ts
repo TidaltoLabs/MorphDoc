@@ -135,13 +135,21 @@ export class ElectronPdfGenerator {
     const startedAt = performance.now();
     const window = await this.getWindow();
     const session = createElectronPdfSession({
-      prepare: async () => {},
+      prepare: async () => {
+        // 复用的离屏窗口需要在渲染前激活，否则 Canvas 的 PNG 编码回调可能无法及时执行。
+        window.showInactive();
+      },
       render: (input: PagedDocumentPayload) => this.requestRender(window, input),
       printToPDF: async (plan) => {
         await window.webContents.executeJavaScript(
           "new Promise((resolve) => setTimeout(resolve, 0))"
         );
         return this.printWindow(window, plan);
+      },
+      close: async () => {
+        if (!window.isDestroyed()) {
+          window.hide();
+        }
       }
     });
     const { pdf, result, timings } = await generatePagedPdf(
@@ -161,7 +169,6 @@ export class ElectronPdfGenerator {
   }
 
   private async printWindow(window: BrowserWindow, plan: ElectronPdfPrintOptions) {
-    window.showInactive();
     await new Promise((resolve) => setTimeout(resolve, 50));
     try {
       return await waitWithTimeout(
@@ -174,10 +181,6 @@ export class ElectronPdfGenerator {
         window.destroy();
       }
       throw error;
-    } finally {
-      if (!window.isDestroyed()) {
-        window.hide();
-      }
     }
   }
 

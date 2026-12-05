@@ -33,14 +33,16 @@ export const manifestPaths = ["package.json", "apps/desktop/package.json"];
 const semverPattern = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u;
 
 /**
- * 允许出现当前版本号的文件：版本号的真正出处，以及按版本留存的历史记录。
+ * 允许出现当前版本号的文件：版本号的真正出处、版本规划与历史记录。
  * package.json 还会写依赖版本，pnpm-lock.yaml 记录全部依赖版本，二者都可能恰好等于当前版本。
  */
 const allowedPatterns = [
   /(^|\/)package\.json$/u,
   /^pnpm-lock\.yaml$/u,
   /^CHANGELOG\.md$/u,
+  /^ROADMAP\.md$/u,
   /^docs\/PROGRESS\.md$/u,
+  /^docs\/milestones\/[^/]+\.md$/u,
   /^docs\/releases\//u
 ];
 

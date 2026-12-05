@@ -155,8 +155,8 @@ importers:
         specifier: ^6.43.7
         version: 6.43.15
       '@tidaltolabs/markdown-echarts':
-        specifier: 0.4.0
-        version: 0.4.0(echarts@6.1.0)(markdown-it@14.3.3)
+        specifier: 0.4.2
+        version: 0.4.2(echarts@6.1.0)(markdown-it@14.3.3)
       '@tidaltolabs/morphdoc-core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -384,23 +384,23 @@ importers:
   packages/preview-engine:
     dependencies:
       '@tidaltolabs/markdown-echarts':
-        specifier: 0.4.0
-        version: 0.4.0(echarts@6.1.0)(markdown-it@14.3.3)
+        specifier: 0.4.2
+        version: 0.4.2(echarts@6.1.0)(markdown-it@14.3.3)
       '@tidaltolabs/markdown-paging':
-        specifier: 0.2.0
-        version: 0.2.0
+        specifier: 0.2.1
+        version: 0.2.1
       '@tidaltolabs/markdown-paging-echarts':
-        specifier: 0.2.0
-        version: 0.2.0(echarts@6.1.0)(markdown-it@14.3.3)
+        specifier: 0.2.1
+        version: 0.2.1(echarts@6.1.0)(markdown-it@14.3.3)
       '@tidaltolabs/markdown-paging-mermaid':
-        specifier: 0.2.0
-        version: 0.2.0
+        specifier: 0.2.1
+        version: 0.2.1
       '@tidaltolabs/morphdoc-core':
         specifier: workspace:*
         version: link:../core
       '@tidaltolabs/paging-engine':
-        specifier: 0.2.0
-        version: 0.2.0
+        specifier: 0.2.1
+        version: 0.2.1
     devDependencies:
       happy-dom:
         specifier: 20.11.1
@@ -424,14 +424,14 @@ importers:
         specifier: ^1.0.1
         version: 1.1.4(markdown-it@14.3.3)
       '@tidaltolabs/markdown-echarts':
-        specifier: 0.4.0
-        version: 0.4.0(echarts@6.1.0)(markdown-it@14.3.3)
+        specifier: 0.4.2
+        version: 0.4.2(echarts@6.1.0)(markdown-it@14.3.3)
       '@tidaltolabs/markdown-paging':
-        specifier: 0.2.0
-        version: 0.2.0
+        specifier: 0.2.1
+        version: 0.2.1
       '@tidaltolabs/markdown-paging-mermaid':
-        specifier: 0.2.0
-        version: 0.2.0
+        specifier: 0.2.1
+        version: 0.2.1
       '@tidaltolabs/morphdoc-core':
         specifier: workspace:*
         version: link:../core
@@ -1397,24 +1397,24 @@ packages:
     resolution: {integrity: sha512-4BAffykYOgO+5nzBWYwE3W90sBgLJoUPRWWcL8wlyiM8IB8ipJz3UMJ9KXQd1RKQXpKp8Tutn80HZtWsu2u76w==}
     engines: {node: '>=10'}
 
-  '@tidaltolabs/markdown-echarts@0.4.0':
-    resolution: {integrity: sha512-9W/kKNKWQvmbjqIWBAUUfjYl4Vv1IpuGrAXi/SGJ8Cr/42SMS/ZpoxtJ+dsne1qBYFk2CIglmPb+6AjpWOMJow==}
+  '@tidaltolabs/markdown-echarts@0.4.2':
+    resolution: {integrity: sha512-hJBiXAvoN2cG0lYhskQJRG4oYwYEz078edvhGjXEKZqLZ26lz9BCtGw+4oWALgGRLip1jASd3mEpZYCF20ItMA==}
     engines: {node: '>=22'}
     hasBin: true
     peerDependencies:
       echarts: ^6.1.0
       markdown-it: ^14.3.0
 
-  '@tidaltolabs/markdown-paging-echarts@0.2.0':
-    resolution: {integrity: sha512-zzEyvev1zXFcjZf02MSRwvtZuLlqEig0IlwY/ODPR1qKP7dn5oMoL8vODcHEllJLzwQLfpd8mjWsQbCJXwrAIg==}
+  '@tidaltolabs/markdown-paging-echarts@0.2.1':
+    resolution: {integrity: sha512-d4rk2vBjXK/qOQHsM+x7uFVanNbU7Hgcrw4HFOOYRGWdvI0K8c32vY03gs40jtQblk+vQ1gIVpHYC7HfEzKUmw==}
     engines: {node: '>=22'}
 
-  '@tidaltolabs/markdown-paging-mermaid@0.2.0':
-    resolution: {integrity: sha512-tOfdfjfeauZQ7ZBjXtnMz5+82ooJ5iR+ELYGsaaHhIKH6IlKi7mCo4RyH9wL6j9oG2jr+yrW7oxjgseOj9GAxw==}
+  '@tidaltolabs/markdown-paging-mermaid@0.2.1':
+    resolution: {integrity: sha512-Tei0OkquqqUqy0FEgEqdD7pe3t7DahbqN1fO2GChvE1jpe8Sn7Bx3iBqsaebZFN9wC2GC7Etj4cQtTm8D9pS5g==}
     engines: {node: '>=22'}
 
-  '@tidaltolabs/markdown-paging@0.2.0':
-    resolution: {integrity: sha512-yplYsSXuLzeZS5GfENWcfx+hRS62aM+twzHUzkfH74hjn6gsRO+DVqcooofErcndg7ua459qcYW8KSAqg96FAg==}
+  '@tidaltolabs/markdown-paging@0.2.1':
+    resolution: {integrity: sha512-+Rw6zSczR302Vy9UdlKETUCww6kq8BpvOV66vzDLv2Hf97FdyH/247pes4vmfr+bl4yPX/4mN8mKC/SUA8isTQ==}
     engines: {node: '>=22'}
 
   '@tidaltolabs/markdown-theme-assets@0.2.0':
@@ -1490,8 +1490,8 @@ packages:
       markdown-it:
         optional: true
 
-  '@tidaltolabs/paging-engine@0.2.0':
-    resolution: {integrity: sha512-iJV7mETsYXmpkHYMgcYF4WIcURjHFWlJxijDr5seKNAsjI/VqomLwccn1Ooqai4O7u5oWY6PRl1tY0cgZNjAjg==}
+  '@tidaltolabs/paging-engine@0.2.1':
+    resolution: {integrity: sha512-g4m9VK+C9nXQXMja3EOxKbgSEtP2LqrtikAtOS3Sw/UaqsD8D47V3j/XsCGxcGVhkgGpil6XOfSvZk8BML75lA==}
     engines: {node: '>=22'}
 
   '@tidaltolabs/paging-pdf@0.2.0':
@@ -4423,31 +4423,31 @@ snapshots:
     dependencies:
       defer-to-connect: 2.0.1
 
-  '@tidaltolabs/markdown-echarts@0.4.0(echarts@6.1.0)(markdown-it@14.3.3)':
+  '@tidaltolabs/markdown-echarts@0.4.2(echarts@6.1.0)(markdown-it@14.3.3)':
     dependencies:
       echarts: 6.1.0
       markdown-it: 14.3.3
       yaml: 2.9.1
       zod: 4.6.7
 
-  '@tidaltolabs/markdown-paging-echarts@0.2.0(echarts@6.1.0)(markdown-it@14.3.3)':
+  '@tidaltolabs/markdown-paging-echarts@0.2.1(echarts@6.1.0)(markdown-it@14.3.3)':
     dependencies:
-      '@tidaltolabs/markdown-echarts': 0.4.0(echarts@6.1.0)(markdown-it@14.3.3)
-      '@tidaltolabs/paging-engine': 0.2.0
+      '@tidaltolabs/markdown-echarts': 0.4.2(echarts@6.1.0)(markdown-it@14.3.3)
+      '@tidaltolabs/paging-engine': 0.2.1
     transitivePeerDependencies:
       - echarts
       - markdown-it
 
-  '@tidaltolabs/markdown-paging-mermaid@0.2.0':
+  '@tidaltolabs/markdown-paging-mermaid@0.2.1':
     dependencies:
       '@mermaid-js/layout-elk': 0.2.2(mermaid@11.16.0)
-      '@tidaltolabs/paging-engine': 0.2.0
+      '@tidaltolabs/paging-engine': 0.2.1
       markdown-it: 14.3.3
       mermaid: 11.16.0
 
-  '@tidaltolabs/markdown-paging@0.2.0':
+  '@tidaltolabs/markdown-paging@0.2.1':
     dependencies:
-      '@tidaltolabs/paging-engine': 0.2.0
+      '@tidaltolabs/paging-engine': 0.2.1
       markdown-it: 14.3.3
 
   '@tidaltolabs/markdown-theme-assets@0.2.0': {}
@@ -4486,7 +4486,7 @@ snapshots:
     optionalDependencies:
       markdown-it: 14.3.3
 
-  '@tidaltolabs/paging-engine@0.2.0':
+  '@tidaltolabs/paging-engine@0.2.1':
     dependencies:
       pagedjs: 0.4.3
 
