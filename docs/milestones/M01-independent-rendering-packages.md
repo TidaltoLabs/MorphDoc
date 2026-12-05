@@ -68,8 +68,8 @@ MorphDoc 候选通过 121 项 macOS Playwright 用例。另使用同一个 Linux
 
 三个 `v0.2.0` 标签工作流均已通过并生成 21 份正式压缩包。制品内容与本地本版本验收包一致，Git 提交元数据由标签构建写入。使用这些原始压缩包复跑 MorphDoc 本地 CI 和 121 项 macOS Playwright 测试，双端 SVG／PNG PDF 对照与 DOCX 正文、样式 XML 对照通过。 [主题制品](https://github.com/TidaltoLabs/markdown-themes/releases/tag/v0.2.0) · [分页制品](https://github.com/TidaltoLabs/paging-engine/releases/tag/v0.2.0) · [PDF 制品](https://github.com/TidaltoLabs/paging-pdf/releases/tag/v0.2.0)
 
-2026-12-05，21 个 `0.2.0` 版本全部在 npm 公开。逐一核对 GitHub Release、npm `dist.integrity` 和 `pnpm-lock.yaml` 的 SHA-512，结果一致。使用空 pnpm store 从正式锁文件完成冻结安装，工作区沿用原有发布年龄规则。
+2026-12-05，21 个 `0.2.0` 版本全部在 npm 公开。逐一核对 GitHub Release、npm `dist.integrity` 和 `pnpm-lock.yaml` 的 SHA-512，结果一致。使用空 pnpm store 从正式锁文件完成冻结安装。
 
 三个子模块分别固定到主题 `00b9034`、分页 `dab36da`、PDF `0f10b8f` 的发布提交。
 
-首次 Linux amd64 Compose 冷构建进入生产依赖安装后，pnpm 因发布年龄拒绝锁文件。以 npm 公布的最后一项发布时间为准，三仓全部版本在北京时间 2026-12-06 12:06:03 满足 24 小时门禁。到期复跑无缓存构建和镜像冒烟。
+首次 Linux amd64 Compose 冷构建和 PR CI 在安装时触发发布年龄门禁。按维护方确认的策略，MorphDoc 工作区对 `@tidaltolabs/*` 自有包配置例外，第三方依赖继续执行默认门禁。
