@@ -2,7 +2,7 @@
 title: A1 · 通用渲染包设计
 type: architecture
 status: draft-v7
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 # A1 · 通用渲染包设计
@@ -141,7 +141,7 @@ Markdown 内容用语言名选择已注册模块。宿主通过本地注册项�
 **配置合并顺序**采用扩展默认值 → 宿主实例配置 → 该块获准覆盖的配置 → 宿主强制限制。页面宽高和目标属于共同上下文，Mermaid 的主题、布局、前置配置与 ECharts 的主题注册表、布局模式及输出策略由各自的适配器解释。
 
 - **Mermaid**加载器可按布局需求注入额外布局模块。适配器管理 `initialize` 的站点配置及加载生命周期。对同一运行环境中的不同站点配置，初始化与渲染批次需要串行或隔离。图表作者的 front matter 只应用获准字段，`securityLevel` 和资源限制跟随宿主策略。 [Mermaid 11.16.0 配置](https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@11.16.0/docs/config/configuration.md) · [MorphDoc 的 Mermaid 配置](../../packages/preview-engine/src/mermaid-config.ts)
-- **ECharts**沿用已发布包的围栏协议、主题注册和浏览器输出接口。适配器将 Web 或 PDF 的输出意图翻译为宿主渲染选项，再从 SVG 或 PNG 结果生成媒体块。验证阶段覆盖默认 SVG 和指定静态 PNG。 [markdown-echarts v0.5.0 浏览器用法](https://github.com/TidaltoLabs/markdown-echarts/blob/v0.5.0/README.md#浏览器渲染)
+- **ECharts**沿用已发布包的围栏协议、主题注册和浏览器输出接口。适配器将 Web 或 PDF 的输出意图翻译为宿主渲染选项，再从 SVG 或 PNG 结果生成媒体块。验证阶段覆盖默认 SVG 和指定静态 PNG。 [markdown-echarts v0.5.1 浏览器用法](https://github.com/TidaltoLabs/markdown-echarts/blob/v0.5.1/README.md#浏览器渲染)
 - **普通图片**由 Markdown 图片 token 进入，沿用宿主的图片资源解析和替代文本。其加载器负责取得可解码的图像，随后交给与图表相同的计算入口。
 
 普通 `html` 围栏按代码显示。宿主日后可以注册显式的 HTML 预览扩展。围栏外的原始 HTML 默认按当前策略关闭，启用时先通过 Markdown 入口的安全过滤，再进入分页。纯 HTML 宿主提供已通过其内容和资源策略的 DOM。
@@ -248,7 +248,7 @@ Web 在运行时从已安装的主题包解析资源。Electron 构建时从同�
 | --- | --- | --- | --- |
 | C15 | `TidaltoLabs/markdown-echarts` 在 MorphDoc 中登记为 `submodules/markdown-echarts`，其 Git 指针固定到正式依赖版本对应的发布提交。 | 工程 | [[D1-independent-rendering-repositories]] |
 
-图表源码固定到 `v0.5.0`（`df3e597`），分页源码固定到 `v0.2.2`（`622635d`）。Web、Markdown 渲染器、共享预览引擎和分页 ECharts 适配器均从锁文件解析同一个 `@tidaltolabs/markdown-echarts@0.5.0`。分页核心和三个 Markdown 适配器统一使用正式 npm 版 `0.2.2`，四个源码子模块位于 pnpm 工作区及 Docker 构建上下文之外。
+图表源码固定到 `v0.5.1`（`441ab76`），分页源码固定到 `v0.2.2`（`622635d`）。Web、Markdown 渲染器与共享预览引擎直接声明 `@tidaltolabs/markdown-echarts@0.5.1`。`pnpm-workspace.yaml` 定向覆盖 `@tidaltolabs/markdown-paging-echarts@0.2.2` 的图表传递依赖，四处通过锁文件解析同一个正式 npm 实例。分页核心和三个 Markdown 适配器使用正式 npm 版 `0.2.2`，四个源码子模块位于 pnpm 工作区及 Docker 构建上下文之外。
 
 图表公开渲染入口从规范化的 option 派生完整 `ThemeStats`。宿主传入主题、输出模式及容器尺寸，统计形状和运行期校验由图表版本提供。双轴组合图、漏斗和桑基的兼容基线与严格接入门禁见 [[M02-strict-chart-integration]]。
 

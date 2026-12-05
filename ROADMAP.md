@@ -2,7 +2,7 @@
 title: MorphDoc 路线图
 type: roadmap
 status: active
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 # MorphDoc 路线图
@@ -15,6 +15,7 @@ updated: 2026-12-05
 | [[M01-independent-rendering-packages]] | [当期维护版](CHANGELOG.md#069---2026-12-05) | 组合独立主题、分页、PDF 包，保持基线输出效果 | 已验收并合并 [接入 PR](https://github.com/TidaltoLabs/MorphDoc/pull/28) |
 | [[M01-independent-rendering-packages]] 维护轮次 | [0.6.11](https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.6.11) | 固定 ECharts `0.4.2` 及分页适配器 `0.2.1`，修复 macOS Markdown 文件关联 | 已验收 |
 | [[M02-strict-chart-integration]] | [0.7.0](https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.7.0) | 固定 ECharts `0.5.0` 及分页适配器 `0.2.2`，统一使用完整派生统计 | 通过兼容基线对照验收 |
+| [[M02-strict-chart-integration]] 维护轮次 | [0.7.1](docs/releases/v0.7.1.md) | 统一 ECharts `0.5.1`，定向覆盖分页适配器 `0.2.2` 的图表依赖 | 通过 `0.7.0` 基线对照验收 |
 
 `package.json` 记录实际版本。维护版的变更和验收记录随 CHANGELOG 与发行说明归档。
 
