@@ -13,10 +13,12 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import {
   ApplicationRequestError,
-  createApplicationService
+  createApplicationService,
+  createThemeRegistry
 } from "../src/index.js";
 import {
   MAXIMUM_DOCX_MARKDOWN_LENGTH,
@@ -24,6 +26,21 @@ import {
 } from "@tidaltolabs/morphdoc-core";
 
 let temporaryDirectory: string | undefined;
+
+it("从独立 npm 包读取的内置主题与基线的清单、CSS、字体一致", async () => {
+  temporaryDirectory = await mkdtemp(join(tmpdir(), "morphdoc-package-themes-"));
+  const bundledRoot = fileURLToPath(new URL("../../../themes/", import.meta.url));
+  const baseline = createThemeRegistry({ bundledRoot, localRoot: temporaryDirectory });
+  const candidate = createThemeRegistry({ localRoot: temporaryDirectory });
+  const ids = (await baseline.list()).map(({ manifest }) => manifest.id).sort();
+  expect(ids).toHaveLength(14);
+  expect((await candidate.list()).map(({ manifest }) => manifest.id).sort()).toEqual(ids);
+  for (const id of ids) {
+    await expect(candidate.getCss(id)).resolves.toBe(await baseline.getCss(id));
+  }
+  const font = "official-fonts/FandolSong-Regular.woff2";
+  await expect(candidate.getAsset("_shared", font)).resolves.toEqual(await baseline.getAsset("_shared", font));
+});
 
 afterEach(async () => {
   if (temporaryDirectory) {

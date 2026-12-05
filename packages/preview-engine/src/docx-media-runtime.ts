@@ -16,7 +16,7 @@ import {
   type PagedDocumentPayload
 } from "@tidaltolabs/morphdoc-core";
 import { PagedDocumentRuntime } from "./paged-document-runtime.js";
-import { stabilizePagedTableColumns } from "./paged-table-handler.js";
+import { stabilizePagedTableColumns } from "@tidaltolabs/paging-engine";
 
 export interface DocxMediaRenderDimensions {
   contentWidthPx: number;

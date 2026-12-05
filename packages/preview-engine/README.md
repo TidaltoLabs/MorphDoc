@@ -1,8 +1,7 @@
 # @tidaltolabs/morphdoc-preview-engine
 
-墨呈的共享预览与分页引擎。Web 连续/快速预览、服务端
-Playwright PDF 和 Electron PDF 均通过同一套运行时完成媒体渲染、尺寸
-适配与 Paged.js 分页。
+墨呈的共享预览适配层。连续预览、Web PDF 和 Electron PDF 共用媒体注册表。
+快速分页和 PDF 版面由 `@tidaltolabs/paging-engine` 生成，DOCX 的捕获计划由此包组装。
 
 ## 目录结构
 
@@ -10,21 +9,11 @@ Playwright PDF 和 Electron PDF 均通过同一套运行时完成媒体渲染、
 src/
 ├── index.ts                    公共导出入口
 ├── paged-document-runtime.ts   连续与分页渲染主流程
-├── paged-preview.ts            分页载荷、消息协议与页面 CSS
+├── paged-preview.ts            分页消息协议与连续预览样式
 ├── continuous-preview.ts       无分页 DOM 更新与稳定节点复用
 ├── docx-media-runtime.ts       DOCX 连续媒体舞台与 PNG 捕获计划
-├── incremental-pagination.ts   修改边界、稳定前缀与后缀分页缓存
-├── paged-table-handler.ts      跨页表格表头处理、表格行不变量
-├── paged-table-fit.ts          超宽表格适配页宽
-├── paged-inline-style-guard.ts 避免内联样式被 Paged.js 误判为不显示
-├── paged-break-control.ts      强制分页的统一入口（分页意图）
-├── paged-pagination-invariants.ts 分页后检查与修复的运行器
-├── paged-stranded-headings.ts  标题孤立在页末的检测与修复
-├── media-page-backfill.ts      图片与图表按文档顺序回填
-├── document-image-fit.ts       Markdown 图片单页适配
-├── mermaid-*.ts                Mermaid 配置、渲染与尺寸适配
-├── echarts-page-fit.ts         ECharts 单页适配
-├── diagram-page-fit.ts         图像类元素的共享几何计算
+├── morphdoc-content-blocks.ts   注册独立 Markdown 图片和图表扩展
+├── mermaid-static-image.ts      解析 URL 指定的 Mermaid 输出模式
 ├── pdf-document-links.ts       PDF 本地链接暂存编码
 ├── preview-styles.ts           预览/打印媒体样式转换
 └── paged-render-target.ts      Preview 与 PDF 运行目标
@@ -72,10 +61,9 @@ SVG 定位图表并按打印尺寸捕获位图。
 
 ## 分页适配层
 
-Paged.js 有几处与直觉不符的行为（例如不识别内联 `break-*`、把带内联样式的元素误判为不显示），
-本包用三层适配收敛它们：输入边界的内联样式守卫、强制分页的统一入口 `forceBreakBefore` /
-`forceBreakAfter`、分页后的不变量运行器。**强制分页不要写内联样式**，源码守卫测试会拒绝。
-设计、扩展方法、测试体系与已知限制见 [分页适配层](../../docs/PAGINATION.md)。
+分页包处理 Paged.js 的内联样式守卫、强制分页意图和分页后的版面不变量。
+MorphDoc 提供经安全过滤的 `#write` DOM、主题 CSS、页饰配置和 PDF 链接映射，
+通过同一个入口生成快速预览和最终 PDF。 [独立分页引擎](https://github.com/TidaltoLabs/paging-engine)
 
 ## 连续预览与增量分页
 

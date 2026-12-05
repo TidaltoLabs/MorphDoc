@@ -1,5 +1,7 @@
-import { chromium, type Browser } from "playwright";
+import { chromium, type Browser, type Page } from "playwright";
 import { performance } from "node:perf_hooks";
+import { generatePagedPdf } from "@tidaltolabs/paging-pdf";
+import { createPlaywrightPdfSession } from "@tidaltolabs/paging-pdf/playwright";
 import type {
   PagedDocumentPayload,
   PagedDocumentRenderResult
@@ -417,26 +419,25 @@ export class PlaywrightPdfGenerator implements PdfGenerator {
     context: Awaited<ReturnType<Browser["newContext"]>>,
     payload: PdfRenderPayload
   ): Promise<PdfDocumentResult> {
-    const navigationStartedAt = performance.now();
-    const page = await context.newPage();
-    page.setDefaultTimeout(this.timeoutMs);
-    page.setDefaultNavigationTimeout(this.timeoutMs);
-    await page.emulateMedia({ media: "print" });
-    await page.goto(this.renderUrl, {
-      waitUntil: "domcontentloaded",
-      timeout: this.timeoutMs
-    });
-    await page.waitForFunction(
-      () =>
-        document.documentElement.dataset.runtimeReady === "true",
-      undefined,
-      { timeout: this.timeoutMs }
-    );
-    const navigationMs = performance.now() - navigationStartedAt;
-
-    const documentRenderStartedAt = performance.now();
-    const renderResult = await page.evaluate(
-      async (renderPayload): Promise<PagedDocumentRenderResult> => {
+    const session = createPlaywrightPdfSession<
+      PdfRenderPayload, PagedDocumentRenderResult, Buffer, Page
+    >({
+      createPage: () => context.newPage(),
+      preparePage: async (page) => {
+        page.setDefaultTimeout(this.timeoutMs);
+        page.setDefaultNavigationTimeout(this.timeoutMs);
+        await page.emulateMedia({ media: "print" });
+        await page.goto(this.renderUrl, {
+          waitUntil: "domcontentloaded",
+          timeout: this.timeoutMs
+        });
+        await page.waitForFunction(
+          () => document.documentElement.dataset.runtimeReady === "true",
+          undefined,
+          { timeout: this.timeoutMs }
+        );
+      },
+      renderPage: (page, input) => page.evaluate(async (renderPayload) => {
         const renderer = (
           window as typeof window & {
             __morphDocRender?: (
@@ -449,27 +450,11 @@ export class PlaywrightPdfGenerator implements PdfGenerator {
           throw new Error("PDF 分页运行时不可用");
         }
         return renderer(renderPayload, "pdf");
-      },
-      payload
-    );
-    const documentRenderMs =
-      performance.now() - documentRenderStartedAt;
-
-    const pdfPrintStartedAt = performance.now();
-    const pdf = await page.pdf({
-      displayHeaderFooter: false,
-      margin: {
-        top: "0",
-        right: "0",
-        bottom: "0",
-        left: "0"
-      },
-      pageRanges: `1-${Math.max(renderResult.pageCount, 1)}`,
-      preferCSSPageSize: true,
-      printBackground: payload.exportConfig.print.background,
-      scale: payload.exportConfig.print.scale
+      }, input)
     });
-    const pdfPrintMs = performance.now() - pdfPrintStartedAt;
+    const { pdf, result: renderResult, timings } = await generatePagedPdf(
+      payload, payload.exportConfig.print, session
+    );
 
     return {
       pdf,
@@ -477,8 +462,8 @@ export class PlaywrightPdfGenerator implements PdfGenerator {
       echartsErrors: renderResult.echartsErrors,
       mermaidErrors: renderResult.mermaidErrors,
       timings: {
-        navigationMs,
-        documentRenderMs,
+        navigationMs: timings.navigationMs,
+        documentRenderMs: timings.documentRenderMs,
         runtimeSetupMs: renderResult.timings.setupMs,
         echartsMs: renderResult.timings.echartsMs,
         echartsFitMs: renderResult.timings.echartsFitMs,
@@ -490,7 +475,7 @@ export class PlaywrightPdfGenerator implements PdfGenerator {
         paginationMs: renderResult.timings.paginationMs,
         finalizeMs: renderResult.timings.finalizeMs,
         runtimeTotalMs: renderResult.timings.totalMs,
-        pdfPrintMs
+        pdfPrintMs: timings.pdfPrintMs
       }
     };
   }

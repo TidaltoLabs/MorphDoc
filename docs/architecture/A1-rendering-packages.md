@@ -7,7 +7,7 @@ updated: 2026-12-05
 
 # A1 · 通用渲染包设计
 
-MorphDoc 将主题、分页和 PDF 导出作为三套可独立安装的能力，由宿主组合。第一阶段用 Mermaid、ECharts 和普通 Markdown 图片验证统一注册与媒体布局契约。以 MorphDoc v0.6.8 为兼容基线，设计确认后进入实现。
+MorphDoc 将主题、分页和 PDF 导出作为三套可独立安装的能力，由宿主组合。第一阶段用 Mermaid、ECharts 和普通 Markdown 图片验证统一注册与媒体布局契约。兼容对照固定到 MorphDoc 发布提交 `af7e5f7`。
 
 ## 一、设计约束
 
@@ -170,7 +170,7 @@ Markdown 内容用语言名选择已注册模块。宿主通过本地注册项�
 
 2026-12-05 · draft-v1。合并包系与扩展注册两版讨论图。Mermaid、ECharts 与普通图片采用同一注册面，布局计算统一消费媒体结果。后续兼容实测引起的调整以追加校准记录保留。
 
-2026-12-05 · draft-v2。第一阶段在现有 [preview-engine](../../packages/preview-engine/README.md) 中验证注册和媒体布局，Markdown 解析端沿用既有占位。扩展通过同一注册契约声明渲染阶段。Mermaid 在测量容器的分页样式挂载前生成图形，以保持 v0.6.8 的字体测量结果。ECharts 和普通图片在测量阶段就绪。两阶段的产物均进入同一媒体布局入口。
+2026-12-05 · draft-v2。第一阶段在现有 [preview-engine](../../packages/preview-engine/README.md) 中验证注册和媒体布局，Markdown 解析端沿用既有占位。扩展通过同一注册契约声明渲染阶段。Mermaid 在测量容器的分页样式挂载前生成图形，以保持基线的字体测量结果。ECharts 和普通图片在测量阶段就绪。两阶段的产物均进入同一媒体布局入口。
 
 ## 九、独立仓库与接入方式校准（draft-v3）
 
@@ -230,6 +230,12 @@ flowchart LR
 | 编号 | 约束 | 类型 | 来源 |
 | --- | --- | --- | --- |
 | C13 | 三仓先按固定提交构建并验证各个 npm 压缩包，MorphDoc 以实际打包产物验证发布前集成。 | 工程 | [[D1-independent-rendering-repositories]] |
-| C14 | 保持原有主题 ID、Markdown 输入、分页、Web/Electron PDF 和 DOCX 的外部表现，以相同环境和 `v0.6.8` 样例对照。 | 工程 | [[M01-independent-rendering-packages]] |
+| C14 | 保持原有主题 ID、Markdown 输入、分页、Web/Electron PDF 和 DOCX 的外部表现，以相同环境和发布提交 `af7e5f7` 的样例对照。 | 工程 | [[M01-independent-rendering-packages]] |
 
 独立仓库维护本仓版本与工程文档，MorphDoc 维护跨仓验收与部署。兼容阶段保留本地自定义主题、主题共享字体、资源策略及 DOCX 表格几何的宿主语义。`paging-engine` 的既有 `v0.1.0` 标签记录独立制品验收，统一 npm 发布在三仓和宿主对照通过后进行。
+
+## 十二、宿主接入校准（draft-v6）
+
+MorphDoc 的 Markdown 解析继续处理资源与安全过滤，图片标记和 Mermaid 围栏由独立适配器接入。预览适配层将 `#write`、主题 CSS、页饰和渲染目标传给分页引擎，使用同一注册表加载 Mermaid、ECharts 与普通图片。Web 和 Electron 分别把同一分页回执交给独立 PDF 包的 Playwright 和 Electron 驱动。
+
+Web 在运行时从已安装的主题包解析资源。Electron 构建时从同一批包收集主题文件到应用资源目录，保留现有本地 URL 与自定义主题目录。DOCX 在分页后复用连续预览采集媒体和表格几何，最终生成仍沿用现有 Pandoc 管线。对照结论见 [[M01-independent-rendering-packages]]。

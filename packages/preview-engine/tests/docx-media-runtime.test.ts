@@ -9,20 +9,12 @@ import {
   collectDocxListItemLayouts,
   collectDocxTextBlockLayouts,
   collectDocxMediaCaptureTargets,
-  createTableRowInvariants,
-  forcePagedTableRowsToNextPage,
-  hasForcedBreak,
   mergePagedTableGeometries,
-  missingPagedTableRowIds,
   protectFittableInlineCodeParagraphs,
   removeInheritedPagedSplitJustification,
-  renderDocxMediaCapturePlan,
-  restorePagedTableColumns,
-  restorePagedTableStructure,
-  stabilizePagedTableColumns,
-  TABLE_ROW_DUPLICATED_INVARIANT_ID,
-  TABLE_ROW_MISSING_INVARIANT_ID
+  renderDocxMediaCapturePlan
 } from "../src/index.js";
+import { stabilizePagedTableColumns } from "@tidaltolabs/paging-engine";
 
 describe("DOCX 媒体捕获计划", () => {
   beforeEach(() => {
@@ -92,7 +84,7 @@ describe("DOCX 媒体捕获计划", () => {
 
   it("仅将能完整放入一页的顶层行内代码段落保持为整体", () => {
     document.body.innerHTML = `
-      <article id="write">
+      <article id="write" data-paging-document>
         <p id="short" class="md-inline-code-paragraph">短段落</p>
         <p id="long" class="md-inline-code-paragraph">超长段落</p>
         <table><tbody><tr><td>
@@ -110,7 +102,7 @@ describe("DOCX 媒体捕获计划", () => {
     expect(protectFittableInlineCodeParagraphs(document, 900)).toBe(1);
     expect(short.style.getPropertyValue("break-inside")).toBe("avoid");
     expect(short.style.getPropertyPriority("break-inside")).toBe("important");
-    expect(short.dataset.morphdocInlineCodeKeepWhole).toBe("true");
+    expect(short.dataset.pagingInlineCodeKeepWhole).toBe("true");
     expect(long.style.getPropertyValue("break-inside")).toBe("");
     expect(cell.style.getPropertyValue("break-inside")).toBe("");
   });
@@ -541,52 +533,6 @@ describe("DOCX 媒体捕获计划", () => {
     expect(layout.tables[0]?.columnWidthPercents).toEqual([100]);
   });
 
-  it("分页前冻结整表实测列宽供拆分页片段复用", () => {
-    document.body.innerHTML = `
-      <article id="write"><table><tbody><tr><td>A</td><td>B</td></tr></tbody></table></article>
-    `;
-    const table = document.querySelector<HTMLTableElement>("table")!;
-    const cells = Array.from(table.rows[0]!.cells);
-    table.getBoundingClientRect = () => ({
-      left: 100,
-      right: 500,
-      top: 0,
-      bottom: 100,
-      width: 400,
-      height: 100
-    }) as DOMRect;
-    cells[0]!.getBoundingClientRect = () => ({
-      left: 100,
-      right: 220,
-      top: 0,
-      bottom: 100,
-      width: 120,
-      height: 100
-    }) as DOMRect;
-    cells[1]!.getBoundingClientRect = () => ({
-      left: 220,
-      right: 500,
-      top: 0,
-      bottom: 100,
-      width: 280,
-      height: 100
-    }) as DOMRect;
-
-    expect(stabilizePagedTableColumns(document)).toBe(1);
-    expect(table.dataset.stabilizedColumns).toBe("true");
-    expect(table.style.tableLayout).toBe("fixed");
-    expect(Array.from(table.querySelectorAll("col")).map(
-      (column) => column.style.width
-    )).toEqual(["120px", "280px"]);
-    expect(Array.from(table.querySelectorAll("col")).map(
-      (column) => (column as HTMLTableColElement).dataset.stabilizedWidthPx
-    )).toEqual(["120", "280"]);
-    expect(Array.from(table.querySelectorAll("th, td")).map(
-      (cell) => (cell as HTMLElement).style.width
-    )).toEqual(["120px", "280px"]);
-    expect(stabilizePagedTableColumns(document)).toBe(0);
-  });
-
   it("DOCX 布局采集保持分页前原始列轨而不受辅助样式二次测量影响", () => {
     document.body.innerHTML = `
       <article id="write">
@@ -622,304 +568,6 @@ describe("DOCX 媒体捕获计划", () => {
     });
 
     expect(layout.tables[0]?.columnWidthPercents).toEqual([30, 70]);
-  });
-
-  it("冻结跨列单元格为对应列轨宽度之和", () => {
-    document.body.innerHTML = `
-      <table><tbody>
-        <tr><td colspan="2">跨列</td></tr>
-        <tr><td>甲</td><td>乙</td></tr>
-      </tbody></table>
-    `;
-    const table = document.querySelector("table")!;
-    const cells = Array.from(table.querySelectorAll("td"));
-    table.getBoundingClientRect = () => ({
-      left: 100, right: 500, top: 0, bottom: 100,
-      width: 400, height: 100
-    }) as DOMRect;
-    cells[0]!.getBoundingClientRect = () => ({
-      left: 100, right: 500, top: 0, bottom: 50,
-      width: 400, height: 50
-    }) as DOMRect;
-    cells[1]!.getBoundingClientRect = () => ({
-      left: 100, right: 220, top: 50, bottom: 100,
-      width: 120, height: 50
-    }) as DOMRect;
-    cells[2]!.getBoundingClientRect = () => ({
-      left: 220, right: 500, top: 50, bottom: 100,
-      width: 280, height: 50
-    }) as DOMRect;
-
-    expect(stabilizePagedTableColumns(document)).toBe(1);
-    expect(cells.map((cell) => cell.style.width)).toEqual([
-      "400px", "120px", "280px"
-    ]);
-  });
-
-  it("分页片段已有冻结列定义时不重复插入 colgroup", () => {
-    document.body.innerHTML = `
-      <table id="source">
-        <colgroup data-stabilized-columns="true"><col style="width: 30%"><col style="width: 70%"></colgroup>
-        <thead><tr><th>A</th><th>B</th></tr></thead>
-        <tbody><tr><td>甲</td><td>乙</td></tr></tbody>
-      </table>
-      <table id="rendered">
-        <colgroup data-stabilized-columns="true"><col style="width: 30%"><col style="width: 70%"></colgroup>
-        <tbody><tr><td>丙</td><td>丁</td></tr></tbody>
-      </table>
-    `;
-    const source = document.querySelector<HTMLTableElement>("#source")!;
-    const rendered = document.querySelector<HTMLTableElement>("#rendered")!;
-
-    restorePagedTableStructure(source, rendered);
-
-    expect(rendered.querySelectorAll(":scope > colgroup")).toHaveLength(1);
-    expect(rendered.querySelectorAll(":scope > colgroup > col")).toHaveLength(2);
-    expect(rendered.querySelectorAll(":scope > thead")).toHaveLength(1);
-    expect(Array.from(rendered.children).map((child) => child.tagName)).toEqual([
-      "COLGROUP",
-      "THEAD",
-      "TBODY"
-    ]);
-  });
-
-  it("分页前仅对可容纳于单页的表格行单元格启用整行保护", () => {
-    document.body.innerHTML = `
-      <table><tbody>
-        <tr id="normal"><td>普通行</td><td>内容</td></tr>
-        <tr id="tall"><td>超高行</td><td>内容</td></tr>
-      </tbody></table>
-    `;
-    const table = document.querySelector<HTMLTableElement>("table")!;
-    const normal = document.querySelector<HTMLTableRowElement>("#normal")!;
-    const tall = document.querySelector<HTMLTableRowElement>("#tall")!;
-    table.getBoundingClientRect = () => ({
-      width: 400, height: 1020, top: 0, right: 400,
-      bottom: 1020, left: 0
-    }) as DOMRect;
-    normal.getBoundingClientRect = () => ({
-      width: 400, height: 120, top: 0, right: 400,
-      bottom: 120, left: 0
-    }) as DOMRect;
-    tall.getBoundingClientRect = () => ({
-      width: 400, height: 900, top: 120, right: 400,
-      bottom: 1020, left: 0
-    }) as DOMRect;
-    Array.from(table.rows).flatMap((row) => Array.from(row.cells))
-      .forEach((cell, index) => {
-        cell.getBoundingClientRect = () => ({
-          width: 200,
-          height: index < 2 ? 120 : 900,
-          top: index < 2 ? 0 : 120,
-          right: index % 2 === 0 ? 200 : 400,
-          bottom: index < 2 ? 120 : 1020,
-          left: index % 2 === 0 ? 0 : 200
-        }) as DOMRect;
-      });
-
-    stabilizePagedTableColumns(document, 800);
-
-    expect(Array.from(normal.cells).map(
-      (cell) => cell.style.getPropertyValue("break-inside")
-    )).toEqual(["avoid", "avoid"]);
-    expect(Array.from(tall.cells).map(
-      (cell) => cell.style.getPropertyValue("break-inside")
-    )).toEqual(["auto", "auto"]);
-    expect(Array.from(normal.cells).every(
-      (cell) => cell.style.getPropertyPriority("break-inside") === "important"
-    )).toBe(true);
-    expect(normal.dataset.morphdocTableRowId).toBe("table-1-row-1");
-    expect(normal.dataset.morphdocTableRowKeepWhole).toBe("true");
-    expect(tall.dataset.morphdocTableRowId).toBe("table-1-row-2");
-    expect(tall.dataset.morphdocTableRowKeepWhole).toBe("false");
-  });
-
-  it("检测分页后缺失的可容纳正文行并以分页意图让它换页", () => {
-    document.body.innerHTML = `
-      <main id="source"><table><tbody>
-        <tr data-morphdoc-table-row-id="row-1" data-morphdoc-table-row-keep-whole="true"><td>甲</td></tr>
-        <tr data-morphdoc-table-row-id="row-2" data-morphdoc-table-row-keep-whole="true"><td>乙</td></tr>
-        <tr data-morphdoc-table-row-id="row-tall" data-morphdoc-table-row-keep-whole="false"><td>超高</td></tr>
-      </tbody></table></main>
-      <main id="rendered"><table><tbody>
-        <tr data-morphdoc-table-row-id="row-2"><td>乙</td></tr>
-      </tbody></table></main>
-    `;
-    const source = document.querySelector("#source")!;
-    const rendered = document.querySelector("#rendered")!;
-
-    expect(missingPagedTableRowIds(source, rendered)).toEqual(["row-1"]);
-    expect(forcePagedTableRowsToNextPage(source, ["row-1"])).toEqual({
-      located: 1,
-      added: 1
-    });
-    const row = source.querySelector<HTMLTableRowElement>(
-      '[data-morphdoc-table-row-id="row-1"]'
-    )!;
-    const table = row.closest("table")!;
-    // 缺失的是整张表的第一行：表头已在上一页，应让整张表换页
-    expect(hasForcedBreak(table, "before")).toBe(true);
-    expect(hasForcedBreak(row, "before")).toBe(false);
-    expect(row.dataset.morphdocTableRowRecovery).toBe("true");
-    // 不再依赖 Paged.js 不识别的内联样式，也不再拆表或插入占位标记
-    expect(table.hasAttribute("style")).toBe(false);
-    expect(source.querySelectorAll("table")).toHaveLength(1);
-    expect(source.querySelector("[data-morphdoc-table-recovery-marker]"))
-      .toBeNull();
-  });
-
-  it("重复施加同一行的恢复是幂等的：已定位但不重复计入新增", () => {
-    document.body.innerHTML = `
-      <main id="source"><table><tbody>
-        <tr data-morphdoc-table-row-id="row-1"><td>甲</td></tr>
-        <tr data-morphdoc-table-row-id="row-2"><td>乙</td></tr>
-      </tbody></table></main>
-    `;
-    const source = document.querySelector("#source")!;
-
-    expect(forcePagedTableRowsToNextPage(source, ["row-2"])).toEqual({
-      located: 1,
-      added: 1
-    });
-    expect(forcePagedTableRowsToNextPage(source, ["row-2"])).toEqual({
-      located: 1,
-      added: 0
-    });
-  });
-
-  it("在非首行缺失时只让该行换页，续页表头交给分页处理器重复", () => {
-    document.body.innerHTML = `
-      <main id="source"><table id="source-table">
-        <colgroup><col><col></colgroup>
-        <thead><tr><th>甲</th><th>乙</th></tr></thead>
-        <tbody>
-          <tr data-morphdoc-table-row-id="row-1"><td>一</td><td>壹</td></tr>
-          <tr data-morphdoc-table-row-id="row-2"><td>二</td><td>贰</td></tr>
-          <tr data-morphdoc-table-row-id="row-3"><td>三</td><td>叁</td></tr>
-        </tbody>
-        <tfoot><tr><td>尾</td><td>末</td></tr></tfoot>
-      </table></main>
-    `;
-    const source = document.querySelector("#source")!;
-
-    expect(forcePagedTableRowsToNextPage(source, ["row-2"])).toEqual({
-      located: 1,
-      added: 1
-    });
-
-    // 表格结构保持原样：不拆表、不复制 colgroup/thead/tfoot
-    expect(source.querySelectorAll("table")).toHaveLength(1);
-    const rows = source.querySelectorAll<HTMLElement>("tbody > tr");
-    expect(hasForcedBreak(rows[0]!, "before")).toBe(false);
-    expect(hasForcedBreak(rows[1]!, "before")).toBe(true);
-    expect(hasForcedBreak(rows[2]!, "before")).toBe(false);
-    expect(hasForcedBreak(source.querySelector("table")!, "before")).toBe(false);
-    expect(source.querySelectorAll("thead")).toHaveLength(1);
-    expect(source.querySelectorAll("tfoot")).toHaveLength(1);
-  });
-
-  it("表格行不变量：缺失可修复，重复只检测；定位不全时抛出明确错误", () => {
-    document.body.innerHTML = `
-      <main id="source"><table><tbody>
-        <tr data-morphdoc-table-row-id="row-1" data-morphdoc-table-row-keep-whole="true"><td>甲</td></tr>
-        <tr data-morphdoc-table-row-id="row-2" data-morphdoc-table-row-keep-whole="true"><td>乙</td></tr>
-      </tbody></table></main>
-      <main id="rendered"><table><tbody>
-        <tr data-morphdoc-table-row-id="row-1" data-morphdoc-table-row-keep-whole="true"><td>甲</td></tr>
-        <tr data-morphdoc-table-row-id="row-1" data-morphdoc-table-row-keep-whole="true"><td>甲</td></tr>
-      </tbody></table></main>
-    `;
-    const source = document.querySelector("#source")!;
-    const rendered = document.querySelector("#rendered")!;
-    const [missing, duplicated] = createTableRowInvariants();
-
-    expect(missing!.id).toBe(TABLE_ROW_MISSING_INVARIANT_ID);
-    expect(duplicated!.id).toBe(TABLE_ROW_DUPLICATED_INVARIANT_ID);
-    expect(missing!.detect({ source, rendered })).toEqual(["row-2"]);
-    expect(duplicated!.detect({ source, rendered })).toEqual(["row-1"]);
-    expect(duplicated!.repair).toBeUndefined();
-    expect(missing!.repair!({ source, rendered }, ["row-2"])).toBe(1);
-    expect(missing!.repair!({ source, rendered }, ["row-2"])).toBe(0);
-    expect(() =>
-      missing!.repair!({ source, rendered }, ["row-2", "row-不存在"])
-    ).toThrow("分页表格行恢复标记不完整：缺失 2 行，仅定位 1 行");
-  });
-
-  it("仅将分页可视区域内真实可见的表格行视为已渲染", () => {
-    document.body.innerHTML = `
-      <main id="source"><table><tbody>
-        <tr data-morphdoc-table-row-id="row-clipped" data-morphdoc-table-row-keep-whole="true"><td>裁切</td></tr>
-        <tr data-morphdoc-table-row-id="row-visible" data-morphdoc-table-row-keep-whole="true"><td>可见</td></tr>
-      </tbody></table></main>
-      <main id="rendered">
-        <section class="pagedjs_area" id="page-1">
-          <table><tbody>
-            <tr id="clipped" data-morphdoc-table-row-id="row-clipped"><td>裁切</td></tr>
-            <tr id="visible" data-morphdoc-table-row-id="row-visible"><td>可见</td></tr>
-          </tbody></table>
-        </section>
-        <section class="pagedjs_area" id="page-2">
-          <table><tbody>
-            <tr id="visible-duplicate" data-morphdoc-table-row-id="row-visible"><td>可见副本</td></tr>
-          </tbody></table>
-        </section>
-      </main>
-    `;
-    const rect = (
-      left: number,
-      top: number,
-      right: number,
-      bottom: number
-    ) => ({
-      left, top, right, bottom,
-      width: right - left,
-      height: bottom - top,
-      x: left,
-      y: top,
-      toJSON: () => ({})
-    }) as DOMRect;
-    document.querySelector<HTMLElement>("#page-1")!.getBoundingClientRect =
-      () => rect(0, 0, 600, 800);
-    document.querySelector<HTMLElement>("#page-2")!.getBoundingClientRect =
-      () => rect(0, 900, 600, 1700);
-    document.querySelector<HTMLElement>("#clipped")!.getBoundingClientRect =
-      () => rect(0, 810, 600, 850);
-    document.querySelector<HTMLElement>("#visible")!.getBoundingClientRect =
-      () => rect(0, 780, 600, 820);
-    document.querySelector<HTMLElement>("#visible-duplicate")!
-      .getBoundingClientRect = () => rect(0, 920, 600, 960);
-
-    expect(missingPagedTableRowIds(
-      document.querySelector("#source")!,
-      document.querySelector("#rendered")!
-    )).toEqual(["row-clipped"]);
-  });
-
-  it("分页片段同步源表冻结列宽而不重复 colgroup", () => {
-    document.body.innerHTML = `
-      <table id="source" data-stabilized-columns="true">
-        <colgroup data-stabilized-columns="true"><col data-stabilized-width-px="118" style="width: 120px"><col data-stabilized-width-px="282" style="width: 280px"></colgroup>
-        <tbody><tr><td>甲</td><td>乙</td></tr></tbody>
-      </table>
-      <table id="rendered">
-        <colgroup><col style="width: 100px"><col style="width: 300px"></colgroup>
-        <tbody><tr><td>甲</td><td>乙</td></tr></tbody>
-      </table>
-    `;
-    const source = document.querySelector<HTMLTableElement>("#source")!;
-    const rendered = document.querySelector<HTMLTableElement>("#rendered")!;
-
-    restorePagedTableColumns(source, rendered);
-
-    expect(rendered.querySelectorAll(":scope > colgroup")).toHaveLength(1);
-    expect(Array.from(rendered.querySelectorAll("col")).map(
-      (column) => column.style.width
-    )).toEqual(["120px", "280px"]);
-    expect(Array.from(rendered.querySelectorAll("col")).map(
-      (column) => (column as HTMLTableColElement).dataset.stabilizedWidthPx
-    )).toEqual(["118", "282"]);
-    expect(rendered.dataset.stabilizedColumns).toBe("true");
-    expect(rendered.style.tableLayout).toBe("fixed");
   });
 
   it("按真实上下文采集行内代码字号、颜色和盒模型", () => {

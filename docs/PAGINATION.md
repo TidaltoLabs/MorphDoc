@@ -1,7 +1,8 @@
 # 分页适配层
 
-本文说明 `packages/preview-engine` 如何驾驭 Paged.js：它的行为在哪些地方与直觉不符，项目因此建立了哪几层适配，
-如何扩展，以及目前已知的限制。分页是预览与 PDF 一致性的核心（见 [AGENTS.md §6.1](../AGENTS.md)），改动这里之前请先读完本文。
+本文记录 Paged.js 的浏览器行为、分页守卫和已知限制。通用实现和源码测试由独立分页包维护，
+MorphDoc 的 `packages/preview-engine` 负责把应用载荷、主题和渲染目标交给它。
+预览与 PDF 的一致性要求见开发规约。 [独立分页仓库](https://github.com/TidaltoLabs/paging-engine) · [AGENTS.md §6.1](../AGENTS.md#61-预览与-pdf-一致性)
 
 ## 1. 为什么需要适配层
 

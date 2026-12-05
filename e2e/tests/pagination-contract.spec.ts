@@ -53,8 +53,8 @@ async function renderPages(
   return { pageCount, texts };
 }
 
-const BEFORE = "data-morphdoc-break-before";
-const AFTER = "data-morphdoc-break-after";
+const BEFORE = "data-paging-break-before";
+const AFTER = "data-paging-break-after";
 
 test.describe("Paged.js 契约（分页意图）", () => {
   test("基线：没有任何标记时内容落在同一页", async ({ page }) => {
@@ -228,7 +228,7 @@ test.describe("内联样式守卫（真实 Paged.js）", () => {
       const table = document.querySelector(".pagedjs_area table") as HTMLElement | null;
       const cell = document.querySelector(".pagedjs_area td") as HTMLElement | null;
       return {
-        leaked: document.querySelectorAll("[data-morphdoc-inline-style]").length,
+        leaked: document.querySelectorAll("[data-paging-inline-style]").length,
         color: colored ? getComputedStyle(colored).color : null,
         marginLeft: colored ? getComputedStyle(colored).marginLeft : null,
         tableLayout: table?.style.tableLayout ?? null,
@@ -250,7 +250,7 @@ test.describe("内联样式守卫（真实 Paged.js）", () => {
     expect(second.pageCount).toBe(first.pageCount);
     expect(second.texts).toEqual(first.texts);
     expect(
-      await page.evaluate(() => document.querySelectorAll("[data-morphdoc-inline-style]").length)
+      await page.evaluate(() => document.querySelectorAll("[data-paging-inline-style]").length)
     ).toBe(0);
   });
 });

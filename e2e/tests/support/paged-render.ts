@@ -171,7 +171,7 @@ interface ThemeSummary {
 export interface TableFragmentReport {
   /** 所在页码，从 1 开始。 */
   page: number;
-  /** `data-morphdoc-table-fit` 的取值；没有适配时为 `null`。 */
+  /** `data-paging-table-fit` 的取值；没有适配时为 `null`。 */
   fit: string | null;
   /** 第一个单元格的左内边距（px）。 */
   paddingLeft: number;
@@ -207,7 +207,7 @@ export async function readTableFragments(
         const firstCell = table.querySelector("td, th");
         reports.push({
           page: index + 1,
-          fit: table.getAttribute("data-morphdoc-table-fit"),
+          fit: table.getAttribute("data-paging-table-fit"),
           paddingLeft: firstCell
             ? Number.parseFloat(getComputedStyle(firstCell).paddingLeft)
             : 0,
@@ -215,8 +215,8 @@ export async function readTableFragments(
           overflowInParent: rect.right - parentContentRight,
           headText: (table.querySelector("thead")?.textContent ?? "").replace(/\s+/g, ""),
           rows: Array.from(table.querySelectorAll("tbody > tr")).map((row) => ({
-            id: (row as HTMLElement).dataset.morphdocTableRowId ?? "",
-            keepWhole: (row as HTMLElement).dataset.morphdocTableRowKeepWhole === "true",
+            id: (row as HTMLElement).dataset.pagingTableRowId ?? "",
+            keepWhole: (row as HTMLElement).dataset.pagingTableRowKeepWhole === "true",
             text: (row.textContent ?? "").replace(/\s+/g, "")
           }))
         });

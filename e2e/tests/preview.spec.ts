@@ -421,10 +421,10 @@ test.describe("表格分页接缝", () => {
             if (!area) continue;
             for (const row of Array.from(
               area.querySelectorAll<HTMLElement>(
-                '[data-morphdoc-table-row-id][data-morphdoc-table-row-keep-whole="true"]'
+                '[data-paging-table-row-id][data-paging-table-row-keep-whole="true"]'
               )
             )) {
-              const id = row.dataset.morphdocTableRowId!;
+              const id = row.dataset.pagingTableRowId!;
               rowPages.set(id, [...(rowPages.get(id) ?? []), index + 1]);
             }
             const hasContent =

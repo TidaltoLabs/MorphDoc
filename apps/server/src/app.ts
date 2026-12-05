@@ -160,7 +160,6 @@ export function buildApp(options: BuildAppOptions = {}) {
   const applicationService =
     options.applicationService ??
     createApplicationService({
-      bundledRoot: resolve(projectRoot, "themes"),
       localRoot:
         options.localThemeRoot ?? resolve(projectRoot, ".local", "themes"),
       onWarning: (message) => app.log.warn(message),

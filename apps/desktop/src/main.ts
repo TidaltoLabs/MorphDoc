@@ -159,7 +159,7 @@ function createDesktopApplicationService() {
   return createApplicationService({
     bundledRoot: app.isPackaged
       ? path.join(process.resourcesPath, "themes")
-      : path.join(projectRoot, "themes"),
+      : path.join(currentDirectory, "themes"),
     localRoot: getDesktopThemeDirectory(),
     createAssetUrl: (themeId, assetPath) =>
       `${APP_SCHEME}://${THEME_HOST}/${encodeURIComponent(themeId)}/${encodeThemeAssetPath(assetPath)}`,
