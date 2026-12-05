@@ -2,6 +2,12 @@
 
 最后更新：2026-12-05
 
+## v0.6.11 图表升级与 macOS 文件关联（2026-12-05）
+
+- 图表运行库固定到 npm 的 `@tidaltolabs/markdown-echarts@0.4.2`（源码 `85a857f`），分页核心和三个适配器固定到 `0.2.1`（源码 `bf7c908`）。五个 npm 包的锁文件摘要与标签产物一致，四处图表消费共用同一安装实例。 [图表发布标签](https://github.com/TidaltoLabs/markdown-echarts/tree/v0.4.2) · [分页发布](https://github.com/TidaltoLabs/paging-engine/releases/tag/v0.2.1)
+- macOS 应用包登记 `.md` 和 `.markdown` 为 Markdown 文档的备用打开方式。arm64 试装复现并验证了 Finder 处理器、应用冷启动和已运行时打开文件。
+- 冻结安装、本地 CI 五项检查和逐包覆盖率门禁通过。双轴组合图、漏斗图和桑基图用于连续／分页预览及 Web／Electron 两种 PDF 格式验收。安装包及端到端发布门禁随本版发行记录归档。 [发行说明](releases/v0.6.11.md)
+
 ## ECharts 0.4.1 正式版接入（2026-12-05）
 
 - Web、Markdown 渲染器和预览引擎升级到 npm 的 `@tidaltolabs/markdown-echarts@0.4.1`。工作区将分页适配器的图表依赖也固定到同一版本，已核对四处调用入口共用同一个安装实例。源码子模块固定到 `v0.4.1` 发布提交 `e8bfc38`。 [接入约定](architecture/A1-rendering-packages.md)

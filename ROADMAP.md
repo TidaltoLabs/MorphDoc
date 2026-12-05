@@ -13,7 +13,7 @@ updated: 2026-12-05
 | --- | --- | --- | --- |
 | 历史应用基线 | [基线发布提交](https://github.com/TidaltoLabs/MorphDoc/commit/af7e5f7) | 主题、连续与分页预览、Web 和 Electron PDF／DOCX | 已发布 |
 | [[M01-independent-rendering-packages]] | [当期维护版](CHANGELOG.md#069---2026-12-05) | 组合独立主题、分页、PDF 包，保持基线输出效果 | 已验收并合并 [接入 PR](https://github.com/TidaltoLabs/MorphDoc/pull/28) |
-| [[M01-independent-rendering-packages]] 维护轮次 | `0.6.11` | 固定 ECharts `0.4.2` 及对应分页适配器，修复 macOS Markdown 文件关联 | 已确认计划 |
+| [[M01-independent-rendering-packages]] 维护轮次 | `0.6.11` | 固定 ECharts `0.4.2` 及对应分页适配器，修复 macOS Markdown 文件关联 | 本地检查通过，进入发行验证 |
 | [[M02-strict-chart-integration]] | `0.7.0` | 固定 ECharts `0.5.0` 及对应分页适配器，统一使用完整派生统计 | 已确认计划 |
 
 `package.json` 记录实际版本。维护版的变更和验收记录随 CHANGELOG 与发行说明归档。

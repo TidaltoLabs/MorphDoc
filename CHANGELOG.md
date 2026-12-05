@@ -9,6 +9,18 @@ GitHub Release 页面正文的基础；构建产物、校验和及详细验收�
 
 ## [Unreleased]
 
+## [0.6.11] - 2026-12-05
+
+### 修复
+
+- 修复 Electron 在同一进程先导出 SVG 再导出 PNG 时的图表编码超时。
+- macOS Finder 的「打开方式」支持用 MorphDoc 打开 `.md` 和 `.markdown`。
+
+### 变更
+
+- 更新图表运行库至 `@tidaltolabs/markdown-echarts@0.4.2`，分页核心与三个 Markdown 适配器统一更新到 `0.2.1`，并同步两个源码子模块与锁文件。
+
+
 ## [0.6.10] - 2026-12-05
 
 ### 新增
