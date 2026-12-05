@@ -1,7 +1,7 @@
 ---
 title: A1 · 通用渲染包设计
 type: architecture
-status: draft-v5
+status: draft-v7
 updated: 2026-12-05
 ---
 
@@ -239,3 +239,13 @@ flowchart LR
 MorphDoc 的 Markdown 解析继续处理资源与安全过滤，图片标记和 Mermaid 围栏由独立适配器接入。预览适配层将 `#write`、主题 CSS、页饰和渲染目标传给分页引擎，使用同一注册表加载 Mermaid、ECharts 与普通图片。Web 和 Electron 分别把同一分页回执交给独立 PDF 包的 Playwright 和 Electron 驱动。
 
 Web 在运行时从已安装的主题包解析资源。Electron 构建时从同一批包收集主题文件到应用资源目录，保留现有本地 URL 与自定义主题目录。DOCX 在分页后复用连续预览采集媒体和表格几何，最终生成仍沿用现有 Pandoc 管线。对照结论见 [[M01-independent-rendering-packages]]。
+
+## 十三、图表源码联调校准（draft-v7）
+
+第九节的三个子模块对应首次拆分的仓库。已独立发布的 `markdown-echarts` 加入同一层级，沿用 C12 的构建规则。
+
+| 编号 | 约束 | 类型 | 来源 |
+| --- | --- | --- | --- |
+| C15 | `TidaltoLabs/markdown-echarts` 在 MorphDoc 中登记为 `submodules/markdown-echarts`，其 Git 指针固定到正式依赖版本对应的发布提交。 | 工程 | [[D1-independent-rendering-repositories]] |
+
+当前图表源码固定到 `v0.4.0`（`1d881bd`）。Web、Markdown 渲染器和共享预览引擎均安装锁文件中的 `@tidaltolabs/markdown-echarts@0.4.0`。四个子模块都位于 pnpm 工作区和 Docker 构建上下文之外。

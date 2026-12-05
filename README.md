@@ -168,7 +168,14 @@ pnpm run dev
 
 ### 通用渲染包源码联调
 
-主题、分页、PDF 的独立仓库以平级子模块接入，路径为 `submodules/markdown-themes`、`submodules/paging-engine` 和 `submodules/paging-pdf`。需要联调时，初始化对应子模块并在其目录运行独立验证。例如：
+`submodules/` 下有四个平级源码仓库。
+
+- `submodules/markdown-echarts`（图表）
+- `submodules/markdown-themes`（文档主题）
+- `submodules/paging-engine`（分页）
+- `submodules/paging-pdf`（PDF 导出）
+
+用 `git submodule update --init` 检出全部源码，也可指定路径并在子模块目录内运行验证。下面以分页引擎为例。
 
 ```sh
 git submodule update --init submodules/paging-engine
