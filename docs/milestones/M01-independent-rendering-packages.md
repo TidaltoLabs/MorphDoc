@@ -58,10 +58,10 @@ version_range: 0.6.x
 
 独立包候选累计 21 个压缩包，使用 SHA-512 校验并由独立 npm 项目安装。分页包四项逐文件覆盖率均为 100%，207 项 Vitest 用例和 4 项 Chromium 验证通过。主题引擎 16 项测试、PDF 打印包 9 项单元测试均通过逐文件 100% 门禁。
 
-MorphDoc 候选通过 121 项 macOS Playwright 用例。另使用同一个 Linux Chromium 和两份容器部署的宿主，对照七个场景的首页图像，截图逐字节一致。SVG 与 PNG 两种模式下，Web 和 Electron 的 12 页 PDF 等比例渲染后均逐像素一致。两端 DOCX 的正文和样式 XML 一致，四个图形均已解码；桌面宽幅图 PNG 的抗锯齿存在轻微像素差异。
+MorphDoc 候选通过 121 项 macOS Playwright 用例。另使用同一个 Linux Chromium 和两份容器部署的宿主，对照七个场景的首页图像，截图逐字节一致。SVG 与 PNG 两种模式下，Web 和 Electron 的 12 页 PDF 等比例渲染后均逐像素一致。两端 DOCX 的正文和样式 XML 一致，四个图形均已解码。桌面捕获的个别媒体边缘存在轻微像素差异，尺寸与内容一致。
 
 基于固定的生产镜像和已校验 npm 候选压缩包启动的 Linux 容器，通过 Node 版本、健康检查、Chromium 预热和可搜索中文 PDF 冒烟。外部 npm 冻结安装、MorphDoc 远端 PR、三仓正式发布仍待完成。部署使用现有发布年龄规则。
 
-构建、类型检查、单元测试和宿主覆盖率门禁均通过。macOS arm64 应用包装入全部 14 套主题，在安装形态中用内置 Pandoc 生成 PDF 和 DOCX。DOCX 验收矩阵使用标准 Letter 横向尺寸，验收脚本显式提供空字体列表以覆盖不嵌入字体的转换路径。
+构建、类型检查、单元测试和宿主覆盖率门禁均通过。macOS arm64 应用包装入全部 14 套主题，在安装形态中生成 PDF，并使用内置 Pandoc 生成 DOCX。DOCX 媒体转换、纸张与页饰矩阵和 HTTP 路由验收均通过。验收脚本使用标准 Letter 横向尺寸并显式提供空字体列表，覆盖不嵌入字体的转换路径。压缩包校验和保存在本地验收目录 `output/a1-npm-checksums/`。
 
 独立源版本为分页包 `95934f1`、PDF 包 `3dbbe99` 和主题本地候选 `1420ac2`。主题仓的公开分支已包含工程文档；三套 Typora 派生资源的独立分发授权待核实。npm 认证预检返回 401。 [分页 CI](https://github.com/TidaltoLabs/paging-engine/actions/runs/47470697002) · [PDF CI](https://github.com/TidaltoLabs/paging-pdf/actions/runs/47470172768) · [ECharts CI](https://github.com/TidaltoLabs/markdown-echarts/actions/runs/47469612150)
