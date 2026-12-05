@@ -53,4 +53,12 @@ related:
 
 ## 九、验收记录
 
-文档阶段的代码覆盖率为 N/A。各轮通过验收后记录实际门禁、产物和发布引用。
+### 第一轮兼容基线
+
+- 四个分页 `0.2.1` 包通过 npm 独立安装与公开入口检查。MorphDoc 的冻结锁文件对应正式包，ECharts 和分页源码指针分别为 `85a857f` 与 `bf7c908`。 [分页发布](https://github.com/TidaltoLabs/paging-engine/releases/tag/v0.2.1) · [MorphDoc 接入](https://github.com/TidaltoLabs/MorphDoc/pull/33)
+- MorphDoc 通过本地 CI、逐包覆盖率门禁及 Linux 129 项端到端测试。双轴组合图、漏斗图和桑基图通过连续预览、分页及 Web／Electron 的 SVG 和 PNG PDF 验证。macOS arm64 试装验证了两种扩展名的打开方式、冷启动和已有实例复用。 [端到端测试](https://github.com/TidaltoLabs/MorphDoc/actions/runs/47530240875)
+- 大数据前端通过 943 项单测、生产构建及 Chromium 渲染复验。Windows、macOS 双架构与 Web 镜像通过 MorphDoc 发布演练。注释标签 `v0.6.11` 指向 `b7eab64`，正式任务按该标签生成发布清单与 SHA-256 校验文件。 [大数据前端接入](https://gitea.rk-health.com/renkang/big-data-project/pulls/129) · [发布演练](https://github.com/TidaltoLabs/MorphDoc/actions/runs/47530242776) · [MorphDoc 发行](https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.6.11)
+
+### 第二轮严格接入
+
+等待发布 ECharts `0.5.0` 后执行本里程碑的严格版门禁。

@@ -6,7 +6,9 @@
 
 - 图表运行库固定到 npm 的 `@tidaltolabs/markdown-echarts@0.4.2`（源码 `85a857f`），分页核心和三个适配器固定到 `0.2.1`（源码 `bf7c908`）。五个 npm 包的锁文件摘要与标签产物一致，四处图表消费共用同一安装实例。 [图表发布标签](https://github.com/TidaltoLabs/markdown-echarts/tree/v0.4.2) · [分页发布](https://github.com/TidaltoLabs/paging-engine/releases/tag/v0.2.1)
 - macOS 应用包登记 `.md` 和 `.markdown` 为 Markdown 文档的备用打开方式。arm64 试装复现并验证了 Finder 处理器、应用冷启动和已运行时打开文件。
-- 冻结安装、本地 CI 五项检查和逐包覆盖率门禁通过。双轴组合图、漏斗图和桑基图用于连续／分页预览及 Web／Electron 两种 PDF 格式验收。安装包及端到端发布门禁随本版发行记录归档。 [发行说明](releases/v0.6.11.md)
+- 冻结安装、本地 CI 五项检查、逐包覆盖率门禁及 Linux 129 项端到端测试通过。双轴组合图、漏斗图和桑基图用于连续／分页预览及 Web／Electron 两种 PDF 格式验收。 [端到端测试](https://github.com/TidaltoLabs/MorphDoc/actions/runs/47530240875) · [发行说明](releases/v0.6.11.md)
+- 大数据前端迁移至 ECharts `0.4.2` 的公开布局入口，943 项单测及 Chromium 图例、组合图和高清 PNG 检查通过。 [大数据前端接入](https://gitea.rk-health.com/renkang/big-data-project/pulls/129)
+- 发布演练通过 Windows 与两种 macOS 架构构建、Compose 镜像构建及容器 PDF 冒烟。注释标签 `v0.6.11` 对应发布提交 `b7eab64`。校验和和产物清单随该标签归档。 [发布演练](https://github.com/TidaltoLabs/MorphDoc/actions/runs/47530242776) · [正式发布](https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.6.11)
 
 ## ECharts 0.4.1 正式版接入（2026-12-05）
 
