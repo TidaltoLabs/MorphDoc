@@ -22,6 +22,7 @@
   },
   "dependencies": {
     "@tidaltolabs/morphdoc-core": "workspace:*",
+    "@tidaltolabs/markdown-echarts": "0.4.0",
     "@tidaltolabs/markdown-paging": "0.2.0",
     "@tidaltolabs/markdown-paging-echarts": "0.2.0",
     "@tidaltolabs/markdown-paging-mermaid": "0.2.0",

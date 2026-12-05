@@ -1,6 +1,7 @@
-import type {
-  PagedDocumentRenderResult,
-  PagedDocumentTimings
+import {
+  DEFAULT_ECHARTS_THEME,
+  type PagedDocumentRenderResult,
+  type PagedDocumentTimings
 } from "@tidaltolabs/morphdoc-core";
 import {
   PagedDocumentRuntime as PagingRuntime,
@@ -92,7 +93,10 @@ function createBlockRunOptions(
         ...payload.exportConfig.mermaid,
         output: "mermaidOutput" in options ? options.mermaidOutput : undefined
       },
-      echarts: { output: payload.exportConfig.echartsOutput ?? "svg" },
+      echarts: {
+        output: payload.exportConfig.echartsOutput ?? "svg",
+        theme: payload.exportConfig.echartsTheme ?? DEFAULT_ECHARTS_THEME
+      },
       ...options.blockConfiguration
     }
   };
@@ -271,6 +275,7 @@ export class PagedDocumentRuntime {
       themeCss: payload.themeCss,
       mermaid: payload.exportConfig.mermaid,
       echartsOutput: payload.exportConfig.echartsOutput ?? "svg",
+      echartsTheme: payload.exportConfig.echartsTheme ?? DEFAULT_ECHARTS_THEME,
       blockConfiguration: options.blockConfiguration,
       registryRevision: this.contentBlocks.revision,
       geometryCss: options.geometryCss,

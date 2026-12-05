@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 
 import { defaultExportConfig } from "@tidaltolabs/morphdoc-core";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import type { EChartsBlockRenderOutcome } from "@tidaltolabs/markdown-echarts/browser";
 import type { MermaidConfig } from "mermaid";
 import { collectContentBlockDiagnostics, ContentBlockRegistry } from "@tidaltolabs/paging-engine/content-blocks";
-import { createEChartsContentBlock, createImageContentBlock, createMermaidContentBlock } from "../src/morphdoc-content-blocks.js";
+import { createEChartsContentBlock, createImageContentBlock, createMermaidContentBlock, createMorphDocContentBlockRegistry } from "../src/morphdoc-content-blocks.js";
 
 it("Mermaid 的站点配置和整个渲染批次在两个实例之间保持隔离", async () => {
   let activeTheme = "";
@@ -47,6 +47,52 @@ it("Mermaid 的站点配置和整个渲染批次在两个实例之间保持隔�
       securityLevel: "strict",
       secure: expect.arrayContaining(["securityLevel", "themeCSS"])
     });
+  }
+});
+
+it("ECharts 只对跟随文档的图表应用已注册的默认主题", async () => {
+  vi.doMock("@tidaltolabs/markdown-echarts/browser", () => ({
+    async renderEChartsBlock(node: HTMLElement): Promise<EChartsBlockRenderOutcome> {
+      node.removeAttribute("data-echarts-pending");
+      return { element: node, outputMode: "inline-svg", success: true, durationMs: 1 };
+    },
+    freezeEChartsSvg() {
+      return document.createElement("img");
+    }
+  }));
+
+  try {
+    const registry = createMorphDocContentBlockRegistry();
+    const definitions = ['{"theme":"document","option":{}}', '{"theme":"light"}', "无效 JSON", "null", ""];
+    async function render(theme?: string) {
+      const root = document.createElement("section");
+      for (const definition of definitions) {
+        const chart = document.createElement("figure");
+        chart.className = "md-echarts";
+        chart.dataset.echartsPending = "true";
+        const source = document.createElement("pre");
+        source.className = "md-echarts-definition";
+        source.textContent = definition;
+        chart.append(source);
+        root.append(chart);
+      }
+      await registry.render(root, {
+        target: "preview", width: 720, height: 960,
+        configuration: { echarts: { output: "svg", theme } }
+      });
+      return Array.from(root.querySelectorAll(".md-echarts-definition"), (node) => node.textContent);
+    }
+
+    expect(await Promise.all([render("editorial"), render("dark")])).toEqual([
+      ['{"theme":"editorial","option":{}}', ...definitions.slice(1)],
+      ['{"theme":"dark","option":{}}', ...definitions.slice(1)]
+    ]);
+    await expect(render()).resolves.toEqual(definitions);
+    await expect(render("light")).resolves.toEqual(definitions);
+    await expect(render("document")).resolves.toEqual(definitions);
+    await expect(render("unknown")).resolves.toEqual(definitions);
+  } finally {
+    vi.doUnmock("@tidaltolabs/markdown-echarts/browser");
   }
 });
 

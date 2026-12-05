@@ -183,7 +183,7 @@ Markdown 内容用语言名选择已注册模块。宿主通过本地注册项�
 
 | 独立仓库 | MorphDoc 中的子模块路径 | 发布的 npm 包或入口 |
 | --- | --- | --- |
-| `TidaltoLabs/markdown-themes` | `submodules/markdown-themes` | `@tidaltolabs/markdown-themes-engine`（含 `/markdown-it` 入口）、`@tidaltolabs/markdown-theme-assets` 和 14 个主题包 |
+| `TidaltoLabs/markdown-themes` | `submodules/markdown-themes` | `@tidaltolabs/markdown-themes-engine`（含 `/markdown-it` 入口）、`@tidaltolabs/markdown-theme-assets` 和 15 个主题包 |
 | `TidaltoLabs/paging-engine` | `submodules/paging-engine` | `@tidaltolabs/paging-engine`、`@tidaltolabs/markdown-paging`、`@tidaltolabs/markdown-paging-mermaid` 和 `@tidaltolabs/markdown-paging-echarts`。普通图片适配器随 `markdown-paging` 提供。ECharts 适配包依赖 `@tidaltolabs/markdown-echarts` |
 | `TidaltoLabs/paging-pdf` | `submodules/paging-pdf` | `@tidaltolabs/paging-pdf` 及 Playwright、Electron 打印驱动接入入口 |
 

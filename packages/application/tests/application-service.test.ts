@@ -35,7 +35,10 @@ it("从独立 npm 包读取的内置主题与基线的清单、CSS、字体一�
   const candidate = createThemeRegistry({ localRoot: temporaryDirectory });
   const ids = (await baseline.list()).map(({ manifest }) => manifest.id).sort();
   expect(ids).toHaveLength(14);
-  expect((await candidate.list()).map(({ manifest }) => manifest.id).sort()).toEqual(ids);
+  expect((await candidate.list()).map(({ manifest }) => manifest.id).sort())
+    .toEqual([...ids, "slate"].sort());
+  await expect(candidate.get("slate")).resolves.toMatchObject({ source: "bundled", manifest: { name: "Slate" } });
+  await expect(candidate.getCss("slate")).resolves.toContain("--slate-accent");
   for (const id of ids) {
     await expect(candidate.getCss(id)).resolves.toBe(await baseline.getCss(id));
   }

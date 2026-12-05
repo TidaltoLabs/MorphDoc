@@ -1,7 +1,9 @@
 import { readFile, readdir } from "node:fs/promises";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { docxThemeStyleSchema } from "@tidaltolabs/morphdoc-core";
+import { getBuiltinThemeDirectories } from "../src/theme-registry.js";
 
 const bundledThemeNames = {
   "typora-github": "GitHub",
@@ -15,6 +17,7 @@ const bundledThemeNames = {
   "formal-report": "政企正式·工作报告",
   "formal-regulation": "政企正式·规章制度",
   "formal-feasibility": "政企正式·可研报告",
+  slate: "Slate",
   "tender-classic": "标书正式·经典黑白",
   "tender-business-blue": "标书正式·商务蓝",
   "tender-blind": "标书正式·技术暗标"
@@ -67,31 +70,23 @@ describe("内置主题清单", () => {
   });
 
   it("使用稳定主题 ID 和面向用户的显示名称", async () => {
-    const themesRoot = fileURLToPath(
-      new URL("../../../themes/", import.meta.url)
-    );
+    const directories = getBuiltinThemeDirectories();
+    expect(directories.map(([id]) => id).sort()).toEqual(Object.keys(bundledThemeNames).sort());
 
-    for (const [id, name] of Object.entries(bundledThemeNames)) {
+    for (const [id, directory] of directories) {
       const manifest = JSON.parse(
-        await readFile(
-          `${themesRoot}${id}/theme.json`,
-          "utf8"
-        )
+        await readFile(join(directory, "theme.json"), "utf8")
       ) as { id?: unknown; name?: unknown };
 
       expect(manifest.id).toBe(id);
-      expect(manifest.name).toBe(name);
+      expect(manifest.name).toBe(bundledThemeNames[id]);
     }
   });
 
   it("每个内置主题声明可校验的 DOCX 样式预设", async () => {
-    const themesRoot = fileURLToPath(
-      new URL("../../../themes/", import.meta.url)
-    );
-
-    for (const id of Object.keys(bundledThemeNames)) {
+    for (const [, directory] of getBuiltinThemeDirectories()) {
       const manifest = JSON.parse(
-        await readFile(`${themesRoot}${id}/theme.json`, "utf8")
+        await readFile(join(directory, "theme.json"), "utf8")
       ) as { docxStyle?: unknown };
 
       expect(

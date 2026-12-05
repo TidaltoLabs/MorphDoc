@@ -4,6 +4,7 @@ export const EXPORT_CONFIG_VERSION = 4;
 export const CSS_PIXELS_PER_INCH = 96;
 export const PDF_POINTS_PER_INCH = 72;
 export const MILLIMETERS_PER_INCH = 25.4;
+export const DEFAULT_ECHARTS_THEME = "light";
 
 export const supportedMermaidLayouts = ["dagre", "elk"] as const;
 export const supportedMermaidThemes = [
@@ -210,6 +211,7 @@ export const exportConfigSchema = z.object({
   themeId: z.string().min(1),
   pageDecorationsMode: pageDecorationsModeSchema.default("theme"),
   echartsOutput: z.enum(["svg", "png"]).default("svg"),
+  echartsTheme: z.string().min(1).default(DEFAULT_ECHARTS_THEME),
   mermaid: mermaidConfigSchema,
   paper: paperSchema,
   header: headerSchema,
@@ -277,6 +279,7 @@ export const defaultExportConfig: ExportConfig = {
   themeId: "typora-github",
   pageDecorationsMode: "theme",
   echartsOutput: "svg",
+  echartsTheme: DEFAULT_ECHARTS_THEME,
   mermaid: {
     layout: "dagre",
     theme: "default",
