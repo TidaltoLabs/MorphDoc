@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
@@ -36,6 +37,29 @@ function readManifest<T = PackageManifest>(path: string): T {
 }
 
 describe("桌面发行构建链", () => {
+  it("在 macOS 应用包登记两种 Markdown 扩展名为备用打开方式", () => {
+    const require = createRequire(import.meta.url);
+    const config = require("../electron-builder.config.cjs");
+    expect(config.mac.extendInfo).toMatchObject({
+      CFBundleDocumentTypes: [
+        {
+          CFBundleTypeRole: "Editor",
+          LSHandlerRank: "Alternate",
+          LSItemContentTypes: ["net.daringfireball.markdown"]
+        }
+      ],
+      UTImportedTypeDeclarations: [
+        {
+          UTTypeIdentifier: "net.daringfireball.markdown",
+          UTTypeConformsTo: ["public.plain-text"],
+          UTTypeTagSpecification: {
+            "public.filename-extension": ["md", "markdown"]
+          }
+        }
+      ]
+    });
+  });
+
   it("打包前按依赖顺序完整重建内嵌 Web", () => {
     const rootManifest = readManifest(`${projectRoot}/package.json`);
     const desktopManifest = readManifest(`${desktopRoot}/package.json`);

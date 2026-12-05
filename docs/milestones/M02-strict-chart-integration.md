@@ -1,0 +1,56 @@
+---
+title: M02 · 图表严格契约接入
+type: milestone
+status: planned
+updated: 2026-12-05
+related:
+  - "[[ROADMAP]]"
+  - "[[A1-rendering-packages]]"
+---
+
+# M02 · 图表严格契约接入
+
+## 一、目标
+
+先交付固定 ECharts `0.4.2` 的 MorphDoc `0.6.11`，再交付使用 ECharts `0.5.0` 严格统计契约的 MorphDoc `0.7.0`。两轮均通过正式包验收，旧版 Markdown 图表能在预览和 PDF 中完整显示。
+
+## 二、范围边界
+
+第一轮属于 M01 的宿主维护版本，交付新版图表依赖和 macOS 文件关联。第二轮收紧宿主的统计契约，Markdown 围栏格式和导出设置继续由现有协议处理。
+
+## 三、前置调研与依赖
+
+- `packages/preview-engine/src/morphdoc-content-blocks.ts` 使用分页 ECharts 适配器。图表公开渲染入口按规范化 option 派生统计。沿用 [[A1-rendering-packages]] C15，将 npm 版本与子模块发布提交对应。
+- 已查明三个直接依赖和分页适配器的间接依赖均需同步。每轮先核对图表 npm 包，再更新并发布对应分页适配器。大数据前端在对应版本改用同一图表公开 API。
+- `apps/desktop/src/main.ts` 已接收 macOS `open-file` 事件。现有打包配置与本机旧版应用缺少文档类型声明，需要在安装版核对 Finder 和 Launch Services 的实际行为。 [Apple 文档类型参考](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundledocumenttypes/lsitemcontenttypes)
+
+## 四、交付物
+
+| 宿主版本 | 依赖 | 交付 |
+| --- | --- | --- |
+| `0.6.11` | ECharts `0.4.2` 和锁定该版本的分页适配器 | 锁文件与源码指针、macOS Markdown 文件关联、兼容基线验收与正式产物 |
+| `0.7.0` | ECharts `0.5.0` 和锁定该版本的分页适配器 | 完整统计接入契约、严格 API 消费测试、相对兼容基线的回归证据与正式产物 |
+
+## 五、数据模型
+
+`0.7.0` 消费公开入口派生的完整 `ThemeStats`。两轮沿用现有 Markdown、导出配置和用户设置的数据结构。
+
+## 六、测试套件
+
+- 单元与集成覆盖图表入口、依赖解析和桌面文件打开事件。严格版覆盖完整统计和缺字段拒绝，复用图表渲染失败时的局部降级用例。
+- 浏览器与桌面端以双轴组合图、漏斗和桑基验证预览、分页与 SVG／PNG PDF。安装版用 `.md` 和 `.markdown` 验证 Finder「打开方式」及应用冷启动和已运行时的文件打开。
+
+## 七、验收门禁
+
+- [x] 用户确认两轮版本对应关系、顺序和严格版范围。
+- [ ] 每轮独立冻结安装，核对正式 npm 完整性、锁文件和源码子模块指针。
+- [ ] 每轮通过本地 CI、覆盖率门禁、Linux E2E、混排 PDF 检查和版本发布演练。
+- [ ] 各分支 CI 通过后合并，注释标签对应发布提交，核验 Windows、macOS 双架构、容器、部署包及校验和。
+
+## 八、风险与未决
+
+上游 `0.5.0` 可在 `0.4.2` 发布后接续推进。第一轮消费方固定精确版本，第二轮使用 `0.6.11` 的兼容验收结果做对照。macOS 系统登记以真实安装包和普通文件打开流程实测。
+
+## 九、验收记录
+
+文档阶段的代码覆盖率为 N/A。各轮通过验收后记录实际门禁、产物和发布引用。

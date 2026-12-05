@@ -78,11 +78,13 @@ test("findVersionLiterals 命中完整的版本号，不命中更长的版本片
   assert.deepEqual(findVersionLiterals(text, "1.2.3"), [1, 2, 3]);
 });
 
-test("isAllowlisted 只放行版本的出处与按版本留存的历史记录", () => {
+test("isAllowlisted 只放行版本出处、规划和历史记录", () => {
   assert.equal(isAllowlisted("package.json"), true);
   assert.equal(isAllowlisted("apps/desktop/package.json"), true);
   assert.equal(isAllowlisted("pnpm-lock.yaml"), true);
   assert.equal(isAllowlisted("CHANGELOG.md"), true);
+  assert.equal(isAllowlisted("ROADMAP.md"), true);
+  assert.equal(isAllowlisted("docs/milestones/M02-strict-chart-integration.md"), true);
   assert.equal(isAllowlisted("docs/releases/v0.6.2.md"), true);
   assert.equal(isAllowlisted("README.md"), false);
   assert.equal(isAllowlisted("deploy/README.md"), false);
