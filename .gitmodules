@@ -7,3 +7,6 @@
 [submodule "submodules/paging-pdf"]
 	path = submodules/paging-pdf
 	url = https://github.com/TidaltoLabs/paging-pdf.git
+[submodule "submodules/markdown-echarts"]
+	path = submodules/markdown-echarts
+	url = https://github.com/TidaltoLabs/markdown-echarts.git

@@ -2,6 +2,12 @@
 
 最后更新：2026-12-05
 
+## ECharts 源码联调（2026-12-05）
+
+- 新增平级子模块 `submodules/markdown-echarts`，固定到远端 `v0.4.0` 对应提交 `1d881bd`。文档主题、分页和 PDF 子模块继续固定到 `cfabc96`、`dab36da` 和 `0f10b8f`。
+- 正式构建继续从锁文件安装 `@tidaltolabs/markdown-echarts@0.4.0`。在 MorphDoc 根目录运行 `git submodule update --init` 可检出四个联调仓库。接入约定见 [[A1-rendering-packages]]。
+- 已核对四个子模块的实际检出与 Git 指针一致。冻结锁文件安装与本地 CI 五项检查通过，Web、Markdown 渲染器与预览引擎均解析到同一个 npm 安装实例。
+
 ## v0.6.10 ECharts 默认主题与 Slate（2026-12-05）
 
 - 「导出设置 → ECharts 图表」从 `markdown-echarts` 读取主题清单。旧配置默认亮色。省略 `theme` 或用 `theme: document` 的图表跟随导出设置，显式主题优先。

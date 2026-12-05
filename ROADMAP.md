@@ -19,9 +19,9 @@ updated: 2026-12-05
 ## 调研与决策
 
 - [[01-rendering-package-baseline]] 记录要保留的输出及来源。
-- [[D1-independent-rendering-repositories]] 记录三个仓库、源码联调和正式依赖方式。
+- [[D1-independent-rendering-repositories]] 记录独立仓库、源码联调和正式依赖方式。
 - [[A1-rendering-packages]] 记录跨仓契约、依赖与接入次序。
 
 ## 依赖顺序
 
-主题、分页和 PDF 三个独立仓库分别验收。先以固定提交构建的 npm 压缩包验证 MorphDoc，再统一发布。正式构建从锁文件安装已经核验的 npm 包，源码联调用对应提交的三个平级子模块。
+主题、分页和 PDF 的首次拆分按里程碑完成分仓验收与统一发布。当前正式构建从锁文件安装已核验的 npm 包。源码联调用图表、主题、分页和 PDF 四个平级子模块，路径见 [[A1-rendering-packages]]。
