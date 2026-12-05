@@ -118,6 +118,27 @@ module.exports = {
     category: "public.app-category.productivity",
     icon: macIcon,
     executableName: brand.executableName,
+    extendInfo: {
+      CFBundleDocumentTypes: [
+        {
+          CFBundleTypeName: "Markdown",
+          CFBundleTypeRole: "Editor",
+          LSHandlerRank: "Alternate",
+          LSItemContentTypes: ["net.daringfireball.markdown"]
+        }
+      ],
+      UTImportedTypeDeclarations: [
+        {
+          UTTypeIdentifier: "net.daringfireball.markdown",
+          UTTypeDescription: "Markdown",
+          UTTypeConformsTo: ["public.plain-text"],
+          UTTypeTagSpecification: {
+            "public.filename-extension": ["md", "markdown"],
+            "public.mime-type": ["text/markdown"]
+          }
+        }
+      ]
+    },
     // 项目当前没有 Apple Developer 证书，显式声明不签名，与 Windows 侧
     // 一贯记录在案的"未签名"状态保持一致；后续如需公证再补齐。
     identity: null,
