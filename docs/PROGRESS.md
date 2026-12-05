@@ -15,10 +15,13 @@
 
 ## v0.6.8 静态 PNG 与发布验证（2026-12-04）
 
+- v0.6.8 于 2026-12-04 发布，用户于 2026-12-05 确认验收。注释标签与 [PR #27](https://github.com/TidaltoLabs/MorphDoc/pull/27) 的合并提交均指向 `af7e5f7`，标签说明与发布提交正文一致。[GitHub Release](https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.6.8) · [发行说明](releases/v0.6.8.md)
+- PR 的 9 项必需检查和合并后 `main` 的 CI 均通过。Linux Playwright 126 项通过，包含两项新增 PNG 用例和 7 项既有视觉基线。本地 CI、逐包覆盖率门禁和 119 项 macOS Playwright 用例通过。[PR 检查](https://github.com/TidaltoLabs/MorphDoc/pull/27/checks) · [Linux E2E](https://github.com/TidaltoLabs/MorphDoc/actions/runs/47360755638)
+- 发布演练通过，正式标签工作流通过版本门禁、Windows 与两种 macOS 架构的桌面构建、Docker 无缓存构建和 PDF 冒烟。发布页的 9 个资产均已核对，GitHub 文件摘要与 `SHA256SUMS.txt` 一致，`manifest.json` 指向 `af7e5f7`。[发布演练](https://github.com/TidaltoLabs/MorphDoc/actions/runs/47360724183) · [正式发布](https://github.com/TidaltoLabs/MorphDoc/actions/runs/47365220549)
 - 「导出设置 → ECharts 图表」选择输出格式。默认 SVG，静态 PNG 应用于连续预览、分页预览和 Web／桌面 PDF。旧导出配置自动使用 SVG，DOCX 延续原有媒体捕获流程。
-- 本地 CI、逐包覆盖率门禁和 119 项 macOS Playwright 用例通过。7 项 Linux 视觉用例由 Linux 工作流运行。
-- Web Chromium 与 Electron 的真实 PDF 各 3 页，各有两幅完整的 PNG 图表。逐页检查了中文、跨页表格、代码、公式、Mermaid 和图片。两端 DOCX 也通过含图表的混排验证。
-- 发布由 PR 必需检查、发布演练及版本标签工作流验收。产物和校验文件随 GitHub Release 发布，详见 [v0.6.8 发行说明](releases/v0.6.8.md)。
+- 真实 Web Chromium 与 Electron 均通过 SVG 和 PNG 导出验证。PNG PDF 各 3 页，各有两幅完整的图表。逐页检查了中文、跨页表格、代码、公式、Mermaid 和图片。两端 DOCX 通过含独立公式与图表的混排验证。特定行内公式混排仍可能触发 Web DOCX 行距采集问题，见下节。
+- 本地验收样例、PDF、DOCX、截图和发布校验记录保存在 Git 忽略的 `output/v0.6.8-acceptance/`。
+- 发版工作树当时已归档。清理前保存的 Git bundle 位于 `output/v0.6.8-acceptance/merged-morphdoc-branches.bundle`，原图表子仓库的检出和本地引用已迁出并核对。
 
 ## 图表运行库迁移到 npm（2026-12-04）
 
@@ -43,9 +46,9 @@ SHA-512 完整性值与 GitHub Release 安装包一致。构建、测试、CI �
   可搜索的中文 PDF。另用容器内的 `0.4.0` 渲染内置主题图表，实际导出 1 页 PDF，
   图表错误为零，两项坐标轴标签均可提取。
 
-## 仓库迁移与包名重构（2026-12-04）
+## 仓库迁移与包名重构（2026-12-04，历史记录）
 
-**状态**：仓库已迁移到 `TidaltoLabs` 组织，身份、包名与文档已统一，`markdown-echarts` 已拆分为独立公开仓库并以 submodule 接入。**本地 `main` 有 5 个提交尚未推送**；npm 发布因账号两步验证待完成。
+仓库身份、包名与文档已迁移到 `TidaltoLabs` 组织。迁移经 [PR #25](https://github.com/TidaltoLabs/MorphDoc/pull/25) 合并至 `main`（`54657bc`）。`markdown-echarts` 拆分后曾以子模块接入，随后随 v0.6.8 改为从 npm 安装 `@tidaltolabs/markdown-echarts@0.4.0`。
 
 **仓库身份**（提交 `3a0f94d`、`9ccc6ae`）：
 
@@ -66,15 +69,15 @@ SHA-512 完整性值与 GitHub Release 安装包一致。构建、测试、CI �
 - 独立公开仓库 <https://github.com/TidaltoLabs/markdown-echarts>，历史压缩为单个初始提交，含独立 README、`docs/USAGE.md` 使用指南、`LICENSE`、`NOTICE` 与 CI；
 - 主仓库 `packages/markdown-echarts` 改为 submodule，指针 `a0a6af3`（发布前把 `NOTICE` 纳入 `files` 的提交）；
 - 4 个 workflow 的 13 处 `actions/checkout` 增加 `submodules: recursive`，`README.md` 与 `deploy/README.md` 补充克隆需带 submodule；
-- 独立仓库 `package.json` 已配置 `publishConfig.access: "public"`；`@tidaltolabs/markdown-echarts@0.1.0` 的 npm 发布因账号两步验证待完成（需要一次性验证码，或启用 bypass 2FA 的 granular access token）。
+- 独立仓库 `package.json` 配置了 `publishConfig.access: "public"`，MorphDoc 在 v0.6.8 验收的 npm 版本为 `0.4.0`。
 
 **验证**：改名与拆分后 `pnpm install --frozen-lockfile`、`pnpm run typecheck`、`pnpm test`、`pnpm run build`、`pnpm run test:coverage` 与 `git diff --check` 全部通过；覆盖率棘轮的 14 个包全部命中阈值键。
 
-**下一步**：完成 npm 发布 → 推送主仓库提交并开 PR（`main` 有分支保护，9 项必需检查）。
+## 分页缺陷修复与 v0.6.7 发布（2026-11-27）
 
-## 进行中：分页缺陷修复与 v0.6.7 发布准备（2026-11-27）
+分页修复已通过 [PR #22](https://github.com/TidaltoLabs/MorphDoc/pull/22) 合并到 `main`（`2d1ee1c`），9 项必需检查全部通过，其中 Linux E2E 通过 124 项，7 张既有视觉基线通过。发布 [PR #23](https://github.com/TidaltoLabs/MorphDoc/pull/23) 已合并，注释标签 `v0.6.7` 指向 `d533970`，于 2026-11-27 正式发布。[v0.6.7 Release](https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.6.7)
 
-**状态**：分页修复已通过 PR #22 合并到 `main`（合并提交 `2d1ee1c`，9 项必需检查全部通过，其中 `E2E (Linux)` 124 个通过、7 张视觉基线未更新）。v0.6.7 发布准备中：发布分支 `release/v0.6.7`（发布提交 `a8f282c`，PR #23，9 项必需检查通过）。**发布演练已通过**（运行 `45998024918`：Prepare、三个桌面构建、Stage 含镜像冒烟全部成功，Publish 按设计跳过，未产生标签或 Release；产物 8 个文件哈希与清单一致，镜像 ID 与清单一致）。用演练产出的镜像导出真实研报，A3 横屏 40 页无空白页，旧镜像在同样配置下精确复现原问题（42 页、第 25 页空白、4.1 整表重放、5.1 被推走）。下一步是合并 PR #23、打标签。**标签尚未创建，v0.6.7 尚未发布**；发布完成后须更新本节。
+发布演练运行 `45998024918` 的 Prepare、三个桌面构建、Stage 和镜像冒烟均通过，Publish 按演练规则跳过。8 个文件的哈希及镜像 ID 与清单一致。用演练镜像导出真实研报，A3 横屏 40 页，无空白页。旧镜像在同样配置下为 42 页，第 25 页空白，4.1 整表重放，5.1 被推走。[演练记录](https://github.com/TidaltoLabs/MorphDoc/actions/runs/45998024918)
 
 **触发**：用户用 v0.6.6 发行包，在 A3 横屏精确分页、“政企正式·可研报告”主题下打开一份研报，发现两处：4.1 表格跨页处多出一个空页（并且整张表从头重放），5.1 表格被整体推到下一页（上一页空间足够放下）。
 
@@ -133,11 +136,11 @@ SHA-512 完整性值与 GitHub Release 安装包一致。构建、测试、CI �
 
 - macOS 桌面端的交互行为未验收：文件关联、第二实例、链接处理。目前只确认了构建与打包。
 - 桌面产物未签名：Windows 需要 Authenticode，macOS 需要签名与公证。
-- 发布门禁的标签分支（`check --tag … --release`）尚未在 GitHub 上真实运行，将在下一次标签发布时首次验证。
+- 标签发布门禁当时待验证，已在 v0.6.8 的正式标签工作流中通过，见文首。
 - 发布后的镜像验证仍是人工步骤，Release 工作流不会在发布后自动拉取镜像做冒烟。
 - 发行说明生成器把 `deploy:` 前缀的提交归入“其他变更”，只影响归类，记为待办。
 
-## 当前交接（2026-11-21）
+## 历史交接（2026-11-21）
 
 - **线上最新正式版**：v0.6.6（2026-11-21 发布；标签 `v0.6.6` 为 annotated tag，指向 `be60346`；Release 工作流运行 44894356570 全部成功）。
   - 发布页 9 个资产的哈希与 `SHA256SUMS.txt`、GitHub digest 一致；`manifest.json` 记录的提交为 `be60346`；发布的离线镜像加载后 ID 与清单一致，冒烟验收通过（Node v26.13.1，PDF 95796 字节）。
@@ -159,9 +162,7 @@ SHA-512 完整性值与 GitHub Release 安装包一致。构建、测试、CI �
   - #18 `be60346`：修正 v0.6.6 发行说明中的产物数量；发布页正文与 `docs/releases/v0.6.6.md` 已一致。
   - #19 `f742140`：发布 Prepare 接入发布门禁（标签发布执行 `version.mjs check --tag <标签> --release`，失败即中止；演练只输出警告；Prepare 读取 `.nvmrc`）。
 - **AGENTS §8 的例外记录**：v0.6.6 标签指向修正提交 `be60346`，而不是发布提交 `171ea37`。标签说明取自 `171ea37` 的发布正文并应用了 #18 的修正，与 `be60346` 的提交正文不逐字一致。AGENTS §8 条文未修改，此例外按决定记录于此。
-- **尚未真实验证**：发布门禁的标签分支（`check --tag … --release` 失败即中止）只在本地场景中验证过，将在下一次标签发布时首次在 GitHub 上运行，届时核对 Prepare 日志。
-- **下一步**：
-  1. 下一次标签发布时，核对 Prepare 门禁的输出。门禁的标签分支（`check --tag … --release`）尚未在 GitHub 上真实运行，首次运行即为验证。
+- **后续验证**：v0.6.8 正式标签工作流的 Prepare 已通过 `check --tag … --release`，见文首。
 - **待决事项**：已全部定性，本阶段不再处理。
   - v0.6.5 的 `RELEASE-NOTES.md`、`manifest.json`、`SHA256SUMS.txt` 保留为发布时的记录（发布页正文已修正，仓库副本已追加勘误）。标签注释随标签固定，不随正文改动。
   - PR #1 与 PR #2 的历史说明块中仍写着“标签发布从未真实执行”。这是两个 PR 合并当时的状态，保留未改，以免改写历史说明。
@@ -1730,8 +1731,9 @@ ECharts 第二阶段浏览器与 PDF 验证结果：
 - `apps/web/src/MarkdownEditor.tsx` 负责 CodeMirror 受控状态、文档历史
   重建、快捷键、焦点和滚动容器适配；`MarkdownToolbar.tsx` 与
   `markdown-editor-commands.ts` 负责可扩展命令注册和基础工具栏。
-- `packages/markdown-echarts` 负责 ECharts YAML 协议、验证、安全过滤、
-  Markdown-it 插件、浏览器 SVG 渲染和分页样式。
+- npm 包 `@tidaltolabs/markdown-echarts` 负责 ECharts YAML 协议、验证、安全过滤、
+  Markdown-it 插件和浏览器图表渲染。MorphDoc 的共享预览引擎决定 SVG／PNG
+  输出和分页适配。
 - `apps/server/src/pdf-engine.ts` 负责 Chromium 生命周期、并发、网络限制、分页调用和 PDF 输出。
 - `apps/web/src/ExportSettingsDrawer.tsx` 是导出设置界面。
 - `apps/web/src/export-settings.ts` 负责版本化浏览器缓存。
