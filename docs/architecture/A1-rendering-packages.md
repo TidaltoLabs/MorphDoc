@@ -183,8 +183,8 @@ Markdown 内容用语言名选择已注册模块。宿主通过本地注册项�
 
 | 独立仓库 | MorphDoc 中的子模块路径 | 发布的 npm 包或入口 |
 | --- | --- | --- |
-| `TidaltoLabs/markdown-themes` | `submodules/markdown-themes` | `@tidaltolabs/markdown-themes-engine`（含 `/markdown-it` 入口）及各自发布的主题包，例如 `@tidaltolabs/markdown-theme-github` |
-| `TidaltoLabs/paging-engine` | `submodules/paging-engine` | `@tidaltolabs/paging-engine`、`@tidaltolabs/markdown-paging` 及按需安装的扩展包，例如 `@tidaltolabs/markdown-paging-mermaid`。普通图片适配器随 `markdown-paging` 提供，ECharts 适配器使用现有 `@tidaltolabs/markdown-echarts` |
+| `TidaltoLabs/markdown-themes` | `submodules/markdown-themes` | `@tidaltolabs/markdown-themes-engine`（含 `/markdown-it` 入口）、`@tidaltolabs/markdown-theme-assets` 和 14 个主题包 |
+| `TidaltoLabs/paging-engine` | `submodules/paging-engine` | `@tidaltolabs/paging-engine`、`@tidaltolabs/markdown-paging`、`@tidaltolabs/markdown-paging-mermaid` 和 `@tidaltolabs/markdown-paging-echarts`。普通图片适配器随 `markdown-paging` 提供。ECharts 适配包依赖 `@tidaltolabs/markdown-echarts` |
 | `TidaltoLabs/paging-pdf` | `submodules/paging-pdf` | `@tidaltolabs/paging-pdf` 及 Playwright、Electron 打印驱动接入入口 |
 
 `submodules/` 位于现有 pnpm workspace 的 `apps/*` 和 `packages/*` 匹配范围之外。MorphDoc 用三个 Git 指针分别固定联调的源码提交。各独立仓库维护自己的 CI、CHANGELOG 和版本标签，并发布自身负责的 npm 包。MorphDoc 升级正式依赖时更新包声明与 `pnpm-lock.yaml`。

@@ -12,7 +12,7 @@ updated: 2026-12-05
 | 里程碑 | 版本 | 目标 | 状态 |
 | --- | --- | --- | --- |
 | 历史应用基线 | [基线发布提交](https://github.com/TidaltoLabs/MorphDoc/commit/af7e5f7) | 主题、连续与分页预览、Web 和 Electron PDF／DOCX | 已发布 |
-| [[M01-independent-rendering-packages]] | 后续 `0.6.x` 维护版 | 组合独立主题、分页、PDF 包，保持基线输出效果 | 进行中 |
+| [[M01-independent-rendering-packages]] | 后续 `0.6.x` 维护版 | 组合独立主题、分页、PDF 包，保持基线输出效果 | [接入 PR](https://github.com/TidaltoLabs/MorphDoc/pull/28) |
 
 `package.json` 记录实际版本。最终维护版补丁号在统一验收后确定，并同步版本门禁、CHANGELOG 和发行说明。
 

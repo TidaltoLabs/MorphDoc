@@ -73,3 +73,7 @@ MorphDoc 候选通过 121 项 macOS Playwright 用例。另使用同一个 Linux
 三个子模块分别固定到主题 `00b9034`、分页 `dab36da`、PDF `0f10b8f` 的发布提交。
 
 首次 Linux amd64 Compose 冷构建和 PR CI 在安装时触发发布年龄门禁。按维护方确认的策略，MorphDoc 工作区对 `@tidaltolabs/*` 自有包配置例外，第三方依赖继续执行默认门禁。
+
+Linux amd64 使用 `docker compose -f deploy/compose.yaml build --pull --no-cache` 从正式锁文件完成构建。构建和生产依赖两层均从 npm 冻结安装。对同一镜像执行 `pnpm run verify:docker-smoke`，Node.js 26.13.1、健康检查、Chromium 预热和可搜索 PDF 全部通过。
+
+正式锁文件安装通过本地类型检查、单元测试、生产构建和覆盖率门禁。121 项 macOS Playwright 用例通过，7 项 Linux 视觉用例由远端 E2E 工作流执行。远端检查见 [MorphDoc PR #28](https://github.com/TidaltoLabs/MorphDoc/pull/28)。

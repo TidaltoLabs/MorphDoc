@@ -8,6 +8,7 @@
 - 14 套主题 CSS 与发布基线逐字节相同。真实 Web 和 Electron 通过连续预览、分页、SVG／PNG PDF 以及 DOCX 混排验证。具体对照记录见 [独立渲染包里程碑](milestones/M01-independent-rendering-packages.md)。
 - 已核对 npm、GitHub Release 和锁文件中的 21 份 SHA-512，使用空 pnpm store 完成冻结安装。
 - pnpm 工作区对 `@tidaltolabs/*` 自有包免除发布年龄限制。第三方依赖继续执行默认门禁。
+- 正式锁文件通过 Linux amd64 Compose 无缓存构建和镜像冒烟。远端检查见 [接入 PR](https://github.com/TidaltoLabs/MorphDoc/pull/28)。
 
 ## v0.6.8 静态 PNG 与发布验证（2026-12-04）
 
