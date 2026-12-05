@@ -42,6 +42,42 @@ const mediaConfigs: Array<{ label: string; options: PagedRenderOptions }> = [
 /** 夹具里整页缩放的媒体块：1 张图片、2 张图表、1 张流程图。 */
 const EXPECTED_FITTED_BLOCKS = 4;
 
+test("只有 Markdown 图片时不加载 Mermaid 或 ECharts 的浏览器模块", async ({ page }) => {
+  const image = read("tall-media.md").split("\n").find((line) => line.startsWith("!["));
+  expect(image).toBeDefined();
+  await renderPagedDocument(page, `# 独立图片\n\n${image}`);
+  await expect(page.locator(".pagedjs_page img[data-content-block-extension='image']")).toHaveCount(1);
+  const rendererChunks = await page.evaluate(() =>
+    performance.getEntriesByType("resource")
+      .map((entry) => new URL(entry.name).pathname)
+      .filter((path) => /\/assets\/(?:mermaid\.core|mermaid-layout-elk\.core|browser)-/u.test(path))
+  );
+  expect(rendererChunks).toEqual([]);
+});
+
+test("Mermaid 围栏可在宿主默认 Dagre 的文档中选择 ELK", async ({ page }) => {
+  const markdown = [
+    "```mermaid",
+    "---",
+    "config:",
+    "  layout: elk",
+    "---",
+    "flowchart LR",
+    "  A[输入] --> B[输出]",
+    "```"
+  ].join("\n");
+  await renderPagedDocument(page, markdown);
+  const diagram = page.locator(".pagedjs_page .mermaid[data-content-block-extension='mermaid']");
+  await expect(diagram.locator("img.mermaid-svg-image")).toHaveCount(1);
+  await expect(diagram).not.toHaveAttribute("data-content-block-error");
+  const usedElk = await page.evaluate(() =>
+    performance.getEntriesByType("resource").some((entry) =>
+      /\/assets\/render-[^/]+\.js$/u.test(new URL(entry.name).pathname)
+    )
+  );
+  expect(usedElk).toBe(true);
+});
+
 test.describe("整页缩放的媒体块", () => {
   for (const config of mediaConfigs) {
     test(`${config.label}：其后同页没有任何内容，没有空白页，内容守恒`, async ({ page }) => {
@@ -74,6 +110,10 @@ test.describe("整页缩放的媒体块", () => {
       const health = await readPageHealth(page);
       expect(health.blankPages, "空白页").toEqual([]);
       expect(health.strandedHeadings, "孤立在页末的标题").toEqual([]);
+      const extensions = await page.locator(
+        ".pagedjs_page [data-media-backfill-id][data-page-height-fitted]"
+      ).evaluateAll((blocks) => blocks.map((block) => (block as HTMLElement).dataset.mediaBackfillKind).sort());
+      expect(extensions).toEqual(["echarts", "echarts", "image", "mermaid"]);
       await expectContentConserved(page, articleHtml, config.label);
     });
   }
@@ -182,7 +222,7 @@ test.describe("被约束的独立封面", () => {
 
     // 零高度的分页锚点仍然存在，但没有被强制换页：否则它被挤到下一页后会得到一张空白页
     expect(await countInRendered(page, "[data-semantic-cover-page-break-anchor]")).toBe(1);
-    expect(await countInRendered(page, "[data-semantic-cover-page-break-anchor][data-morphdoc-break-after]")).toBe(0);
+    expect(await countInRendered(page, "[data-semantic-cover-page-break-anchor][data-paging-break-after]")).toBe(0);
 
     const health = await readPageHealth(page);
     expect(health.blankPages, "约束封面不得引入空白页").toEqual([]);

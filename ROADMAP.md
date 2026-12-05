@@ -1,0 +1,27 @@
+---
+title: MorphDoc 路线图
+type: roadmap
+status: active
+updated: 2026-12-05
+---
+
+# MorphDoc 路线图
+
+本页是宿主里程碑和计划版本的唯一入口。已发布版本及正文见 [[CHANGELOG]]，运行进度见 [PROGRESS](docs/PROGRESS.md)。
+
+| 里程碑 | 版本 | 目标 | 状态 |
+| --- | --- | --- | --- |
+| 历史应用基线 | [基线发布提交](https://github.com/TidaltoLabs/MorphDoc/commit/af7e5f7) | 主题、连续与分页预览、Web 和 Electron PDF／DOCX | 已发布 |
+| [[M01-independent-rendering-packages]] | 后续 `0.6.x` 维护版 | 组合独立主题、分页、PDF 包，保持基线输出效果 | [接入 PR](https://github.com/TidaltoLabs/MorphDoc/pull/28) |
+
+`package.json` 记录实际版本。最终维护版补丁号在统一验收后确定，并同步版本门禁、CHANGELOG 和发行说明。
+
+## 调研与决策
+
+- [[01-rendering-package-baseline]] 记录要保留的输出及来源。
+- [[D1-independent-rendering-repositories]] 记录三个仓库、源码联调和正式依赖方式。
+- [[A1-rendering-packages]] 记录跨仓契约、依赖与接入次序。
+
+## 依赖顺序
+
+主题、分页和 PDF 三个独立仓库分别验收。先以固定提交构建的 npm 压缩包验证 MorphDoc，再统一发布。正式构建从锁文件安装已经核验的 npm 包，源码联调用对应提交的三个平级子模块。

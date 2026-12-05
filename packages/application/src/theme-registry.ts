@@ -5,13 +5,16 @@ import {
   stat
 } from "node:fs/promises";
 import {
+  dirname,
   extname,
   isAbsolute,
-  posix,
   relative,
   resolve,
   sep
 } from "node:path";
+import { createRequire } from "node:module";
+import { resolveThemeLayers } from "@tidaltolabs/markdown-themes-engine";
+import { readThemeCss } from "@tidaltolabs/markdown-themes-engine/node";
 import {
   MAXIMUM_DOCX_FONT_TOTAL_SOURCE_BYTES,
   themeManifestSchema,
@@ -39,7 +42,7 @@ export interface ThemeFontAsset extends DocxFontFace {
 }
 
 export interface ThemeRegistryOptions {
-  bundledRoot: string;
+  bundledRoot?: string;
   localRoot: string;
   onWarning?: (message: string) => void;
   cacheTtlMs?: number;
@@ -86,12 +89,21 @@ const assetContentTypes: Record<string, string> = {
   ".woff2": "font/woff2"
 };
 
-const cssImportPattern =
-  /@import\s+(?:url\(\s*(?:\"([^\"]+)\"|'([^']+)'|([^'\"\s)]+))\s*\)|\"([^\"]+)\"|'([^']+)')\s*;/gi;
-const maximumCssImportDepth = 8;
 const sharedThemeAssetId = "_shared";
 const sharedThemeAssetScheme = "theme-shared:";
 const sharedFontCssPath = "official-fonts/fonts.css";
+const builtinThemes = [
+  "enterprise-red-simple", "formal-feasibility", "formal-regulation",
+  "formal-report", "gov-red-letter", "gov-red-standard", "red-briefing",
+  "tender-blind", "tender-business-blue", "tender-classic", "typora-github",
+  "typora-like", "typora-pixyll", "typora-whitey"
+] as const;
+const externalThemePackageNames: Partial<Record<typeof builtinThemes[number], string>> = {
+  "typora-github": "github",
+  "typora-pixyll": "pixyll",
+  "typora-whitey": "whitey"
+};
+const require = createRequire(import.meta.url);
 const engineCodeFontFaces: readonly DocxFontFace[] = [
   {
     family: "MorphDoc Mono",
@@ -204,31 +216,7 @@ async function readThemeRoot(
 
     const directory = resolve(root, entry.name);
     try {
-      const manifestPath = await resolveThemeFile(directory, "theme.json");
-      const manifest = themeManifestSchema.parse(
-        JSON.parse(await readFile(manifestPath, "utf8"))
-      );
-
-      if (manifest.id !== entry.name) {
-        throw new Error("主题目录名必须与主题 ID 一致");
-      }
-      if (manifest.bundled !== (source === "bundled")) {
-        throw new Error("主题 bundled 标记与来源不一致");
-      }
-
-      if (manifest.base) {
-        await resolveThemeFile(directory, manifest.base);
-      }
-      await resolveThemeFile(directory, manifest.entry);
-      if (manifest.print) {
-        await resolveThemeFile(directory, manifest.print);
-      }
-
-      records.push({
-        manifest,
-        directory,
-        source
-      });
+      records.push(await readThemeRecord(directory, entry.name, source));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       if (source === "local") {
@@ -242,6 +230,43 @@ async function readThemeRoot(
   return records;
 }
 
+async function readThemeRecord(
+  directory: string, id: string, source: ThemeRecord["source"]
+): Promise<ThemeRecord> {
+  const manifestPath = await resolveThemeFile(directory, "theme.json");
+  const manifest = themeManifestSchema.parse(
+    JSON.parse(await readFile(manifestPath, "utf8"))
+  );
+  if (manifest.id !== id) {
+    throw new Error("主题目录名必须与主题 ID 一致");
+  }
+  if (manifest.bundled !== (source === "bundled")) {
+    throw new Error("主题 bundled 标记与来源不一致");
+  }
+  await Promise.all([manifest.base, manifest.entry, manifest.print]
+    .filter((file): file is string => Boolean(file))
+    .map(file => resolveThemeFile(directory, file)));
+  return { manifest, directory, source };
+}
+
+function readBuiltinThemes() {
+  return Promise.all(getBuiltinThemeDirectories().map(([id, directory]) =>
+    readThemeRecord(directory, id, "bundled")));
+}
+
+export function getBuiltinThemeDirectories() {
+  return builtinThemes.map((id) => {
+    const packageName = externalThemePackageNames[id] ?? id;
+    const directory = dirname(require.resolve(`@tidaltolabs/markdown-theme-${packageName}/theme.json`));
+    return [id, directory] as const;
+  });
+}
+
+export function getBuiltinThemeSharedDirectory() {
+  const stylesheet = require.resolve(`@tidaltolabs/markdown-theme-assets/${sharedFontCssPath}`);
+  return resolve(dirname(stylesheet), "..");
+}
+
 function encodeAssetPath(path: string) {
   return path
     .split("/")
@@ -249,143 +274,12 @@ function encodeAssetPath(path: string) {
     .join("/");
 }
 
-function prepareCssSegment(
-  css: string,
-  themeId: string,
-  cssDirectory: string,
-  createAssetUrl: (themeId: string, assetPath: string) => string,
-  allowSharedAssets: boolean
-) {
-  return css.replace(
-    /url\(\s*(['"]?)([^'")]+)\1\s*\)/gi,
-    (match, _quote: string, rawValue: string) => {
-      const value = rawValue.trim();
-      if (value.startsWith("data:") || value.startsWith("#")) {
-        return match;
-      }
-      if (value.startsWith(sharedThemeAssetScheme)) {
-        if (!allowSharedAssets) {
-          throw new Error("本地主题不能引用内置共享资源");
-        }
-        const sharedPath = normalizeCssPath(
-          value.slice(sharedThemeAssetScheme.length)
-        );
-        if (!sharedPath || sharedPath === ".") {
-          throw new Error("内置共享资源路径不能为空");
-        }
-        return `url("${createAssetUrl(sharedThemeAssetId, sharedPath)}")`;
-      }
-      if (
-        value.startsWith("/") ||
-        value.startsWith("//") ||
-        /^[a-z][a-z0-9+.-]*:/i.test(value)
-      ) {
-        throw new Error(`主题包含不允许的外部资源：${value}`);
-      }
-
-      const normalized = value.replaceAll("\\", "/").replace(/^\.\//, "");
-      if (normalized.split("/").includes("..")) {
-        throw new Error(`主题资源路径不安全：${value}`);
-      }
-
-      const assetPath = posix.normalize(posix.join(cssDirectory, normalized));
-      if (
-        assetPath === ".." ||
-        assetPath.startsWith("../") ||
-        assetPath.startsWith("/")
-      ) {
-        throw new Error(`主题资源路径越界：${value}`);
-      }
-
-      return `url("${createAssetUrl(themeId, assetPath)}")`;
-    }
-  );
-}
-
-function readImportedPath(match: RegExpMatchArray) {
-  return match.slice(1).find((value): value is string => value !== undefined);
-}
-
-function normalizeCssPath(relativePath: string) {
-  const normalized = relativePath.replaceAll("\\", "/");
-  if (
-    normalized.startsWith("/") ||
-    normalized.split("/").includes("..") ||
-    /^[a-z][a-z0-9+.-]*:/i.test(normalized)
-  ) {
-    throw new Error(`主题 CSS 路径不安全：${relativePath}`);
-  }
-
-  return posix.normalize(normalized.replace(/^\.\//, ""));
-}
-
-async function loadThemeCssFile(
-  theme: ThemeRecord,
-  relativePath: string,
-  createAssetUrl: (themeId: string, assetPath: string) => string,
-  importStack: string[] = []
-): Promise<string> {
-  const normalizedPath = normalizeCssPath(relativePath);
-  if (importStack.includes(normalizedPath)) {
-    throw new Error(
-      `主题 CSS 存在循环引用：${[...importStack, normalizedPath].join(" -> ")}`
-    );
-  }
-  if (importStack.length >= maximumCssImportDepth) {
-    throw new Error(`主题 CSS 导入层级超过 ${maximumCssImportDepth} 层`);
-  }
-
-  const cssPath = await resolveThemeFile(theme.directory, normalizedPath);
-  const css = (await readFile(cssPath, "utf8")).replace(
-    /^\s*@include-when-export\s+url\([^;\r\n]+;\s*$/gim,
-    ""
-  );
-  const cssDirectory = posix.dirname(normalizedPath);
-  const matches = [...css.matchAll(cssImportPattern)];
-  let result = "";
-  let previousEnd = 0;
-
-  for (const match of matches) {
-    const matchStart = match.index ?? 0;
-    result += prepareCssSegment(
-      css.slice(previousEnd, matchStart),
-      theme.manifest.id,
-      cssDirectory,
-      createAssetUrl,
-      theme.source === "bundled"
-    );
-
-    const importedPath = readImportedPath(match);
-    if (!importedPath) {
-      throw new Error(`无法解析主题 CSS 导入：${match[0]}`);
-    }
-    const normalizedImport = normalizeCssPath(importedPath);
-    const importPath = posix.normalize(posix.join(cssDirectory, normalizedImport));
-    result += await loadThemeCssFile(
-      theme,
-      importPath,
-      createAssetUrl,
-      [...importStack, normalizedPath]
-    );
-    previousEnd = matchStart + match[0].length;
-  }
-
-  const remainder = css.slice(previousEnd);
-  result += prepareCssSegment(
-    remainder,
-    theme.manifest.id,
-    cssDirectory,
-    createAssetUrl,
-    theme.source === "bundled"
-  );
-  if (/@import\b/i.test(result)) {
-    throw new Error("主题包含不支持的 CSS @import 语法");
-  }
-
-  return result;
-}
-
 export function createThemeRegistry(options: ThemeRegistryOptions) {
+  function getSharedRoot() {
+    return options.bundledRoot
+      ? resolve(options.bundledRoot, sharedThemeAssetId)
+      : getBuiltinThemeSharedDirectory();
+  }
   const createAssetUrl =
     options.createAssetUrl ??
     ((themeId: string, assetPath: string) =>
@@ -555,22 +449,14 @@ export function createThemeRegistry(options: ThemeRegistryOptions) {
   function loadSharedFontCss() {
     if (!sharedFontCssPromise) {
       sharedFontCssPromise = (async () => {
-        const sharedRoot = resolve(
-          options.bundledRoot,
-          sharedThemeAssetId
-        );
         try {
-          const cssPath = await resolveThemeFile(
-            sharedRoot,
-            sharedFontCssPath
-          );
-          return prepareCssSegment(
-            await readFile(cssPath, "utf8"),
-            sharedThemeAssetId,
-            posix.dirname(sharedFontCssPath),
-            createAssetUrl,
-            false
-          );
+          const sharedRoot = getSharedRoot();
+          const [css] = await resolveThemeLayers({
+            manifest: { manifestVersion: 1, id: sharedThemeAssetId, entry: sharedFontCssPath },
+            readCss: (file) => readThemeCss(sharedRoot, file),
+            assetUrl: createAssetUrl
+          });
+          return css ?? "";
         } catch (error) {
           if (isMissingFileError(error)) {
             return "";
@@ -587,7 +473,7 @@ export function createThemeRegistry(options: ThemeRegistryOptions) {
 
   async function scanThemes() {
     const [bundledThemes, localThemes] = await Promise.all([
-      readThemeRoot(options.bundledRoot, "bundled"),
+      options.bundledRoot ? readThemeRoot(options.bundledRoot, "bundled") : readBuiltinThemes(),
       readThemeRoot(options.localRoot, "local", options.onWarning)
     ]);
 
@@ -651,19 +537,13 @@ export function createThemeRegistry(options: ThemeRegistryOptions) {
       return undefined;
     }
 
-    const cssFiles = [
-      ...(theme.manifest.base ? [theme.manifest.base] : []),
-      theme.manifest.entry,
-      ...(theme.manifest.print
-        ? [theme.manifest.print]
-        : [])
-    ];
     const [css, fontPacks] = await Promise.all([
-      Promise.all(
-        cssFiles.map((path) =>
-          loadThemeCssFile(theme, path, createAssetUrl)
-        )
-      ),
+      resolveThemeLayers({
+        manifest: theme.manifest,
+        sharedAssets: theme.source === "bundled",
+        readCss: (file) => readThemeCss(theme.directory, file),
+        assetUrl: createAssetUrl
+      }),
       resolveThemeFontPacks(theme)
     ]);
     if (theme.source === "bundled") {
@@ -728,7 +608,7 @@ export function createThemeRegistry(options: ThemeRegistryOptions) {
       if (!contentType) {
         throw new Error("不支持的主题资源类型");
       }
-      const sharedRoot = resolve(options.bundledRoot, sharedThemeAssetId);
+      const sharedRoot = getSharedRoot();
       const path = await resolveThemeFile(sharedRoot, assetPath);
       return {
         contentType,

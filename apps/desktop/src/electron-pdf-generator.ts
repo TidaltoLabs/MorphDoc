@@ -4,6 +4,11 @@ import {
   type IpcMainEvent
 } from "electron";
 import { performance } from "node:perf_hooks";
+import { generatePagedPdf } from "@tidaltolabs/paging-pdf";
+import {
+  createElectronPdfSession,
+  type ElectronPdfPrintOptions
+} from "@tidaltolabs/paging-pdf/electron";
 import type {
   PagedDocumentPayload,
   PagedDocumentRenderResult
@@ -14,10 +19,7 @@ import {
   PDF_RUNTIME_READY,
   PDF_RUNTIME_RENDER
 } from "./channels.js";
-import {
-  createElectronPdfPrintOptions,
-  isAllowedPdfRuntimeUrl
-} from "./pdf-contract.js";
+import { isAllowedPdfRuntimeUrl } from "./pdf-contract.js";
 
 export const DESKTOP_PDF_PARTITION =
   "morphdoc-desktop-pdf";
@@ -132,23 +134,38 @@ export class ElectronPdfGenerator {
   private async generateNow(payload: PagedDocumentPayload) {
     const startedAt = performance.now();
     const window = await this.getWindow();
-    const documentRenderStartedAt = performance.now();
-    const renderResult = await this.requestRender(window, payload);
-    const documentRenderMs =
-      performance.now() - documentRenderStartedAt;
-    await window.webContents.executeJavaScript(
-      "new Promise((resolve) => setTimeout(resolve, 0))"
+    const session = createElectronPdfSession({
+      prepare: async () => {},
+      render: (input: PagedDocumentPayload) => this.requestRender(window, input),
+      printToPDF: async (plan) => {
+        await window.webContents.executeJavaScript(
+          "new Promise((resolve) => setTimeout(resolve, 0))"
+        );
+        return this.printWindow(window, plan);
+      }
+    });
+    const { pdf, result, timings } = await generatePagedPdf(
+      payload, payload.exportConfig.print, session
     );
+    return {
+      pdf,
+      pageCount: result.pageCount,
+      echartsErrors: result.echartsErrors,
+      mermaidErrors: result.mermaidErrors,
+      timings: {
+        documentRenderMs: timings.documentRenderMs,
+        pdfPrintMs: timings.pdfPrintMs,
+        totalMs: performance.now() - startedAt
+      }
+    } satisfies ElectronPdfGenerationResult;
+  }
 
-    const pdfPrintStartedAt = performance.now();
+  private async printWindow(window: BrowserWindow, plan: ElectronPdfPrintOptions) {
     window.showInactive();
     await new Promise((resolve) => setTimeout(resolve, 50));
-    let pdf: Buffer;
     try {
-      pdf = await waitWithTimeout(
-        window.webContents.printToPDF(
-          createElectronPdfPrintOptions(payload, renderResult)
-        ),
+      return await waitWithTimeout(
+        window.webContents.printToPDF(plan),
         this.timeoutMs,
         `桌面 PDF 打印超过 ${this.timeoutMs}ms`
       );
@@ -162,19 +179,6 @@ export class ElectronPdfGenerator {
         window.hide();
       }
     }
-    const pdfPrintMs = performance.now() - pdfPrintStartedAt;
-
-    return {
-      pdf,
-      pageCount: renderResult.pageCount,
-      echartsErrors: renderResult.echartsErrors,
-      mermaidErrors: renderResult.mermaidErrors,
-      timings: {
-        documentRenderMs,
-        pdfPrintMs,
-        totalMs: performance.now() - startedAt
-      }
-    } satisfies ElectronPdfGenerationResult;
   }
 
   private getWindow() {

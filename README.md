@@ -13,7 +13,7 @@
   [![Platform](https://img.shields.io/badge/platform-Web%20%7C%20Windows%20%7C%20macOS-lightgrey.svg)](#web-与桌面端)
   [![Node](https://img.shields.io/badge/node-%3E%3D22-brightgreen.svg)](#本地开发)
 
-  [快速开始](#本地开发) · [功能特性](#核心特性) · [部署指南](#docker-compose-部署) · [开发文档](docs/PROGRESS.md)
+  [快速开始](#本地开发) · [功能特性](#核心特性) · [部署指南](#docker-compose-部署) · [工程文档](docs/README.md)
 
 </div>
 
@@ -165,6 +165,19 @@ pnpm run dev
 - Web：http://localhost:5173
 - API：http://localhost:3001
 - 健康检查：http://localhost:3001/api/health
+
+### 通用渲染包源码联调
+
+主题、分页、PDF 的独立仓库以平级子模块接入，路径为 `submodules/markdown-themes`、`submodules/paging-engine` 和 `submodules/paging-pdf`。需要联调时，初始化对应子模块并在其目录运行独立验证。例如：
+
+```sh
+git submodule update --init submodules/paging-engine
+pnpm --dir submodules/paging-engine install --frozen-lockfile
+pnpm --dir submodules/paging-engine exec playwright install chromium
+pnpm --dir submodules/paging-engine run check
+```
+
+MorphDoc 正式构建从锁文件安装 npm 发布包。仓库和 npm 包的对应关系见 [A1 通用渲染包设计](docs/architecture/A1-rendering-packages.md)。
 
 桌面端开发：
 

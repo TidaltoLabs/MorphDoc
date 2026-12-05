@@ -5,6 +5,12 @@ import {
   type PagedDocumentPayload,
   type PagedDocumentRenderResult
 } from "@tidaltolabs/morphdoc-core";
+import {
+  createElectronPrintOptions,
+  type ElectronPdfPrintOptions
+} from "@tidaltolabs/paging-pdf/electron";
+
+export type { ElectronPdfPrintOptions };
 
 const MAX_ARTICLE_HTML_LENGTH = 20 * 1024 * 1024;
 const MAX_THEME_CSS_LENGTH = 10 * 1024 * 1024;
@@ -80,37 +86,11 @@ export function parsePagedDocumentPayload(
   };
 }
 
-export interface ElectronPdfPrintOptions {
-  displayHeaderFooter: false;
-  margins: {
-    top: number;
-    right: number;
-    bottom: number;
-    left: number;
-  };
-  pageRanges: string;
-  preferCSSPageSize: true;
-  printBackground: boolean;
-  scale: number;
-}
-
 export function createElectronPdfPrintOptions(
   payload: PagedDocumentPayload,
   renderResult: PagedDocumentRenderResult
 ): ElectronPdfPrintOptions {
-  return {
-    displayHeaderFooter: false,
-    margins: {
-      top: 0,
-      right: 0,
-      bottom: 0,
-      left: 0
-    },
-    pageRanges: `1-${Math.max(renderResult.pageCount, 1)}`,
-    preferCSSPageSize: true,
-    printBackground: payload.exportConfig.print.background,
-    scale: payload.exportConfig.print.scale
-  };
+  return createElectronPrintOptions(renderResult, payload.exportConfig.print);
 }
 
 export function isAllowedPdfRuntimeUrl(

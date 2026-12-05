@@ -102,6 +102,7 @@ const conversionInput = {
   },
   theme,
   themeTokens,
+  fonts: [],
   metadata: {
     title: "Pandoc 媒体转换验收",
     author: "墨呈研发组",

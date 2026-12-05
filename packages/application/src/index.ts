@@ -47,6 +47,8 @@ export {
 } from "./docx-export-service.js";
 export {
   createThemeRegistry,
+  getBuiltinThemeDirectories,
+  getBuiltinThemeSharedDirectory,
   type ThemeFontPackStatus,
   type ThemeRecord,
   type ThemeRegistryOptions

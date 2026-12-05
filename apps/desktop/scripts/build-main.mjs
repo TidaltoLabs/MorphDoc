@@ -1,6 +1,10 @@
 import { build } from "esbuild";
-import { copyFile, readFile } from "node:fs/promises";
+import { copyFile, cp, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import {
+  getBuiltinThemeDirectories,
+  getBuiltinThemeSharedDirectory
+} from "@tidaltolabs/morphdoc-application";
 
 const productBrand = JSON.parse(
   await readFile(
@@ -47,3 +51,10 @@ await copyFile(
     new URL("../dist/docx-media-filter.lua", import.meta.url)
   )
 );
+
+const themeDirectory = new URL("../dist/themes/", import.meta.url);
+await Promise.all([
+  ...getBuiltinThemeDirectories().map(([id, directory]) =>
+    cp(directory, new URL(id, themeDirectory), { recursive: true })),
+  cp(getBuiltinThemeSharedDirectory(), new URL("_shared", themeDirectory), { recursive: true })
+]);

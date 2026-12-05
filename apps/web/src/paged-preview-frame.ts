@@ -37,6 +37,7 @@ document.documentElement.dataset.renderTarget = renderTarget;
 
 let latestRequestId = 0;
 let renderQueue = Promise.resolve();
+let activePreviewRequest: AbortController | undefined;
 
 function post(message: PagedPreviewFrameMessage) {
   window.parent.postMessage(message, window.location.origin);
@@ -87,6 +88,8 @@ async function renderPagedPreview(
   if (requestId !== latestRequestId) {
     return;
   }
+  const controller = new AbortController();
+  activePreviewRequest = controller;
 
   beginPreviewFrameRender(document.documentElement, requestId);
   post({
@@ -100,11 +103,13 @@ async function renderPagedPreview(
     const result =
       layout === "continuous"
         ? await runtime.renderContinuous(payload, {
+            signal: controller.signal,
             shouldContinue: () => requestId === latestRequestId
           })
         : await runtime.render(payload, {
             target: renderTarget,
             mermaidOutput,
+            signal: controller.signal,
             shouldContinue: () => requestId === latestRequestId
           });
     if (!result) {
@@ -120,6 +125,7 @@ async function renderPagedPreview(
       ...result
     });
   } finally {
+    activePreviewRequest = undefined;
     if (requestId === latestRequestId) {
       completePreviewFrameRender(document.documentElement, requestId);
     }
@@ -181,7 +187,10 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
     return;
   }
 
-  latestRequestId = Math.max(latestRequestId, event.data.requestId);
+  if (event.data.requestId > latestRequestId) {
+    latestRequestId = event.data.requestId;
+    activePreviewRequest?.abort();
+  }
   const { requestId, layout, payload } = event.data;
   renderQueue = renderQueue
     .catch(() => undefined)

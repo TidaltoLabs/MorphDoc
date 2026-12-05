@@ -42,5 +42,8 @@
     "typescript": "^5.9.3",
     "vitest": "^4.1.10",
     "wait-on": "^9.0.1"
+  },
+  "dependencies": {
+    "@tidaltolabs/paging-pdf": "0.2.0"
   }
 }

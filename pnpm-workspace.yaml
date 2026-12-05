@@ -10,6 +10,6 @@ allowBuilds:
   es5-ext: false
   electron-winstaller: false
 
-# 自有包的发布年龄例外精确到已核验的版本。
+# TidaltoLabs 自有包可在发布后立即安装，第三方依赖继续执行默认发布年龄门禁。
 minimumReleaseAgeExclude:
-  - '@tidaltolabs/markdown-echarts@0.4.0'
+  - '@tidaltolabs/*'

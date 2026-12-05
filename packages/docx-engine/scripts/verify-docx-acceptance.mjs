@@ -331,8 +331,8 @@ const variants = [
       ...commonExpectation,
       id: "technical-letter-landscape",
       page: {
-        widthTwips: 15817,
-        heightTwips: 12246,
+        widthTwips: 15840,
+        heightTwips: 12240,
         orientation: "landscape",
         marginsTwips: {
           top: 1134,

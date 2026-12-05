@@ -18,11 +18,12 @@ import {
   markdownItECharts,
   type MarkdownItEChartsErrorContext
 } from "@tidaltolabs/markdown-echarts";
+import { markdownItPaging } from "@tidaltolabs/markdown-paging";
+import { markdownItMermaid } from "@tidaltolabs/markdown-paging-mermaid";
 import matter from "gray-matter";
 import hljs from "highlight.js";
 import MarkdownIt from "markdown-it";
 import type { Options as MarkdownItOptions } from "markdown-it";
-import type Renderer from "markdown-it/lib/renderer.mjs";
 import type StateInline from "markdown-it/lib/rules_inline/state_inline.mjs";
 import type Token from "markdown-it/lib/token.mjs";
 import sanitizeHtml from "sanitize-html";
@@ -198,12 +199,7 @@ markdown.validateLink = (href) =>
   defaultValidateLink(href) ||
   classifyDocumentLink(href).scheme === "file";
 
-const defaultFenceRenderer = markdown.renderer.rules.fence;
 const defaultImageRenderer = markdown.renderer.rules.image;
-const defaultParagraphOpenRenderer =
-  markdown.renderer.rules.paragraph_open;
-const defaultParagraphCloseRenderer =
-  markdown.renderer.rules.paragraph_close;
 const lengthStylePattern = /^-?\d+(?:\.\d+)?(?:em|ex|px|%)$/u;
 const tableTextAlignStylePattern = /^(?:left|center|right)$/u;
 // 以下三条规则服务于 KaTeX 的结构性内联样式，取值范围取自它对各类公式的实际输出
@@ -220,113 +216,7 @@ const transparentColorStylePattern = /^transparent$/u;
 interface MarkdownRenderEnvironment {
   warnings?: string[];
   imageSourceMap?: ReadonlyMap<string, string>;
-  standaloneImage?: boolean;
 }
-
-function getStandaloneImage(
-  token: Token | undefined
-): Token | undefined {
-  if (token?.type !== "inline") {
-    return undefined;
-  }
-  const meaningful = (token.children ?? []).filter(
-    (child) =>
-      child.type !== "text" || child.content.trim().length > 0
-  );
-  return meaningful.length === 1 && meaningful[0]?.type === "image"
-    ? meaningful[0]
-    : undefined;
-}
-
-markdown.renderer.rules.paragraph_open = (
-  tokens,
-  index,
-  options,
-  environment,
-  renderer
-) => {
-  const standaloneImage = getStandaloneImage(tokens[index + 1]);
-  (environment as MarkdownRenderEnvironment).standaloneImage =
-    Boolean(standaloneImage);
-  if (standaloneImage) {
-    return '<figure class="md-document-image-block">\n';
-  }
-  const inlineToken = tokens[index + 1];
-  if (
-    inlineToken?.type === "inline" &&
-    (inlineToken.children ?? []).some((child) => child.type === "code_inline")
-  ) {
-    tokens[index]?.attrJoin("class", "md-inline-code-paragraph");
-  }
-  return defaultParagraphOpenRenderer
-    ? defaultParagraphOpenRenderer(
-        tokens,
-        index,
-        options,
-        environment,
-        renderer
-      )
-    : renderer.renderToken(tokens, index, options);
-};
-
-markdown.renderer.rules.paragraph_close = (
-  tokens,
-  index,
-  options,
-  environment,
-  renderer
-) => {
-  const renderEnvironment =
-    environment as MarkdownRenderEnvironment;
-  if (renderEnvironment.standaloneImage) {
-    renderEnvironment.standaloneImage = false;
-    return "</figure>\n";
-  }
-  return defaultParagraphCloseRenderer
-    ? defaultParagraphCloseRenderer(
-        tokens,
-        index,
-        options,
-        environment,
-        renderer
-      )
-    : renderer.renderToken(tokens, index, options);
-};
-
-markdown.renderer.rules.fence = (
-  tokens,
-  index,
-  options,
-  environment,
-  renderer
-) => {
-  const token = tokens[index];
-  const language = token?.info.trim().split(/\s+/u)[0]?.toLowerCase();
-
-  if (token && language === "mermaid") {
-    return `<div class="mermaid" data-mermaid-pending="true">${markdown.utils.escapeHtml(token.content)}</div>\n`;
-  }
-
-  if (defaultFenceRenderer) {
-    const renderedFence = defaultFenceRenderer(
-      tokens,
-      index,
-      options,
-      environment,
-      renderer
-    );
-    const languageAttribute = language
-      ? ` lang="${escapeAttribute(language)}"`
-      : "";
-
-    return renderedFence.replace(
-      /^<pre>/u,
-      `<pre class="md-fences"${languageAttribute}>`
-    );
-  }
-
-  return renderFallbackFence(tokens, index, renderer);
-};
 
 markdown.renderer.rules.image = (
   tokens,
@@ -343,14 +233,11 @@ markdown.renderer.rules.image = (
   const resolvedSource = source
     ? imageSourceMap?.get(source)
     : undefined;
-  if (token) {
-    if (resolvedSource) {
-      token.attrSet("src", resolvedSource);
-    }
-    token.attrJoin("class", "md-document-image");
+  if (token && resolvedSource) {
+    token.attrSet("src", resolvedSource);
   }
 
-  const imageHtml = defaultImageRenderer
+  return defaultImageRenderer
     ? defaultImageRenderer(
       tokens,
       index,
@@ -359,15 +246,10 @@ markdown.renderer.rules.image = (
       renderer
     )
     : renderer.renderToken(tokens, index, options);
-  if (renderEnvironment.standaloneImage && token) {
-    return (
-      imageHtml +
-      `<figcaption class="md-document-image-caption">${markdown.utils.escapeHtml(token.content)}</figcaption>`
-    );
-  }
-  return imageHtml;
 };
 
+markdown.use(markdownItPaging);
+markdown.use(markdownItMermaid);
 markdown.use(markdownItECharts, {
   onError(error, context: MarkdownItEChartsErrorContext) {
     const environment = context.environment as
@@ -685,20 +567,6 @@ function detectFeatures(html: string): ThemeFeature[] {
   return featureChecks
     .filter(([, check]) => check(html))
     .map(([feature]) => feature);
-}
-
-function renderFallbackFence(
-  tokens: Token[],
-  index: number,
-  renderer: Renderer
-): string {
-  const token = tokens[index];
-
-  if (!token) {
-    return "";
-  }
-
-  return `<pre${renderer.renderAttrs(token)}><code>${markdown.utils.escapeHtml(token.content)}</code></pre>\n`;
 }
 
 function escapeAttribute(value: string): string {

@@ -1,0 +1,9 @@
+[submodule "submodules/paging-engine"]
+	path = submodules/paging-engine
+	url = https://github.com/TidaltoLabs/paging-engine.git
+[submodule "submodules/markdown-themes"]
+	path = submodules/markdown-themes
+	url = https://github.com/TidaltoLabs/markdown-themes.git
+[submodule "submodules/paging-pdf"]
+	path = submodules/paging-pdf
+	url = https://github.com/TidaltoLabs/paging-pdf.git

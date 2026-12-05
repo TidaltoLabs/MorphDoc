@@ -39,6 +39,7 @@ module.exports = {
   },
   files: [
     "dist/**/*",
+    "!dist/themes/**/*",
     "package.json"
   ],
   extraResources: [
@@ -48,7 +49,7 @@ module.exports = {
       filter: ["**/*"]
     },
     {
-      from: "../../themes",
+      from: "dist/themes",
       to: "themes",
       filter: ["**/*"]
     },
