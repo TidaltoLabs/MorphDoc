@@ -168,23 +168,18 @@ pnpm run dev
 
 ### 通用渲染包源码联调
 
-`submodules/` 下有四个平级源码仓库。
+所有通用的 Markdown 与文档渲染组件仓库（`markdown-echarts`、`markdown-themes`、`markdown-stream`、`markdown-block-styler`、`paging-engine`、`paging-pdf`）已统一迁出至独立的生态协同总仓 [TidaltoLabs/markdown-kit](https://github.com/TidaltoLabs/markdown-kit)。
 
-- `submodules/markdown-echarts`（图表）
-- `submodules/markdown-themes`（文档主题）
-- `submodules/paging-engine`（分页）
-- `submodules/paging-pdf`（PDF 导出）
-
-用 `git submodule update --init` 检出全部源码，也可指定路径并在子模块目录内运行验证。下面以分页引擎为例。
+如需对底层组件进行多仓源码联调或批量校验，请在独立目录克隆该总仓：
 
 ```sh
-git submodule update --init submodules/paging-engine
-pnpm --dir submodules/paging-engine install --frozen-lockfile
-pnpm --dir submodules/paging-engine exec playwright install chromium
-pnpm --dir submodules/paging-engine run check
+git clone --recursive git@github.com:TidaltoLabs/markdown-kit.git
+cd markdown-kit
+pnpm run status
+pnpm run check --repo paging-engine --install
 ```
 
-MorphDoc 正式构建从锁文件安装 npm 发布包。仓库和 npm 包的对应关系见 [A1 通用渲染包设计](docs/architecture/A1-rendering-packages.md)。
+MorphDoc 正式构建直接从 `pnpm-lock.yaml` 安装已发布的 npm 包，不再挂载 `submodules/`。仓库与 npm 包的对应关系见 [A1 通用渲染包设计](docs/architecture/A1-rendering-packages.md)。
 
 桌面端开发：
 

@@ -1,7 +1,7 @@
 ---
 title: A1 · 通用渲染包设计
 type: architecture
-status: draft-v7
+status: draft-v8
 updated: 2026-12-06
 ---
 
@@ -253,3 +253,13 @@ Web 在运行时从已安装的主题包解析资源。Electron 构建时从同�
 图表公开渲染入口从规范化的 option 派生完整 `ThemeStats`。宿主传入主题、输出模式及容器尺寸，统计形状和运行期校验由图表版本提供。双轴组合图、漏斗和桑基的兼容基线与严格接入门禁见 [[M02-strict-chart-integration]]。
 
 MorphDoc 通过 Markdown 围栏插件和分页适配器调用图表库的公开渲染入口。图表库按规范化的 option 派生完整的 `ThemeStats`，预览、分页和 PDF 共用此路径。
+
+## 十四、源码联调总仓迁出校准（draft-v8）
+
+随 `markdown-stream` 与 `markdown-block-styler` 等通用组件持续拆分，将公用源码子模块继续保留在 MorphDoc 产品仓内已不再合适。按 [[D2-markdown-kit-workspace]]，原挂在 MorphDoc 下的 6 个子模块（`markdown-echarts`、`markdown-themes`、`markdown-stream`、`markdown-block-styler`、`paging-engine`、`paging-pdf`）已整体迁出至独立的生态协同总仓 [TidaltoLabs/markdown-kit](https://github.com/TidaltoLabs/markdown-kit)。
+
+| 编号 | 约束 | 类型 | 来源 |
+| --- | --- | --- | --- |
+| C16 | 6 个通用组件子仓统一由独立总仓 `TidaltoLabs/markdown-kit` 聚合联调与版本对齐；MorphDoc 不再维护 `.gitmodules` 与 `submodules/`，继续遵守 C12 仅通过 `package.json` 与 `pnpm-lock.yaml` 消费已发布的 npm 包。 | 工程 | [[D2-markdown-kit-workspace]] |
+
+> 注：第九节 C11、第十三节 C15 中记录的 `submodules/*` 路径为历史状态快照；当前源码联调目录统一位于 `markdown-kit/repos/*`。
