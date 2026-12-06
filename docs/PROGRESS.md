@@ -2,6 +2,12 @@
 
 最后更新：2026-12-06
 
+## 公用子模块迁出至 markdown-kit（2026-12-06）
+
+- 将原挂载于 `submodules/` 下的全部 6 个公用子仓（`markdown-echarts`、`markdown-themes`、`markdown-stream`、`markdown-block-styler`、`paging-engine`、`paging-pdf`）统一迁出至新建的生态协同总仓 [TidaltoLabs/markdown-kit](https://github.com/TidaltoLabs/markdown-kit)，并同步更新组织主页索引。
+- 移除 MorphDoc 的 `.gitmodules`、`submodules/` 以及 `.dockerignore`、`deploy/Dockerfile.dockerignore` 中的对应排除规则，MorphDoc 回归纯粹的 npm 锁文件下游宿主。
+- 补充决策记录 [[D2-markdown-kit-workspace]]，并在 [[A1-rendering-packages]] 第十四节新增约束 C16，同步更新 `README.md`、`ROADMAP.md` 及相关索引。
+
 ## v0.7.1 图表网格边距维护（2026-12-06）
 
 - Web、Markdown 渲染器和共享预览引擎升级至 npm 正式图表包 `0.5.1`，源码指向 `441ab76`。仅覆盖分页 ECharts 适配器 `0.2.2` 的图表传递依赖。冻结安装已核对正式摘要、四处入口的同一物理路径和严格统计契约。 [图表发布标签](https://github.com/TidaltoLabs/markdown-echarts/tree/v0.5.1)

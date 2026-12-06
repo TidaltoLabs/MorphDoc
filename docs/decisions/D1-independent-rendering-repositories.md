@@ -34,3 +34,5 @@ updated: 2026-12-05
 ## 推翻条件
 
 出现依赖循环、生产依赖源码目录或无法通过既有输出基线时，复查包的公开契约和所有权。
+
+> 演进注记（2026-12-06）：正式构建由锁文件消费公开 npm 包的决定保持不变；源码联调子模块的聚合载体已按 [[D2-markdown-kit-workspace]] 整体迁出至独立总仓 `TidaltoLabs/markdown-kit`，MorphDoc 不再保留 `submodules/`。

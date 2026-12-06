@@ -23,10 +23,11 @@ updated: 2026-12-06
 
 - [[01-rendering-package-baseline]] 记录要保留的输出及来源。
 - [[D1-independent-rendering-repositories]] 记录独立仓库、源码联调和正式依赖方式。
+- [[D2-markdown-kit-workspace]] 记录将 6 个公共子模块迁出至独立总仓 `TidaltoLabs/markdown-kit` 的解耦决策。
 - [[A1-rendering-packages]] 记录跨仓契约、依赖与接入次序。
 
 ## 依赖顺序
 
-主题、分页和 PDF 的首次拆分按里程碑完成分仓验收与统一发布。当前正式构建从锁文件安装已核验的 npm 包。源码联调用图表、主题、分页和 PDF 四个平级子模块，路径见 [[A1-rendering-packages]]。
+主题、分页和 PDF 的首次拆分按里程碑完成分仓验收与统一发布。当前正式构建从锁文件安装已核验的 npm 包。通用组件源码的跨仓联调与协同更新已整体迁出至 [TidaltoLabs/markdown-kit](https://github.com/TidaltoLabs/markdown-kit)，MorphDoc 仓库自身不再保留 `submodules/`，跨仓契约见 [[A1-rendering-packages]]。
 
 图表升级分两轮。各轮先发布并独立验证对应的 ECharts npm 包，再更新分页适配器、大数据前端与 MorphDoc。MorphDoc 两轮分别冻结 npm 版本、锁文件和源码指针，使用各自对应的依赖完成验收与打标。
