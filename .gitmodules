@@ -10,3 +10,9 @@
 [submodule "submodules/markdown-echarts"]
 	path = submodules/markdown-echarts
 	url = https://github.com/TidaltoLabs/markdown-echarts.git
+[submodule "submodules/markdown-stream"]
+	path = submodules/markdown-stream
+	url = https://github.com/TidaltoLabs/markdown-stream.git
+[submodule "submodules/markdown-block-styler"]
+	path = submodules/markdown-block-styler
+	url = https://github.com/TidaltoLabs/markdown-block-styler.git
