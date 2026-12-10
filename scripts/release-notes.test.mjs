@@ -151,7 +151,6 @@ test("releaseArtifactNames 与 stage-release 产出的文件名一致", () => {
     "MorphDoc-1.2.3-x86_64.zip",
     "MorphDoc-1.2.3-arm64.dmg",
     "MorphDoc-1.2.3-x64.dmg",
-    "MorphDoc-Web-1.2.3-image.tar.gz",
     "MorphDoc-Web-1.2.3-deploy.zip"
   ]);
 });

@@ -108,6 +108,11 @@ function toMorphDocResult(result: PagingResult): PagedRuntimeResult {
   const mermaid = blockTimings.mermaid;
   return {
     pageCount,
+    bodyPageCount:
+      "bodyPageCount" in result && typeof result.bodyPageCount === "number"
+        ? result.bodyPageCount
+        : pageCount,
+    diagnostics: contentBlockDiagnostics,
     contentBlockDiagnostics,
     echartsErrors: contentBlockErrors(contentBlockDiagnostics, "echarts"),
     mermaidErrors: contentBlockErrors(contentBlockDiagnostics, "mermaid"),
@@ -348,6 +353,8 @@ export class PagedDocumentRuntime {
 
     return {
       pageCount: 0,
+      bodyPageCount: 0,
+      diagnostics,
       contentBlockDiagnostics: diagnostics,
       echartsErrors: contentBlockErrors(diagnostics, "echarts"),
       mermaidErrors: contentBlockErrors(diagnostics, "mermaid"),

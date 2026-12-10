@@ -6,24 +6,26 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile
       args:
-        RUNTIME_BASE_IMAGE: ${MORPHDOC_RUNTIME_BASE_IMAGE:-node:26.13.1-bookworm-slim}
-        REUSE_PLAYWRIGHT_RUNTIME: ${MORPHDOC_REUSE_PLAYWRIGHT_RUNTIME:-0}
-    image: "${MORPHDOC_IMAGE:-morphdoc:local}"
+        NODE_BASE_IMAGE: "node:26.13.1-bookworm-slim"
+        ENGINE_BASE_IMAGE: "${MORPHDOC_ENGINE_BASE_IMAGE:-ghcr.io/tidaltolabs/morphdoc-server:0.4.1-full}"
+    image: "${MORPHDOC_IMAGE:-ghcr.io/tidaltolabs/morphdoc:latest}"
     init: true
     ports:
       - "${MORPHDOC_PORT:-8080}:8080"
     environment:
       HOST: 127.0.0.1
       PORT: 3001
-      PDF_RENDER_ORIGIN: http://127.0.0.1:8080
+      EMBEDDED_ENGINE_SERVER: "${EMBEDDED_ENGINE_SERVER:-1}"
+      ENGINE_SERVER_URL: "${ENGINE_SERVER_URL:-http://127.0.0.1:3000}"
+      LOCAL_THEMES_DIR: /opt/morphdoc/.local/themes
       PDF_CONCURRENCY: "${PDF_CONCURRENCY:-1}"
       PDF_MAX_QUEUE: "${PDF_MAX_QUEUE:-4}"
       PDF_TIMEOUT_MS: "${PDF_TIMEOUT_MS:-120000}"
-      # 留空时服务读取镜像内 /app/package.json 的版本；仅需显式覆盖时才设置 MORPHDOC_APP_VERSION
+      # 留空时服务读取镜像内 /opt/morphdoc/package.json 的版本；仅需显式覆盖时才设置 MORPHDOC_APP_VERSION
       APP_VERSION: "${MORPHDOC_APP_VERSION:-}"
-      FONT_PACK_ROOT: /app/.local/font-packs
+      FONT_PACK_ROOT: /opt/morphdoc/.local/font-packs
     volumes:
-      - "${MORPHDOC_THEME_DIR:-../.local/themes}:/app/.local/themes:ro"
+      - "${MORPHDOC_THEME_DIR:-../.local/themes}:/opt/morphdoc/.local/themes:ro"
     shm_size: "1gb"
     security_opt:
       - no-new-privileges:true

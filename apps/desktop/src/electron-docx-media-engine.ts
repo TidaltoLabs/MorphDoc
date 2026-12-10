@@ -6,7 +6,7 @@ import type {
 import type {
   DocxThemeStyleCaptureAdapter,
   DocxThemeStyleCaptureRequest
-} from "@tidaltolabs/morphdoc-docx-theme-engine";
+} from "@tidaltolabs/markdown-docx/theme";
 import { captureDocxMediaWithElectronWebContents } from "./electron-docx-media-capture.js";
 import { captureDocxThemeStyleWithElectronWebContents } from "./electron-docx-theme-style.js";
 import { isAllowedPdfRuntimeUrl } from "./pdf-contract.js";

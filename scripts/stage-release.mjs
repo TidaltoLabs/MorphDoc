@@ -10,11 +10,9 @@ import {
   stat,
   writeFile
 } from "node:fs/promises";
-import { createReadStream, createWriteStream } from "node:fs";
+import { createReadStream } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
-import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
-import { createGzip } from "node:zlib";
 import { zipSync } from "fflate";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -78,7 +76,7 @@ async function run(command, args, options = {}) {
   });
 }
 
-function deploymentFiles(version) {
+function deploymentFiles(version, image = `ghcr.io/tidaltolabs/morphdoc:${version}`) {
   return {
     "compose.yaml": readFile(join(repositoryRoot, "deploy", "compose.yaml")),
     "nginx.conf": readFile(join(repositoryRoot, "deploy", "nginx.conf")),
@@ -86,7 +84,7 @@ function deploymentFiles(version) {
     ".env.example": Promise.resolve(
       Buffer.from(
         [
-          `MORPHDOC_IMAGE=morphdoc:v${version}`,
+          `MORPHDOC_IMAGE=${image}`,
           "MORPHDOC_APP_VERSION=" + version,
           "MORPHDOC_PORT=8080",
           "PDF_CONCURRENCY=1",
@@ -97,18 +95,17 @@ function deploymentFiles(version) {
         "utf8"
       )
     ),
-    "OFFLINE-README.md": Promise.resolve(
+    "GHCR-README.md": Promise.resolve(
       Buffer.from(
         [
-          `# MorphDoc Web v${version} 离线部署`,
+          `# MorphDoc Web v${version} 容器部署（GHCR 多架构镜像）`,
           "",
-          `1. 将 \`MorphDoc-Web-${version}-image.tar.gz\` 放在本目录上一级。`,
-          `2. 执行 \`docker load --input MorphDoc-Web-${version}-image.tar.gz\`。`,
-          "3. 复制 `.env.example` 为 `.env` 并按需调整端口与并发。",
-          "4. 执行 `docker compose --env-file .env up -d --no-build`。",
-          "5. 访问 `/api/health`，确认状态为 `ok` 后再开放服务。",
+          `1. 拉取官方多架构镜像：\`docker pull ${image}\`（支持 \`linux/amd64\` 与 \`linux/arm64\`）。`,
+          "2. 复制 `.env.example` 为 `.env` 并按需调整端口与并发。",
+          "3. 执行 `docker compose --env-file .env up -d --no-build`。",
+          "4. 访问 `/api/health`，确认状态为 `ok` 后再开放服务。",
           "",
-          "镜像已经内置固定 Pandoc、Chromium 与正式字体包，不需要额外下载。",
+          "镜像基于 `ghcr.io/tidaltolabs/morphdoc-server:0.4.1-full` 构建，已内置固定 Pandoc `3.9.0.2`、Chromium 与受校验字体包，不需要额外下载。",
           ""
         ].join("\n"),
         "utf8"
@@ -117,9 +114,9 @@ function deploymentFiles(version) {
   };
 }
 
-export async function createDeploymentArchive(version, outputPath) {
+export async function createDeploymentArchive(version, outputPath, image) {
   const entries = {};
-  for (const [name, content] of Object.entries(deploymentFiles(version))) {
+  for (const [name, content] of Object.entries(deploymentFiles(version, image))) {
     entries[`MorphDoc-Web-${version}-deploy/${name}`] = new Uint8Array(
       await content
     );
@@ -195,7 +192,7 @@ export async function stageRelease(options = {}) {
     await readFile(join(repositoryRoot, "package.json"), "utf8")
   );
   const version = normalizeVersion(options.version ?? rootManifest.version);
-  const image = options.image ?? `morphdoc:v${version}`;
+  const image = options.image ?? `ghcr.io/tidaltolabs/morphdoc:${version}`;
   const releaseRoot = resolve(options.releaseRoot ?? join(repositoryRoot, "release"));
   const finalDirectory = join(releaseRoot, `v${version}`);
   const stageDirectory = join(
@@ -236,40 +233,26 @@ export async function stageRelease(options = {}) {
     await copyFile(releaseNotesSource, join(stageDirectory, "RELEASE-NOTES.md"));
 
     const deployName = `MorphDoc-Web-${version}-deploy.zip`;
-    await createDeploymentArchive(version, join(stageDirectory, deployName));
-
-    const imageName = `MorphDoc-Web-${version}-image.tar.gz`;
-    const imageOutput = join(stageDirectory, imageName);
-    const imageTar = join(stageDirectory, `.image-${randomUUID()}.tar`);
-    await run("docker", ["image", "inspect", image], { capture: true });
-    await run("docker", ["save", "--output", imageTar, image]);
-    await pipeline(
-      createReadStream(imageTar),
-      createGzip({ level: 9 }),
-      createWriteStream(imageOutput)
-    );
-    await rm(imageTar, { force: true });
+    await createDeploymentArchive(version, join(stageDirectory, deployName), image);
 
     const primaryNames = [
       ...desktopNames,
-      imageName,
       deployName,
       "RELEASE-NOTES.md"
     ];
     const artifacts = await describeArtifacts(stageDirectory, primaryNames);
     const gitCommit = await run("git", ["rev-parse", "HEAD"], { capture: true });
-    const imageId = JSON.parse(
-      await run("docker", ["image", "inspect", image, "--format", "{{json .Id}}"], {
-        capture: true
-      })
-    );
     const manifest = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       product: "MorphDoc",
       displayName: "墨呈",
       version,
       gitCommit,
-      docker: { image, imageId },
+      docker: {
+        image,
+        registry: "ghcr.io/tidaltolabs/morphdoc",
+        platforms: ["linux/amd64", "linux/arm64"]
+      },
       artifacts
     };
     await writeFile(

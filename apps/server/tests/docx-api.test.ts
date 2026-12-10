@@ -1,19 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
 import {
-  ApplicationRequestError,
-  DocxExportServiceError,
-  type DocxMediaCaptureAdapter
-} from "@tidaltolabs/morphdoc-application";
-import {
   DOCX_MIME_TYPE,
   defaultExportConfig,
-  type DocxCapability,
-  type DocxExportResult
+  type DocxCapability
 } from "@tidaltolabs/morphdoc-core";
 import { buildApp } from "../src/app.js";
-import type { PdfGenerator } from "../src/pdf-engine.js";
-import type { ServerDocxMediaCaptureAdapter } from "../src/docx-media-engine.js";
+import {
+  EngineRequestError,
+  type EngineDocxResult,
+  type MorphdocEngineClient
+} from "../src/engine-client.js";
 
 let app: FastifyInstance | undefined;
 
@@ -29,92 +26,44 @@ const availableCapability: DocxCapability = {
   detectedVersion: "3.9.0.2"
 };
 
-function generatedDocx(): DocxExportResult {
+function generatedDocx(): EngineDocxResult {
   return {
-    docx: new Uint8Array([80, 75, 3, 4]),
-    fileName: "测试报告.docx",
-    diagnostics: {
-      warnings: ["字体可能被替换"],
-      echartsErrors: ["图表 1"],
-      mermaidErrors: []
-    },
-    timings: {
-      queueMs: 1,
-      probeMs: 2,
-      prepareMs: 3,
-      themeStyleMs: 4,
-      mediaMs: 5,
-      referenceMs: 6,
-      pandocMs: 7,
-      validationMs: 8,
-      totalMs: 36
-    }
+    docx: Buffer.from([80, 75, 3, 4]),
+    warningCount: 1,
+    echartsErrorsCount: 1,
+    mermaidErrorsCount: 0,
+    serverTiming: "runtime-probe;dur=2.0, pandoc;dur=7.0, total;dur=36.0"
   };
 }
 
-function createDocxService(
-  overrides: {
-    capability?: DocxCapability;
-    generate?: (request: unknown) => Promise<DocxExportResult>;
-  } = {}
-) {
+function createEngineClient(
+  overrides: Partial<MorphdocEngineClient> = {}
+): MorphdocEngineClient {
   return {
-    getCapability: vi
-      .fn()
-      .mockResolvedValue(
-        overrides.capability ?? availableCapability
-      ),
-    generate: vi.fn(
-      overrides.generate ?? (async () => generatedDocx())
-    ),
-    close: vi.fn(async () => undefined)
-  };
-}
-
-function createMediaAdapter() {
-  return {
-    themeStyleBaseUrl:
-      "http://localhost:5173/preview-frame.html",
-    capture: vi.fn<
-      DocxMediaCaptureAdapter["capture"]
-    >(async () => ({
-      plan: {
-        targets: [],
-        echartsErrors: [],
-        mermaidErrors: []
-      },
-      captures: []
+    getDocxCapability: vi.fn(async () => availableCapability),
+    generatePdf: vi.fn(async () => ({
+      pdf: Buffer.from("%PDF-1.7"),
+      pageCount: 1,
+      echartsErrorsCount: 0,
+      mermaidErrorsCount: 0
     })),
-    captureThemeStyle: vi.fn(async () => {
-      throw new Error("此测试使用注入的 DOCX 导出服务");
-    }),
-    close: vi.fn(async () => undefined)
-  } satisfies ServerDocxMediaCaptureAdapter;
+    generateDocx: vi.fn(async () => generatedDocx()),
+    close: vi.fn(async () => undefined),
+    ...overrides
+  };
 }
 
-function createPdfGenerator() {
-  return {
-    generate: vi.fn(),
-    close: vi.fn(async () => undefined)
-  } as unknown as PdfGenerator;
-}
-
-function createTestApp(
-  service = createDocxService(),
-  mediaAdapter = createMediaAdapter()
-) {
+function createTestApp(engineClient = createEngineClient()) {
   app = buildApp({
     logger: false,
-    pdfGenerator: createPdfGenerator(),
-    docxExportService: service,
-    docxMediaAdapter: mediaAdapter
+    engineClient
   });
-  return { app, service, mediaAdapter };
+  return { app, engineClient };
 }
 
 describe("DOCX HTTP API", () => {
   it("在统一 capability 中报告 DOCX 运行时状态", async () => {
-    const { app: instance, service } = createTestApp();
+    const { app: instance, engineClient } = createTestApp();
 
     const response = await instance.inject({
       method: "GET",
@@ -124,7 +73,7 @@ describe("DOCX HTTP API", () => {
     expect(response.statusCode).toBe(200);
     expect(response.json().docx).toEqual(availableCapability);
     expect(response.json().implemented).toContain("docx-export");
-    expect(service.getCapability).toHaveBeenCalledTimes(1);
+    expect(engineClient.getDocxCapability).toHaveBeenCalledTimes(1);
   });
 
   it("通过独立端点返回不可用 capability", async () => {
@@ -135,7 +84,9 @@ describe("DOCX HTTP API", () => {
       message: "未找到 Pandoc 运行时"
     };
     const { app: instance } = createTestApp(
-      createDocxService({ capability })
+      createEngineClient({
+        getDocxCapability: vi.fn(async () => capability)
+      })
     );
 
     const response = await instance.inject({
@@ -148,8 +99,7 @@ describe("DOCX HTTP API", () => {
   });
 
   it("生成 DOCX 并返回安全文件名、诊断和耗时", async () => {
-    const { app: instance, service, mediaAdapter } =
-      createTestApp();
+    const { app: instance, engineClient } = createTestApp();
     const payload = {
       markdown: "# 测试报告",
       fileName: "目录/测试报告.md",
@@ -165,9 +115,7 @@ describe("DOCX HTTP API", () => {
     });
 
     expect(response.statusCode).toBe(200);
-    expect(response.headers["content-type"]).toContain(
-      DOCX_MIME_TYPE
-    );
+    expect(response.headers["content-type"]).toContain(DOCX_MIME_TYPE);
     expect(response.headers["content-disposition"]).toContain(
       "filename*=UTF-8''%E6%B5%8B%E8%AF%95%E6%8A%A5%E5%91%8A.docx"
     );
@@ -175,32 +123,22 @@ describe("DOCX HTTP API", () => {
     expect(response.headers["x-docx-warning-count"]).toBe("1");
     expect(response.headers["x-echarts-error-count"]).toBe("1");
     expect(response.headers["x-mermaid-error-count"]).toBe("0");
-    expect(response.headers["server-timing"]).toContain(
-      "runtime-probe;dur=2.0"
+    expect(response.headers["server-timing"]).toContain("runtime-probe;dur=2.0");
+    expect(response.headers["server-timing"]).toContain("pandoc;dur=7.0");
+    expect(response.rawPayload).toEqual(Buffer.from([80, 75, 3, 4]));
+    expect(engineClient.generateDocx).toHaveBeenCalledWith(
+      expect.objectContaining({
+        markdown: "# 测试报告",
+        fileName: "目录/测试报告.md",
+        language: "zh-CN",
+        exportConfig: defaultExportConfig
+      }),
+      expect.any(AbortSignal)
     );
-    expect(response.headers["server-timing"]).toContain(
-      "pandoc;dur=7.0"
-    );
-    expect(response.rawPayload).toEqual(
-      Buffer.from([80, 75, 3, 4])
-    );
-    expect(service.generate).toHaveBeenCalledWith(payload, {
-      mediaAdapter,
-      signal: expect.any(AbortSignal)
-    });
   });
 
-  it("映射应用请求错误", async () => {
-    const service = createDocxService({
-      generate: async () => {
-        throw new ApplicationRequestError(
-          400,
-          "INVALID_EXPORT_CONFIG",
-          "导出配置无效"
-        );
-      }
-    });
-    const { app: instance } = createTestApp(service);
+  it("校验无效 DOCX 请求并返回结构化错误", async () => {
+    const { app: instance, engineClient } = createTestApp();
 
     const response = await instance.inject({
       method: "POST",
@@ -210,32 +148,37 @@ describe("DOCX HTTP API", () => {
 
     expect(response.statusCode).toBe(400);
     expect(response.json()).toEqual({
-      error: "INVALID_EXPORT_CONFIG",
-      message: "导出配置无效",
+      error: "INVALID_MARKDOWN",
+      message: "markdown 必须是字符串",
       retryable: false
     });
+    expect(engineClient.generateDocx).not.toHaveBeenCalled();
   });
 
   it("映射可重试的队列错误", async () => {
-    const service = createDocxService({
-      generate: async () => {
-        throw new DocxExportServiceError(
-          429,
+    const engineClient = createEngineClient({
+      generateDocx: vi.fn(async () => {
+        throw new EngineRequestError(
+          503,
           "DOCX_QUEUE_FULL",
           "DOCX 生成队列已满",
-          true
+          true,
+          "5"
         );
-      }
+      })
     });
-    const { app: instance } = createTestApp(service);
+    const { app: instance } = createTestApp(engineClient);
 
     const response = await instance.inject({
       method: "POST",
       url: "/api/docx",
-      payload: {}
+      payload: {
+        markdown: "# 测试报告",
+        exportConfig: defaultExportConfig
+      }
     });
 
-    expect(response.statusCode).toBe(429);
+    expect(response.statusCode).toBe(503);
     expect(response.headers["retry-after"]).toBe("5");
     expect(response.json()).toEqual({
       error: "DOCX_QUEUE_FULL",
@@ -244,18 +187,13 @@ describe("DOCX HTTP API", () => {
     });
   });
 
-  it("关闭应用时按顺序释放共享服务与媒体浏览器", async () => {
-    const service = createDocxService();
-    const mediaAdapter = createMediaAdapter();
-    const { app: instance } = createTestApp(
-      service,
-      mediaAdapter
-    );
+  it("关闭应用时释放渲染引擎客户端", async () => {
+    const engineClient = createEngineClient();
+    const { app: instance } = createTestApp(engineClient);
 
     await instance.close();
 
-    expect(service.close).toHaveBeenCalledTimes(1);
-    expect(mediaAdapter.close).toHaveBeenCalledTimes(1);
+    expect(engineClient.close).toHaveBeenCalledTimes(1);
     app = undefined;
   });
 });

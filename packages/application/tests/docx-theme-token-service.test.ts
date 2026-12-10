@@ -6,7 +6,7 @@ import {
 import {
   DOCX_STYLE_SLOTS,
   type DocxThemeStyleCaptureAdapter
-} from "@tidaltolabs/morphdoc-docx-theme-engine";
+} from "@tidaltolabs/markdown-docx/theme";
 import {
   DocxThemeTokenService,
   type PreparedDocxExport

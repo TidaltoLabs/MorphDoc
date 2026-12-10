@@ -72,11 +72,12 @@ flowchart LR
 - 后端：Node.js、TypeScript、Fastify。
 - 桌面端：Electron、electron-builder；Windows 安装包使用 NSIS，macOS 安装包使用 dmg。
 - 应用服务：`packages/application`。
-- 共享模型：`packages/core`。
-- Markdown 渲染：`packages/renderer`。
+- 共享模型：`packages/core`（统一再导出 `@tidaltolabs/markdown-document/config` 与 `@tidaltolabs/markdown-docx/config`）。
+- Markdown 文档核心管线：npm 包 `@tidaltolabs/markdown-document`（Markdown 渲染与浏览器打印运行时）。
+- DOCX 生成管线：npm 包 `@tidaltolabs/markdown-docx`（DOCX 主题令牌、OOXML 与 Pandoc 集成）。
 - 连续预览与分页引擎：`packages/preview-engine`。
 - ECharts 协议与运行时：npm 包 `@tidaltolabs/markdown-echarts`。
-- PDF 引擎：Web 使用固定版本 Playwright Chromium，桌面端使用 Electron Chromium。
+- PDF / DOCX 引擎：Web 网关薄壳（`@tidaltolabs/morphdoc-web-server`）委托 `@tidaltolabs/morphdoc-server` 基座服务执行；桌面端使用 Electron Chromium 与内置 Pandoc。
 - Markdown：markdown-it 及 `@mdit/plugin-*` 插件。
 - 元数据：gray-matter。
 - 安全过滤：sanitize-html。
@@ -91,12 +92,11 @@ flowchart LR
 
 ```text
 apps/web/             前端编辑、配置与预览界面
-apps/server/          HTTP API、主题读取和 Playwright PDF 服务
-apps/desktop/         Electron 桌面壳、IPC、原生文件与 PDF 能力
+apps/server/          Web BFF 薄壳（@tidaltolabs/morphdoc-web-server），代理前端并转发至 morphdoc-server
+apps/desktop/         Electron 桌面壳、IPC、原生文件、本地 PDF 与 Pandoc DOCX 能力
 packages/application/ 共享应用服务、主题注册和图片资源处理
-packages/core/        导出配置和主题清单等共享模型
-packages/renderer/    Markdown 到安全 HTML 的渲染管线
-packages/preview-engine/ 连续预览、增量分页、媒体适配和 Paged.js 运行时
+packages/core/        导出配置、文档模型与 DOCX 协议的统一再导出入口
+packages/preview-engine/ 连续预览、增量分页、媒体适配和浏览器运行时适配
 themes/               内置主题
 deploy/               Docker、Compose、Nginx 和部署文档
 docs/                 进度、架构和部署文档

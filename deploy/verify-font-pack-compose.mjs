@@ -91,7 +91,7 @@ function assertNoFontPackMount(containerId) {
     run("docker", ["inspect", containerId], { capture: true })
   )[0];
   const mount = inspection.Mounts.find(
-    (item) => item.Destination === "/app/.local/font-packs"
+    (item) => item.Destination === "/opt/morphdoc/.local/font-packs"
   );
   assert(!mount, "Docker 字体包必须来自镜像层，不能依赖运行时挂载");
 }
@@ -153,7 +153,7 @@ for (const manifest of localManifests) {
       "--entrypoint",
       "sha256sum",
       image,
-      `/app/.local/font-packs/${manifest.id}/${manifest.version}/font-pack.json`
+      `/opt/morphdoc/.local/font-packs/${manifest.id}/${manifest.version}/font-pack.json`
     ],
     { capture: true }
   ).split(/\s+/u)[0];

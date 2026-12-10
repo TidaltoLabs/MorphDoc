@@ -4,9 +4,13 @@ import { buildApp } from "./app.js";
 const port = Number.parseInt(process.env.PORT ?? "3001", 10);
 const host = process.env.HOST ?? "0.0.0.0";
 const fontPackRoot = process.env.FONT_PACK_ROOT?.trim();
+const engineUrl = process.env.ENGINE_SERVER_URL?.trim();
+const engineApiKey = process.env.ENGINE_SERVER_API_KEY?.trim();
+
 const app = buildApp({
-  prewarmPdfBrowser: true,
-  prewarmDocxRuntime: true,
+  prewarmEngine: true,
+  ...(engineUrl ? { engineUrl } : {}),
+  ...(engineApiKey ? { engineApiKey } : {}),
   ...(fontPackRoot
     ? {
         fontPacks: {

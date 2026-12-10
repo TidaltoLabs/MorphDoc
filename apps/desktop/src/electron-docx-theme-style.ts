@@ -3,7 +3,7 @@ import {
   parseDocxThemeStyleRuntimeCapture,
   type DocxThemeStyleCaptureRequest,
   type DocxThemeStyleSnapshot
-} from "@tidaltolabs/morphdoc-docx-theme-engine";
+} from "@tidaltolabs/markdown-docx/theme";
 import type { WebContents } from "electron";
 
 export async function captureDocxThemeStyleWithElectronWebContents(

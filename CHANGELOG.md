@@ -9,6 +9,21 @@ GitHub Release 页面正文的基础；构建产物、校验和及详细验收�
 
 ## [Unreleased]
 
+## [0.8.0-beta.1] - 2026-12-10
+
+### 新增
+
+- 将 Web 服务壳更名为 `@tidaltolabs/morphdoc-web-server`，通过 `MorphdocEngineClient` 复用 `@tidaltolabs/morphdoc-server@0.4.1`（支持 `ENGINE_SERVER_URL` 转发与本地回环按需懒启动两种运行模式），对外保持 100% 既有 HTTP API 与响应头契约不变。
+- `deploy/Dockerfile` 运行层直接继承官方双架构全功能基座 `ghcr.io/tidaltolabs/morphdoc-server:0.4.1-full`，应用目录迁至 `/opt/morphdoc`，内置字体包 TTF 自动注册至系统 fontconfig；Release 工作流改为双架构镜像直接推送 `ghcr.io/tidaltolabs/morphdoc`（移除 `.tar.gz` 离线镜像归档）。
+
+### 变更
+
+- 删除 4 个已被公共生态包完全替代的工作区内部包（`semantic-document`、`renderer`、`docx-theme-engine`、`docx-engine`），`core`、`preview-engine`、`application`、`font-pack-builder`、`desktop` 全面切换至 `@tidaltolabs/markdown-document@0.1.1` 与 `@tidaltolabs/markdown-docx@0.1.0`。
+- 从 `@tidaltolabs/morphdoc-web-server` 剥离 Playwright、`@tidaltolabs/paging-pdf` 及浏览器内联采集代码，桌面端保留本地离线 Electron PDF 与 Pandoc DOCX 导出。
+- 将公用子模块迁出至 markdown-kit 总仓 ([#38](https://github.com/TidaltoLabs/MorphDoc/pull/38))
+- 接入 markdown-stream/markdown-block-styler 0.1.0 并升级 markdown-echarts 至 0.5.3 ([#37](https://github.com/TidaltoLabs/MorphDoc/pull/37))
+
+
 ## [0.7.1] - 2026-12-06
 
 ### 变更

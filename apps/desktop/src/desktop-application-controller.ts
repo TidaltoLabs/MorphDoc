@@ -25,7 +25,7 @@ import {
 import {
   PandocDocxConverter,
   PandocRuntime
-} from "@tidaltolabs/morphdoc-docx-engine";
+} from "@tidaltolabs/markdown-docx/engine";
 import {
   DESKTOP_CONSUME_PENDING_MARKDOWN,
   DESKTOP_CREATE_NEW_WINDOW,

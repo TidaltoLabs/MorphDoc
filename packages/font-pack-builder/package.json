@@ -20,7 +20,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit --pretty false"
   },
   "dependencies": {
-    "@tidaltolabs/morphdoc-docx-engine": "workspace:*",
+    "@tidaltolabs/markdown-docx": "0.1.0",
     "@tidaltolabs/morphdoc-font-pack-registry": "workspace:*",
     "fflate": "0.8.3",
     "zod": "^4.1.13"

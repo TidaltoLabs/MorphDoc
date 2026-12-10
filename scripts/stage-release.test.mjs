@@ -41,7 +41,7 @@ test("checksumText 生成标准 SHA256SUMS 格式", () => {
   );
 });
 
-test("Web 离线部署 ZIP 包含 Compose 和导入说明", async () => {
+test("Web 部署 ZIP 包含 Compose 和 GHCR 拉取说明", async () => {
   const directory = await mkdtemp(join(tmpdir(), "morphdoc-release-test-"));
   const output = join(directory, "deploy.zip");
   try {
@@ -50,12 +50,12 @@ test("Web 离线部署 ZIP 包含 Compose 和导入说明", async () => {
     const names = Object.keys(entries).sort();
     assert.ok(names.includes("MorphDoc-Web-0.6.0-deploy/compose.yaml"));
     assert.ok(names.includes("MorphDoc-Web-0.6.0-deploy/.env.example"));
-    assert.ok(names.includes("MorphDoc-Web-0.6.0-deploy/OFFLINE-README.md"));
+    assert.ok(names.includes("MorphDoc-Web-0.6.0-deploy/GHCR-README.md"));
     assert.match(
       Buffer.from(
-        entries["MorphDoc-Web-0.6.0-deploy/OFFLINE-README.md"]
+        entries["MorphDoc-Web-0.6.0-deploy/GHCR-README.md"]
       ).toString("utf8"),
-      /docker load/u
+      /docker pull ghcr\.io\/tidaltolabs\/morphdoc:0\.6\.0/u
     );
   } finally {
     await rm(directory, { recursive: true, force: true });

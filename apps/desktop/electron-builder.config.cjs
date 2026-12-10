@@ -2,7 +2,16 @@ const path = require("node:path");
 const { version } = require("./package.json");
 const brand = require("../../product.json");
 const pandocRuntime = require(
-  "../../packages/docx-engine/src/pandoc-runtime.json"
+  path.join(
+    path.dirname(
+      path.dirname(
+        require.resolve("@tidaltolabs/markdown-docx/assets/docx-media-filter.lua")
+      )
+    ),
+    "dist",
+    "engine",
+    "pandoc-runtime.json"
+  )
 );
 
 const windowsIcon = path.resolve(

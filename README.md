@@ -119,13 +119,12 @@ flowchart LR
 ```text
 apps/
   web/                  React 编辑、设置、快速/精确预览与浏览器文件操作
-  server/               Fastify API、Playwright PDF 与容器运行入口
+  server/               Web 网关薄壳（@tidaltolabs/morphdoc-web-server），连接 @tidaltolabs/morphdoc-server 基座
   desktop/              Electron 主进程、IPC、原生文件，以及 Windows 与 macOS 打包
 packages/
-  core/                 跨端文档、导出配置和主题协议
-  renderer/             Markdown 到安全 #write HTML 的渲染管线
+  core/                 跨端文档、导出配置、DOCX 样式与主题协议再导出入口
   application/          共享渲染、主题注册和图片资源应用服务
-  preview-engine/       连续预览、增量分页、媒体适配和 Paged.js 运行时
+  preview-engine/       连续预览、增量分页、媒体适配和浏览器运行时适配
 themes/                 内置主题与主题清单
 deploy/                 Dockerfile、Compose、Nginx 和部署文档
 docs/                   项目进度与主题开发说明
@@ -134,17 +133,16 @@ logos/                  应用图标源文件
 .local/themes/          本地开发和 Compose 自定义主题目录
 ```
 
-包依赖保持单向：`core` 提供基础协议和链接分类；`markdown-echarts`
-提供独立图表能力；`renderer` 消费两者生成安全 HTML；`application`
-组合渲染器、主题和资源用例；`preview-engine` 消费渲染结果完成连续或
-分页排版；三个 `apps/*` 只负责平台界面、传输、链接动作与 PDF 适配。
+包依赖保持单向：`@tidaltolabs/markdown-document`、`@tidaltolabs/markdown-docx` 与 `@tidaltolabs/markdown-echarts` 提供通用核心与引擎能力；`core` 提供统一协议再导出；`application` 组合主题和资源用例；`preview-engine` 消费渲染结果完成连续或分页排版；三个 `apps/*` 只负责平台界面、传输、链接动作与导出适配。
 
 各包的目录和用法：
 
 - [application](packages/application/README.md)
 - [core](packages/core/README.md)
-- [renderer](packages/renderer/README.md)
+- [markdown-document](https://github.com/TidaltoLabs/markdown-document)
+- [markdown-docx](https://github.com/TidaltoLabs/markdown-docx)
 - [markdown-echarts](https://github.com/TidaltoLabs/markdown-echarts)
+- [morphdoc-server](https://github.com/TidaltoLabs/morphdoc-server)
 - [preview-engine](packages/preview-engine/README.md)
 
 ## 本地开发

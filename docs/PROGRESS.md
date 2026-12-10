@@ -1,6 +1,12 @@
 # 墨呈进度
 
-最后更新：2026-12-06
+最后更新：2026-12-10
+
+## v0.8.0-beta.1 外壳收敛与独立渲染引擎整合（2026-12-10）
+
+- 剥离 4 个工作区内部包（`semantic-document`、`renderer`、`docx-theme-engine`、`docx-engine`），统一消费开源包 `@tidaltolabs/markdown-document@0.1.1`（`@mdit/plugin-tex` + `katex@0.19.1`）与 `@tidaltolabs/markdown-docx@0.1.0`。
+- Web 服务重命名为 `@tidaltolabs/morphdoc-web-server`，剥离直接持有的 Playwright 与 `@tidaltolabs/paging-pdf`，经 `MorphdocEngineClient` 对接 `@tidaltolabs/morphdoc-server@0.4.1`（容器内通过 `ENGINE_SERVER_URL=http://127.0.0.1:3000` 转发至同容器引擎进程，开发/测试默认按需回环懒启动）。
+- `deploy/Dockerfile` 直接基于 `ghcr.io/tidaltolabs/morphdoc-server:0.4.1-full` 构建，`Release` 流水线切换为双架构（`linux/amd64` + `linux/arm64`）直推 `ghcr.io/tidaltolabs/morphdoc` 并移除离线 `.tar.gz` 镜像包。 [发行说明](releases/v0.8.0-beta.1.md)
 
 ## 公用子模块迁出至 markdown-kit（2026-12-06）
 

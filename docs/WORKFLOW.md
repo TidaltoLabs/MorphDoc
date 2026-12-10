@@ -137,7 +137,7 @@ node scripts/stability.mjs --runs 10
 ### 4.5 端到端与视觉基线
 
 ```text
-pnpm run build:web-runtime && pnpm --filter @tidaltolabs/morphdoc-server run build
+pnpm run build:web-runtime && pnpm --filter @tidaltolabs/morphdoc-web-server run build
 pnpm run test:e2e
 ```
 

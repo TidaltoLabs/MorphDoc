@@ -5,37 +5,24 @@ import Fastify from "fastify";
 import {
   EXPORT_CONFIG_VERSION,
   DOCX_MIME_TYPE,
-  createPagedDocumentPayload,
+  createDocxFileName,
   defaultExportConfig,
+  docxExportRequestSchema,
   exportConfigSchema,
   supportedPaperFormats
 } from "@tidaltolabs/morphdoc-core";
 import {
   ApplicationRequestError,
-  DocxExportService,
-  DocxExportServiceError,
-  DocxThemeTokenService,
   createApplicationService,
-  readDocxExportRuntimeLimits,
   type ApplicationService,
   type ApplicationServiceOptions
 } from "@tidaltolabs/morphdoc-application";
+import { RENDERER_VERSION } from "@tidaltolabs/markdown-document/renderer";
 import {
-  PandocDocxConverter,
-  PandocRuntime
-} from "@tidaltolabs/morphdoc-docx-engine";
-import { RENDERER_VERSION } from "@tidaltolabs/morphdoc-renderer";
-import {
-  createDocxMediaEngine,
-  type ServerDocxMediaCaptureAdapter
-} from "./docx-media-engine.js";
-import {
-  createPdfGenerator,
-  PdfEngineClosedError,
-  PdfEngineOverloadedError,
-  PdfRenderTimeoutError,
-  type PdfGenerator
-} from "./pdf-engine.js";
+  EngineRequestError,
+  createMorphdocEngineClient,
+  type MorphdocEngineClient
+} from "./engine-client.js";
 
 interface RenderRequestBody {
   markdown?: unknown;
@@ -49,6 +36,7 @@ interface PdfRequestBody extends RenderRequestBody {
 }
 
 const projectRoot = fileURLToPath(new URL("../../../", import.meta.url));
+
 function encodeRfc5987(value: string) {
   return encodeURIComponent(value).replace(
     /[!'()*]/g,
@@ -77,78 +65,82 @@ export function createPdfContentDisposition(fileName: string) {
   );
 }
 
+export function createDocxContentDisposition(fileName: string) {
+  return (
+    `attachment; filename="document.docx"; ` +
+    `filename*=UTF-8''${encodeRfc5987(fileName)}`
+  );
+}
+
 export interface BuildAppOptions {
   localThemeRoot?: string;
   logger?: boolean;
-  pdfGenerator?: PdfGenerator;
-  prewarmPdfBrowser?: boolean;
-  prewarmDocxRuntime?: boolean;
   applicationService?: ApplicationService;
-  docxExportService?: Pick<
-    DocxExportService,
-    "getCapability" | "generate" | "close"
-  >;
-  docxMediaAdapter?: ServerDocxMediaCaptureAdapter;
   fontPacks?: NonNullable<ApplicationServiceOptions["fontPacks"]>;
+  engineClient?: MorphdocEngineClient;
+  engineUrl?: string;
+  engineApiKey?: string;
+  prewarmEngine?: boolean;
 }
 
 function milliseconds(value: number) {
   return Math.max(0, value).toFixed(1);
 }
 
-function createPdfServerTiming(
-  themeMs: number,
-  markdownMs: number,
-  generated: Awaited<ReturnType<PdfGenerator["generate"]>>,
+function createForwardedServerTiming(
+  validationMs: number,
+  upstreamServerTiming: string | undefined,
   requestMs: number
 ) {
-  const { timings } = generated;
   return [
-    `theme;dur=${milliseconds(themeMs)}`,
-    `markdown;dur=${milliseconds(markdownMs)}`,
-    `queue;dur=${milliseconds(timings.queueMs)}`,
-    `browser;dur=${milliseconds(timings.browserMs)}`,
-    `context;dur=${milliseconds(timings.contextMs)}`,
-    `navigation;dur=${milliseconds(timings.navigationMs)}`,
-    `document-render;dur=${milliseconds(timings.documentRenderMs)}`,
-    `runtime-setup;dur=${milliseconds(timings.runtimeSetupMs)}`,
-    `echarts;dur=${milliseconds(timings.echartsMs)}`,
-    `echarts-fit;dur=${milliseconds(timings.echartsFitMs)}`,
-    `mermaid;dur=${milliseconds(timings.mermaidMs)}`,
-    `mermaid-fit;dur=${milliseconds(timings.mermaidFitMs)}`,
-    `mermaid-conversion;dur=${milliseconds(
-      timings.mermaidConversionMs
-    )}`,
-    `resources;dur=${milliseconds(timings.resourceWaitMs)}`,
-    `pagination;dur=${milliseconds(timings.paginationMs)}`,
-    `pagination-finalize;dur=${milliseconds(timings.finalizeMs)}`,
-    `pdf-print;dur=${milliseconds(timings.pdfPrintMs)}`,
-    `total;dur=${milliseconds(requestMs)}`
+    `validation;dur=${milliseconds(validationMs)}`,
+    ...(upstreamServerTiming ? [upstreamServerTiming] : []),
+    `web-server-total;dur=${milliseconds(requestMs)}`
   ].join(", ");
 }
 
-function createDocxServerTiming(
-  timings: Awaited<
-    ReturnType<DocxExportService["generate"]>
-  >["timings"]
-) {
-  return [
-    `queue;dur=${milliseconds(timings.queueMs)}`,
-    `runtime-probe;dur=${milliseconds(timings.probeMs)}`,
-    `prepare;dur=${milliseconds(timings.prepareMs)}`,
-    `theme-style;dur=${milliseconds(timings.themeStyleMs)}`,
-    `media;dur=${milliseconds(timings.mediaMs)}`,
-    `reference;dur=${milliseconds(timings.referenceMs)}`,
-    `pandoc;dur=${milliseconds(timings.pandocMs)}`,
-    `validation;dur=${milliseconds(timings.validationMs)}`,
-    `total;dur=${milliseconds(timings.totalMs)}`
-  ].join(", ");
-}
-
-export function createDocxContentDisposition(fileName: string) {
-  return (
-    `attachment; filename="document.docx"; ` +
-    `filename*=UTF-8''${encodeRfc5987(fileName)}`
+/** 构造用于校验 DOCX 请求体错误字段的请求错误 */
+function parseDocxValidationError(
+  issues: ReadonlyArray<{ path: PropertyKey[]; code: string }>
+): ApplicationRequestError {
+  const firstField = issues[0]?.path[0];
+  if (firstField === "exportConfig") {
+    return new ApplicationRequestError(
+      400,
+      "INVALID_EXPORT_CONFIG",
+      "导出配置无效"
+    );
+  }
+  if (firstField === "fileName") {
+    return new ApplicationRequestError(
+      400,
+      "INVALID_FILE_NAME",
+      "fileName 必须是长度不超过 500 的字符串"
+    );
+  }
+  if (firstField === "markdown") {
+    const markdownTooLarge = issues.some(
+      (issue) => issue.path[0] === "markdown" && issue.code === "too_big"
+    );
+    return new ApplicationRequestError(
+      markdownTooLarge ? 413 : 400,
+      markdownTooLarge ? "MARKDOWN_TOO_LARGE" : "INVALID_MARKDOWN",
+      markdownTooLarge
+        ? "Markdown 内容不能超过 1.5 MB"
+        : "markdown 必须是字符串"
+    );
+  }
+  if (firstField === "resources") {
+    return new ApplicationRequestError(
+      400,
+      "INVALID_IMAGE_RESOURCES",
+      "图片资源参数无效"
+    );
+  }
+  return new ApplicationRequestError(
+    400,
+    "INVALID_DOCX_REQUEST",
+    "DOCX 导出请求无效"
   );
 }
 
@@ -157,66 +149,41 @@ export function buildApp(options: BuildAppOptions = {}) {
     logger: options.logger ?? true,
     bodyLimit: 24 * 1024 * 1024
   });
+  const localThemeRoot =
+    options.localThemeRoot ??
+    process.env.LOCAL_THEMES_DIR?.trim() ??
+    resolve(projectRoot, ".local", "themes");
   const applicationService =
     options.applicationService ??
     createApplicationService({
-      localRoot:
-        options.localThemeRoot ?? resolve(projectRoot, ".local", "themes"),
+      localRoot: localThemeRoot,
       onWarning: (message) => app.log.warn(message),
       ...(options.fontPacks ? { fontPacks: options.fontPacks } : {})
     });
-  const pdfGenerator =
-    options.pdfGenerator ?? createPdfGenerator();
-  const pandocRuntime = options.docxExportService
-    ? undefined
-    : new PandocRuntime();
-  const docxMediaAdapter =
-    options.docxMediaAdapter ?? createDocxMediaEngine();
-  const docxExportService =
-    options.docxExportService ??
-    new DocxExportService({
-      application: applicationService,
-      runtime: pandocRuntime!,
-      converter: new PandocDocxConverter({
-        runtime: pandocRuntime!
-      }),
-      themeTokens: new DocxThemeTokenService(
-        docxMediaAdapter
-      ),
-      limits: readDocxExportRuntimeLimits()
+  const engineClient =
+    options.engineClient ??
+    createMorphdocEngineClient({
+      engineUrl: options.engineUrl ?? process.env.ENGINE_SERVER_URL,
+      engineApiKey:
+        options.engineApiKey ?? process.env.ENGINE_SERVER_API_KEY,
+      localThemesDir: localThemeRoot,
+      fontPackRoot:
+        options.fontPacks?.roots?.[0] ??
+        process.env.FONT_PACK_ROOT?.trim()
     });
 
-  if (options.prewarmPdfBrowser) {
+  if (options.prewarmEngine) {
     app.addHook("onReady", async () => {
       try {
-        await pdfGenerator.warmup?.();
+        await engineClient.warmup?.();
       } catch (error) {
-        app.log.warn({ error }, "PDF browser warmup failed");
-      }
-    });
-  }
-
-  if (options.prewarmDocxRuntime) {
-    app.addHook("onReady", async () => {
-      try {
-        const capability =
-          await docxExportService.getCapability();
-        if (capability.status !== "available") {
-          app.log.warn(
-            { capability },
-            "DOCX runtime unavailable"
-          );
-        }
-      } catch (error) {
-        app.log.warn({ error }, "DOCX runtime probe failed");
+        app.log.warn({ error }, "Render engine prewarm failed");
       }
     });
   }
 
   app.addHook("onClose", async () => {
-    await pdfGenerator.close();
-    await docxExportService.close();
-    await docxMediaAdapter.close();
+    await engineClient.close();
   });
 
   app.get("/api/health", async () => ({
@@ -227,7 +194,7 @@ export function buildApp(options: BuildAppOptions = {}) {
   }));
 
   app.get("/api/capabilities", async () => {
-    const docx = await docxExportService.getCapability();
+    const docx = await engineClient.getDocxCapability();
     return {
       defaultExportConfig,
       supportedPaperFormats,
@@ -246,7 +213,7 @@ export function buildApp(options: BuildAppOptions = {}) {
   });
 
   app.get("/api/docx/capability", async () =>
-    docxExportService.getCapability()
+    engineClient.getDocxCapability()
   );
 
   app.get("/api/themes", async () =>
@@ -383,11 +350,9 @@ export function buildApp(options: BuildAppOptions = {}) {
         });
       }
 
-      const themeStartedAt = performance.now();
       const themeCss = await applicationService.getThemeCss(
         parsedConfig.data.themeId
       );
-      const themeMs = performance.now() - themeStartedAt;
       if (themeCss === undefined) {
         return reply.code(404).send({
           error: "THEME_NOT_FOUND",
@@ -395,10 +360,8 @@ export function buildApp(options: BuildAppOptions = {}) {
         });
       }
 
-      const markdownStartedAt = performance.now();
-      let rendered;
       try {
-        rendered = await applicationService.render(request.body ?? {});
+        await applicationService.render(request.body ?? {});
       } catch (error) {
         if (error instanceof ApplicationRequestError) {
           return reply.code(error.statusCode).send({
@@ -408,38 +371,43 @@ export function buildApp(options: BuildAppOptions = {}) {
         }
         throw error;
       }
-      const markdownMs = performance.now() - markdownStartedAt;
+      const validationMs = performance.now() - requestStartedAt;
+
+      const abortController = new AbortController();
+      const abortRequest = () =>
+        abortController.abort(new Error("HTTP 请求已中断"));
+      request.raw.once("aborted", abortRequest);
 
       try {
-        const generated = await pdfGenerator.generate(
-          createPagedDocumentPayload({
-            document: rendered,
+        const generated = await engineClient.generatePdf(
+          {
+            markdown: request.body.markdown as string,
+            ...(typeof request.body.language === "string"
+              ? { language: request.body.language }
+              : {}),
+            ...(request.body.resources !== undefined
+              ? { resources: request.body.resources }
+              : {}),
             fileName:
               typeof request.body.fileName === "string"
                 ? request.body.fileName
                 : "文档.md",
-            themeCss,
             exportConfig: parsedConfig.data
-          })
+          },
+          abortController.signal
         );
         const pdfFileName = createPdfFileName(request.body.fileName);
         const requestMs = performance.now() - requestStartedAt;
-        const serverTiming = createPdfServerTiming(
-          themeMs,
-          markdownMs,
-          generated,
+        const serverTiming = createForwardedServerTiming(
+          validationMs,
+          generated.serverTiming,
           requestMs
         );
 
         request.log.info(
           {
             pageCount: generated.pageCount,
-            timings: {
-              themeMs,
-              markdownMs,
-              ...generated.timings,
-              requestMs
-            }
+            requestMs
           },
           "PDF generated"
         );
@@ -455,33 +423,21 @@ export function buildApp(options: BuildAppOptions = {}) {
           .header("x-pdf-page-count", String(generated.pageCount))
           .header(
             "x-echarts-error-count",
-            String(generated.echartsErrors.length)
+            String(generated.echartsErrorsCount)
           )
           .header(
             "x-mermaid-error-count",
-            String(generated.mermaidErrors.length)
+            String(generated.mermaidErrorsCount)
           )
           .send(generated.pdf);
       } catch (error) {
-        if (error instanceof PdfEngineOverloadedError) {
-          return reply
-            .code(503)
-            .header("retry-after", "5")
-            .send({
-              error: "PDF_QUEUE_FULL",
-              message: error.message
-            });
-        }
-        if (error instanceof PdfRenderTimeoutError) {
-          return reply.code(504).send({
-            error: "PDF_RENDER_TIMEOUT",
-            message: "PDF 生成超时，请缩短文档或稍后重试"
-          });
-        }
-        if (error instanceof PdfEngineClosedError) {
-          return reply.code(503).send({
-            error: "PDF_ENGINE_UNAVAILABLE",
-            message: "PDF 生成服务暂不可用"
+        if (error instanceof EngineRequestError) {
+          if (error.retryAfter) {
+            reply.header("retry-after", error.retryAfter);
+          }
+          return reply.code(error.statusCode).send({
+            error: error.code,
+            message: error.message
           });
         }
 
@@ -490,8 +446,7 @@ export function buildApp(options: BuildAppOptions = {}) {
             error,
             errorMessage:
               error instanceof Error ? error.message : String(error),
-            errorStack:
-              error instanceof Error ? error.stack : undefined
+            errorStack: error instanceof Error ? error.stack : undefined
           },
           "PDF generation failed"
         );
@@ -499,63 +454,37 @@ export function buildApp(options: BuildAppOptions = {}) {
           error: "PDF_GENERATION_FAILED",
           message: "PDF 生成失败"
         });
+      } finally {
+        request.raw.removeListener("aborted", abortRequest);
       }
     }
   );
 
   app.post<{ Body: unknown }>("/api/docx", async (request, reply) => {
-    const abortController = new AbortController();
-    const abortRequest = () =>
-      abortController.abort(new Error("HTTP 请求已中断"));
-    request.raw.once("aborted", abortRequest);
+    const requestStartedAt = performance.now();
+    const parsed = docxExportRequestSchema.safeParse(request.body ?? {});
+    if (!parsed.success) {
+      const validationError = parseDocxValidationError(parsed.error.issues);
+      return reply.code(validationError.statusCode).send({
+        error: validationError.code,
+        message: validationError.message,
+        retryable: false
+      });
+    }
+
+    const themeCss = await applicationService.getThemeCss(
+      parsed.data.exportConfig.themeId
+    );
+    if (themeCss === undefined) {
+      return reply.code(404).send({
+        error: "THEME_NOT_FOUND",
+        message: "未找到指定主题",
+        retryable: false
+      });
+    }
 
     try {
-      const generated = await docxExportService.generate(
-        request.body ?? {},
-        {
-          mediaAdapter: docxMediaAdapter,
-          signal: abortController.signal
-        }
-      );
-      request.log.info(
-        {
-          fileName: generated.fileName,
-          bytes: generated.docx.byteLength,
-          diagnostics: generated.diagnostics,
-          timings: generated.timings
-        },
-        "DOCX generated"
-      );
-      return reply
-        .header("content-type", DOCX_MIME_TYPE)
-        .header(
-          "content-disposition",
-          createDocxContentDisposition(generated.fileName)
-        )
-        .header("cache-control", "no-store")
-        .header(
-          "server-timing",
-          createDocxServerTiming(generated.timings)
-        )
-        .header(
-          "x-docx-warning-count",
-          String(generated.diagnostics.warnings.length)
-        )
-        .header(
-          "x-echarts-error-count",
-          String(generated.diagnostics.echartsErrors.length)
-        )
-        .header(
-          "x-mermaid-error-count",
-          String(generated.diagnostics.mermaidErrors.length)
-        )
-        .send(
-          Buffer.from(
-            generated.docx.buffer,
-            generated.docx.byteOffset,
-            generated.docx.byteLength
-          )
-        );
+      await applicationService.render(parsed.data);
     } catch (error) {
       if (error instanceof ApplicationRequestError) {
         return reply.code(error.statusCode).send({
@@ -564,31 +493,66 @@ export function buildApp(options: BuildAppOptions = {}) {
           retryable: false
         });
       }
-      if (error instanceof DocxExportServiceError) {
-        if (error.statusCode >= 500) {
-          request.log.error(
-            {
-              error,
-              cause: error.cause,
-              causeMessage:
-                error.cause instanceof Error
-                  ? error.cause.message
-                  : undefined,
-              causeStack:
-                error.cause instanceof Error
-                  ? error.cause.stack
-                  : undefined,
-              causeDiagnostics:
-                error.cause instanceof Error &&
-                "diagnostics" in error.cause
-                  ? error.cause.diagnostics
-                  : undefined
-            },
-            "DOCX generation service failed"
-          );
-        }
-        if (error.retryable) {
-          reply.header("retry-after", "5");
+      throw error;
+    }
+    const validationMs = performance.now() - requestStartedAt;
+
+    const abortController = new AbortController();
+    const abortRequest = () =>
+      abortController.abort(new Error("HTTP 请求已中断"));
+    request.raw.once("aborted", abortRequest);
+
+    try {
+      const generated = await engineClient.generateDocx(
+        {
+          markdown: parsed.data.markdown,
+          language: parsed.data.language,
+          resources: parsed.data.resources,
+          fileName: parsed.data.fileName,
+          exportConfig: parsed.data.exportConfig
+        },
+        abortController.signal
+      );
+      const docxFileName = createDocxFileName(parsed.data.fileName);
+      const requestMs = performance.now() - requestStartedAt;
+      const serverTiming = createForwardedServerTiming(
+        validationMs,
+        generated.serverTiming,
+        requestMs
+      );
+
+      request.log.info(
+        {
+          fileName: docxFileName,
+          bytes: generated.docx.byteLength,
+          warningCount: generated.warningCount,
+          requestMs
+        },
+        "DOCX generated"
+      );
+
+      return reply
+        .header("content-type", DOCX_MIME_TYPE)
+        .header(
+          "content-disposition",
+          createDocxContentDisposition(docxFileName)
+        )
+        .header("cache-control", "no-store")
+        .header("server-timing", serverTiming)
+        .header("x-docx-warning-count", String(generated.warningCount))
+        .header(
+          "x-echarts-error-count",
+          String(generated.echartsErrorsCount)
+        )
+        .header(
+          "x-mermaid-error-count",
+          String(generated.mermaidErrorsCount)
+        )
+        .send(generated.docx);
+    } catch (error) {
+      if (error instanceof EngineRequestError) {
+        if (error.retryAfter) {
+          reply.header("retry-after", error.retryAfter);
         }
         return reply.code(error.statusCode).send({
           error: error.code,
