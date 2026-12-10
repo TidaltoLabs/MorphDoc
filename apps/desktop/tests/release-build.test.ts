@@ -66,7 +66,6 @@ describe("桌面发行构建链", () => {
     const webBuild = rootManifest.scripts?.["build:web-runtime"] ?? "";
     const expectedWorkspaces = [
       "@tidaltolabs/morphdoc-core",
-      "@tidaltolabs/morphdoc-renderer",
       "@tidaltolabs/morphdoc-preview-engine",
       "@tidaltolabs/morphdoc-application",
       "@tidaltolabs/morphdoc-web"
@@ -104,9 +103,13 @@ describe("桌面发行构建链", () => {
   });
 
   it("将固定 Pandoc 最小运行时作为 Desktop 独立资源打包", () => {
+    const require = createRequire(import.meta.url);
     const desktopManifest = readManifest(`${desktopRoot}/package.json`);
+    const luaFilterPath = require.resolve(
+      "@tidaltolabs/markdown-docx/assets/docx-media-filter.lua"
+    );
     const runtimeManifest = readManifest<PandocRuntimeManifest>(
-      `${projectRoot}/packages/docx-engine/src/pandoc-runtime.json`
+      `${luaFilterPath.replace(/[/\\]assets[/\\]docx-media-filter\.lua$/u, "/dist/engine/pandoc-runtime.json")}`
     );
     const builderConfig = readFileSync(
       `${desktopRoot}/electron-builder.config.cjs`,
@@ -247,7 +250,7 @@ describe("桌面发行构建链", () => {
     );
 
     expect(buildScript).toContain(
-      "packages/docx-engine/assets/docx-media-filter.lua"
+      "@tidaltolabs/markdown-docx/assets/docx-media-filter.lua"
     );
     expect(buildScript).toContain("dist/docx-media-filter.lua");
   });
@@ -284,7 +287,7 @@ describe("桌面发行构建链", () => {
     expect(samplesBuildCopyIndex).toBeGreaterThan(-1);
     expect(webBuildIndex).toBeGreaterThan(samplesBuildCopyIndex);
     expect(dockerfile).toContain(
-      "COPY --chown=pwuser:pwuser --from=build /app/samples ./samples"
+      "COPY --chown=node:node --from=build /app/samples ./samples"
     );
   });
 });

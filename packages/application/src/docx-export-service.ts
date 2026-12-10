@@ -10,7 +10,7 @@ import {
   type PandocDocxConversionInput,
   type PandocDocxConversionResult,
   type PandocRuntimeResolution
-} from "@tidaltolabs/morphdoc-docx-engine";
+} from "@tidaltolabs/markdown-docx/engine";
 import {
   ApplicationRequestError,
   type ApplicationService,

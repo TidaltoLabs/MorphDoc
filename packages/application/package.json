@@ -21,12 +21,11 @@
     "typecheck": "tsc -p tsconfig.json --noEmit --pretty false"
   },
   "dependencies": {
+    "@tidaltolabs/markdown-document": "0.1.1",
+    "@tidaltolabs/markdown-docx": "0.1.0",
     "@tidaltolabs/morphdoc-core": "workspace:*",
-    "@tidaltolabs/morphdoc-docx-engine": "workspace:*",
-    "@tidaltolabs/morphdoc-docx-theme-engine": "workspace:*",
     "@tidaltolabs/morphdoc-font-pack-registry": "workspace:*",
     "@tidaltolabs/morphdoc-preview-engine": "workspace:*",
-    "@tidaltolabs/morphdoc-renderer": "workspace:*",
     "@tidaltolabs/markdown-theme-assets": "0.2.0",
     "@tidaltolabs/markdown-theme-enterprise-red-simple": "0.2.0",
     "@tidaltolabs/markdown-theme-formal-feasibility": "0.2.0",

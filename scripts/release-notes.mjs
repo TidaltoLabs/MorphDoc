@@ -1,5 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 
 /**
  * 变更记录生成：从上一个版本标签到 HEAD 的提交，生成 CHANGELOG 章节与发行说明骨架。
@@ -311,7 +313,6 @@ export function releaseArtifactNames(version) {
     `MorphDoc-${version}-x86_64.zip`,
     `MorphDoc-${version}-arm64.dmg`,
     `MorphDoc-${version}-x64.dmg`,
-    `MorphDoc-Web-${version}-image.tar.gz`,
     `MorphDoc-Web-${version}-deploy.zip`
   ];
 }
@@ -431,12 +432,21 @@ export function collectDependencyChanges(root, base) {
       changes.push({ path, name, from: previous[name], to: current[name] });
     }
   }
-  const pandocPath = "packages/docx-engine/src/pandoc-runtime.json";
-  const pandocBefore = readJsonAt(root, base, pandocPath);
-  const pandocAfter = readJsonAt(root, "HEAD", pandocPath);
+  const legacyPandocPath = "packages/docx-engine/src/pandoc-runtime.json";
+  const pandocBefore = readJsonAt(root, base, legacyPandocPath);
+  let pandocAfter = readJsonAt(root, "HEAD", legacyPandocPath);
+  if (!pandocAfter) {
+    try {
+      const rootRequire = createRequire(join(root, "package.json"));
+      const engineDir = dirname(rootRequire.resolve("@tidaltolabs/markdown-docx/engine"));
+      pandocAfter = JSON.parse(readFileSync(join(engineDir, "pandoc-runtime.json"), "utf8"));
+    } catch {
+      pandocAfter = null;
+    }
+  }
   if (pandocBefore?.version && pandocAfter?.version && pandocBefore.version !== pandocAfter.version) {
     changes.push({
-      path: pandocPath,
+      path: "@tidaltolabs/markdown-docx",
       name: "Pandoc 运行时",
       from: pandocBefore.version,
       to: pandocAfter.version

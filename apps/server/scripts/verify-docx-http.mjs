@@ -6,8 +6,8 @@ import {
   DOCX_MIME_TYPE,
   defaultExportConfig
 } from "@tidaltolabs/morphdoc-core";
-import { inspectDocxAcceptance } from "@tidaltolabs/morphdoc-docx-engine";
-import { DOCX_STYLE_SLOTS } from "@tidaltolabs/morphdoc-docx-theme-engine";
+import { inspectDocxAcceptance } from "@tidaltolabs/markdown-docx/engine";
+import { DOCX_STYLE_SLOTS } from "@tidaltolabs/markdown-docx/theme";
 import { buildApp } from "../dist/app.js";
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
@@ -208,12 +208,11 @@ assert(
   "DOCX HTTP 响应必须禁用缓存"
 );
 for (const timing of [
-  "runtime-probe",
-  "prepare",
-  "media",
-  "reference",
-  "pandoc",
-  "validation",
+  "probeMs",
+  "mediaMs",
+  "referenceMs",
+  "pandocMs",
+  "validationMs",
   "total"
 ]) {
   assert(

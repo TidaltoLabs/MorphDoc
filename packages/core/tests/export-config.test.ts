@@ -92,11 +92,11 @@ describe("导出配置", () => {
 
   it("提供可由主题推荐的页眉和页码配置", () => {
     expect(defaultExportConfig.header).toMatchObject({
-      fontFamily: '"Segoe UI", "Microsoft YaHei", sans-serif',
+      fontFamily: '"Noto Sans CJK SC", "Segoe UI", "Microsoft YaHei", sans-serif',
       showOnFirstPage: true
     });
     expect(defaultExportConfig.footer).toMatchObject({
-      fontFamily: '"Segoe UI", "Microsoft YaHei", sans-serif',
+      fontFamily: '"Noto Sans CJK SC", "Segoe UI", "Microsoft YaHei", sans-serif',
       alignment: "center",
       format: "page-total",
       showOnFirstPage: true
@@ -220,7 +220,7 @@ describe("导出配置", () => {
       layout: "dagre",
       theme: "default",
       look: "classic",
-      fontFamily: "Segoe UI, Microsoft YaHei, sans-serif"
+      fontFamily: "Noto Sans CJK SC, Segoe UI, Microsoft YaHei, sans-serif"
     });
   });
 

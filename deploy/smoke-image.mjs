@@ -191,9 +191,10 @@ export async function runSmoke({ image }) {
     "--publish", `127.0.0.1::${containerPort}`,
     "--env", "HOST=127.0.0.1",
     "--env", "PORT=3001",
-    "--env", `PDF_RENDER_ORIGIN=http://127.0.0.1:${containerPort}`,
+    "--env", "EMBEDDED_ENGINE_SERVER=1",
+    "--env", "ENGINE_SERVER_URL=http://127.0.0.1:3000",
     "--env", "APP_VERSION=",
-    "--env", "FONT_PACK_ROOT=/app/.local/font-packs",
+    "--env", "FONT_PACK_ROOT=/opt/morphdoc/.local/font-packs",
     image
   ]);
 
@@ -229,6 +230,31 @@ export async function runSmoke({ image }) {
     if (problems.length > 0) {
       throw new Error(`生成的 PDF 不完整：${problems.join("；")}`);
     }
+
+    const docxResponse = await fetch(`${baseUrl}/api/docx`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        markdown: smokeMarkdown,
+        fileName: "smoke-test.md",
+        language: "zh-CN",
+        resources: [],
+        exportConfig: defaultExportConfig
+      })
+    });
+    if (!docxResponse.ok) {
+      throw new Error(`/api/docx 返回 ${docxResponse.status}：${(await docxResponse.text()).slice(0, 300)}`);
+    }
+    const docxContentType = docxResponse.headers.get("content-type") ?? "";
+    const docxBytes = Buffer.from(await docxResponse.arrayBuffer());
+    if (
+      !docxContentType.includes("wordprocessingml.document") ||
+      docxBytes.subarray(0, 2).toString("ascii") !== "PK" ||
+      docxBytes.byteLength < 5_000
+    ) {
+      throw new Error(`生成的 DOCX 无效（content-type=${docxContentType}, bytes=${docxBytes.byteLength}）`);
+    }
+    summary.checks.docx = { bytes: docxBytes.length, contentType: docxContentType };
 
     summary.checks.chromiumWarmupFailed = /warmup failed/u.test(containerLogs(containerId));
     if (summary.checks.chromiumWarmupFailed) {

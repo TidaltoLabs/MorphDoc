@@ -61,6 +61,8 @@ describe("桌面 PDF 载荷", () => {
     expect(
       createElectronPdfPrintOptions(payload, {
         pageCount: 3,
+        bodyPageCount: 3,
+        diagnostics: [],
         echartsErrors: [],
         mermaidErrors: [],
         timings: {

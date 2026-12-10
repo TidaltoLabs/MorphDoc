@@ -11,16 +11,21 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { unzipSync } from "fflate";
 
+const require = createRequire(import.meta.url);
 const projectRoot = fileURLToPath(new URL("../../../", import.meta.url));
 const desktopRoot = path.join(projectRoot, "apps", "desktop");
 const manifestPath = path.join(
-  projectRoot,
-  "packages",
-  "docx-engine",
-  "src",
+  path.dirname(
+    path.dirname(
+      require.resolve("@tidaltolabs/markdown-docx/assets/docx-media-filter.lua")
+    )
+  ),
+  "dist",
+  "engine",
   "pandoc-runtime.json"
 );
 const maximumArchiveBytes = 64 * 1024 * 1024;

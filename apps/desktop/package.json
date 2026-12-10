@@ -1,6 +1,6 @@
 {
   "name": "@tidaltolabs/morphdoc-desktop",
-  "version": "0.7.1",
+  "version": "0.8.0-beta.1",
   "private": true,
   "productName": "MorphDoc",
   "description": "墨呈桌面端：面向结构化 Markdown 的主题化文档创作与发布工具",
@@ -30,10 +30,9 @@
     "verify:docx-theme-styles": "electron scripts/verify-docx-theme-styles.cjs"
   },
   "devDependencies": {
+    "@tidaltolabs/markdown-docx": "0.1.0",
     "@tidaltolabs/morphdoc-application": "workspace:*",
     "@tidaltolabs/morphdoc-core": "workspace:*",
-    "@tidaltolabs/morphdoc-docx-engine": "workspace:*",
-    "@tidaltolabs/morphdoc-docx-theme-engine": "workspace:*",
     "@types/node": "^24.10.1",
     "electron": "43.2.0",
     "electron-builder": "26.15.3",

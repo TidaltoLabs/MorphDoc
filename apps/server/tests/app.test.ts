@@ -11,9 +11,9 @@ import {
 } from "../src/app.js";
 import { createThemeRegistry } from "@tidaltolabs/morphdoc-application";
 import {
-  PdfEngineOverloadedError,
-  type PdfGenerator
-} from "../src/pdf-engine.js";
+  EngineRequestError,
+  type MorphdocEngineClient
+} from "../src/engine-client.js";
 import { defaultExportConfig } from "@tidaltolabs/morphdoc-core";
 
 let app: FastifyInstance | undefined;
@@ -104,14 +104,38 @@ afterEach(async () => {
   temporaryDirectory = undefined;
 });
 
+function createMockEngineClient(
+  overrides: Partial<MorphdocEngineClient> = {}
+): MorphdocEngineClient {
+  return {
+    getDocxCapability: vi.fn(async () => ({
+      format: "docx" as const,
+      status: "available" as const,
+      expectedVersion: "3.9.0.2",
+      detectedVersion: "3.9.0.2"
+    })),
+    generatePdf: vi.fn(async () => ({
+      pdf: Buffer.from("%PDF-test"),
+      pageCount: 1,
+      echartsErrorsCount: 0,
+      mermaidErrorsCount: 0
+    })),
+    generateDocx: vi.fn(async () => ({
+      docx: Buffer.from([80, 75, 3, 4]),
+      warningCount: 0,
+      echartsErrorsCount: 0,
+      mermaidErrorsCount: 0
+    })),
+    close: vi.fn(async () => undefined),
+    ...overrides
+  };
+}
+
 describe("预览 API", () => {
-  it("关闭应用时释放 PDF 生成器", async () => {
+  it("关闭应用时释放渲染引擎客户端", async () => {
     const close = vi.fn(async () => undefined);
-    const pdfGenerator = {
-      generate: vi.fn(),
-      close
-    } as unknown as PdfGenerator;
-    app = buildApp({ pdfGenerator, logger: false });
+    const engineClient = createMockEngineClient({ close });
+    app = buildApp({ engineClient, logger: false });
 
     await app.close();
 
@@ -119,16 +143,13 @@ describe("预览 API", () => {
     app = undefined;
   });
 
-  it("按配置在应用就绪时预热 PDF 浏览器", async () => {
+  it("按配置在应用就绪时预热渲染引擎", async () => {
     const warmup = vi.fn(async () => undefined);
+    const engineClient = createMockEngineClient({ warmup });
     app = buildApp({
       logger: false,
-      prewarmPdfBrowser: true,
-      pdfGenerator: {
-        generate: vi.fn(),
-        warmup,
-        close: vi.fn(async () => undefined)
-      } as unknown as PdfGenerator
+      prewarmEngine: true,
+      engineClient
     });
 
     await app.ready();
@@ -273,6 +294,7 @@ describe("预览 API", () => {
 
     app = buildApp({
       localThemeRoot: temporaryDirectory,
+      engineClient: createMockEngineClient(),
       logger: false
     });
     const themesResponse = await app.inject({
@@ -459,37 +481,17 @@ describe("预览 API", () => {
 
 describe("PDF API", () => {
   it("生成 PDF 并返回安全的 UTF-8 下载文件名", async () => {
-    const generate = vi.fn(async () => ({
+    const generatePdf = vi.fn(async () => ({
       pdf: Buffer.from("%PDF-test"),
       pageCount: 3,
-      echartsErrors: ["图表 2"],
-      mermaidErrors: ["图表 1"],
-      timings: {
-        queueMs: 0,
-        browserMs: 1,
-        contextMs: 2,
-        navigationMs: 3,
-        documentRenderMs: 4,
-        runtimeSetupMs: 0.1,
-        echartsMs: 0.15,
-        echartsFitMs: 0.18,
-        mermaidMs: 0.2,
-        mermaidFitMs: 0.3,
-        mermaidConversionMs: 0.35,
-        resourceWaitMs: 0.4,
-        paginationMs: 0.5,
-        finalizeMs: 0.6,
-        runtimeTotalMs: 2.1,
-        pdfPrintMs: 5,
-        totalMs: 15
-      }
+      echartsErrorsCount: 1,
+      mermaidErrorsCount: 1,
+      serverTiming:
+        "document-render;dur=4.0, echarts;dur=0.1, mermaid;dur=0.2, mermaid-conversion;dur=0.3, pagination;dur=0.5, pdf-print;dur=5.0"
     }));
     app = buildApp({
       logger: false,
-      pdfGenerator: {
-        generate,
-        close: vi.fn(async () => undefined)
-      }
+      engineClient: createMockEngineClient({ generatePdf })
     });
 
     const response = await app.inject({
@@ -532,17 +534,22 @@ describe("PDF API", () => {
       "pagination;dur=0.5"
     );
     expect(response.rawPayload).toEqual(Buffer.from("%PDF-test"));
-    expect(generate).toHaveBeenCalledWith(
+    expect(generatePdf).toHaveBeenCalledWith(
       expect.objectContaining({
-        articleHtml: expect.stringContaining('id="write"'),
-        themeCss: expect.stringContaining("#write"),
+        markdown: "# 测试文档",
+        fileName: "目录/测试文档.md",
+        language: "zh-CN",
         exportConfig: defaultExportConfig
-      })
+      }),
+      expect.any(AbortSignal)
     );
   });
 
   it("拒绝无效导出配置", async () => {
-    app = buildApp({ logger: false });
+    app = buildApp({
+      logger: false,
+      engineClient: createMockEngineClient()
+    });
     const response = await app.inject({
       method: "POST",
       url: "/api/pdf",
@@ -560,13 +567,10 @@ describe("PDF API", () => {
   });
 
   it("在 PDF 生成前拒绝无效 Front Matter", async () => {
-    const generate = vi.fn();
+    const generatePdf = vi.fn();
     app = buildApp({
       logger: false,
-      pdfGenerator: {
-        generate,
-        close: vi.fn(async () => undefined)
-      }
+      engineClient: createMockEngineClient({ generatePdf })
     });
     const response = await app.inject({
       method: "POST",
@@ -579,18 +583,23 @@ describe("PDF API", () => {
 
     expect(response.statusCode).toBe(400);
     expect(response.json().error).toBe("INVALID_FRONT_MATTER");
-    expect(generate).not.toHaveBeenCalled();
+    expect(generatePdf).not.toHaveBeenCalled();
   });
 
   it("映射 PDF 队列已满错误", async () => {
     app = buildApp({
       logger: false,
-      pdfGenerator: {
-        generate: vi.fn(async () => {
-          throw new PdfEngineOverloadedError();
-        }),
-        close: vi.fn(async () => undefined)
-      }
+      engineClient: createMockEngineClient({
+        generatePdf: vi.fn(async () => {
+          throw new EngineRequestError(
+            503,
+            "PDF_QUEUE_FULL",
+            "PDF 生成队列已满，请稍后重试",
+            true,
+            "5"
+          );
+        })
+      })
     });
     const response = await app.inject({
       method: "POST",

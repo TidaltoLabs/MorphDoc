@@ -11,7 +11,7 @@ import {
   normalizeDocxThemeMappingConfig,
   parseDocxThemeStyleRuntimeCapture,
   resolveDocxThemeTokens
-} from "@tidaltolabs/morphdoc-docx-theme-engine";
+} from "@tidaltolabs/markdown-docx/theme";
 import { app, BrowserWindow } from "electron";
 
 const directory = path.dirname(fileURLToPath(import.meta.url));

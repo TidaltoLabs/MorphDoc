@@ -21,6 +21,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit --pretty false"
   },
   "dependencies": {
+    "@tidaltolabs/markdown-document": "0.1.1",
+    "@tidaltolabs/markdown-docx": "0.1.0",
     "zod": "^4.1.13"
   },
   "devDependencies": {

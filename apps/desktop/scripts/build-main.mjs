@@ -1,5 +1,6 @@
 import { build } from "esbuild";
 import { copyFile, cp, readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import {
   getBuiltinThemeDirectories,
@@ -40,13 +41,10 @@ await build({
   }
 });
 
+const require = createRequire(import.meta.url);
+
 await copyFile(
-  fileURLToPath(
-    new URL(
-      "../../../packages/docx-engine/assets/docx-media-filter.lua",
-      import.meta.url
-    )
-  ),
+  require.resolve("@tidaltolabs/markdown-docx/assets/docx-media-filter.lua"),
   fileURLToPath(
     new URL("../dist/docx-media-filter.lua", import.meta.url)
   )

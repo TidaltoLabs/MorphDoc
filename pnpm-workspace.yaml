@@ -16,4 +16,4 @@ minimumReleaseAgeExclude:
 
 # 只覆盖分页图表适配器 0.2.2 中固定的图表版本。
 overrides:
-  '@tidaltolabs/markdown-paging-echarts@0.2.2>@tidaltolabs/markdown-echarts': '0.5.1'
+  '@tidaltolabs/markdown-paging-echarts@0.2.2>@tidaltolabs/markdown-echarts': '0.5.3'

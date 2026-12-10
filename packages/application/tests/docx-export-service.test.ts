@@ -9,8 +9,8 @@ import type {
   PandocDocxConversionInput,
   PandocDocxConversionResult,
   PandocRuntimeResolution
-} from "@tidaltolabs/morphdoc-docx-engine";
-import type { DocxThemeTokenSet } from "@tidaltolabs/morphdoc-docx-theme-engine";
+} from "@tidaltolabs/markdown-docx/engine";
+import type { DocxThemeTokenSet } from "@tidaltolabs/markdown-docx/theme";
 import {
   DocxExportService,
   readDocxExportRuntimeLimits,

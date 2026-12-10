@@ -18,7 +18,7 @@ import {
   resolve,
   sep
 } from "node:path";
-import { prepareDocxFonts, type PreparedDocxFont } from "@tidaltolabs/morphdoc-docx-engine";
+import { prepareDocxFonts, type PreparedDocxFont } from "@tidaltolabs/markdown-docx/engine";
 import {
   discoverFontPacks,
   fontPackManifestSchema,
