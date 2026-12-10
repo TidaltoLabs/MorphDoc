@@ -15,26 +15,25 @@ function readProjectFile(relativePath: string) {
 }
 
 describe("Docker 部署契约", () => {
-  it("完整构建并复制剩余核心工作区与 Web 外壳运行产物", () => {
+  it("完整构建并复制 Web 外壳运行产物，不再包含已迁出的内核工作区", () => {
     const dockerfile = readProjectFile("deploy/Dockerfile");
-    const workspaces = [
+    const removedWorkspaces = [
       "core",
       "font-pack-registry",
+      "font-pack-builder",
       "preview-engine",
       "application"
     ];
 
-    for (const workspace of workspaces) {
-      expect(dockerfile).toContain(
-        `COPY packages/${workspace}/package.json packages/${workspace}/package.json`
-      );
-      expect(dockerfile).toContain(
+    for (const workspace of removedWorkspaces) {
+      expect(dockerfile).not.toContain(
         `pnpm --filter @tidaltolabs/morphdoc-${workspace} run build`
       );
-      expect(dockerfile).toContain(
-        `/app/packages/${workspace}/dist ./packages/${workspace}/dist`
-      );
+      expect(dockerfile).not.toContain(`./packages/${workspace}/dist`);
     }
+    expect(dockerfile).toContain(
+      "pnpm --filter @tidaltolabs/morphdoc-web run build"
+    );
     expect(dockerfile).toContain(
       "pnpm --filter @tidaltolabs/morphdoc-web-server run build"
     );
@@ -44,19 +43,19 @@ describe("Docker 部署契约", () => {
     expect(dockerfile).toContain("COPY tsconfig.base.json product.json ./");
   });
 
-  it("基于 morphdoc-server 全功能官方基座镜像并校验 Pandoc 3.9.0.2", () => {
+  it("基于 morphdoc-server 0.5.0 全功能官方基座镜像并校验 Pandoc 3.9.0.2", () => {
     const dockerfile = readProjectFile("deploy/Dockerfile");
     const compose = readProjectFile("deploy/compose.yaml");
 
     expect(dockerfile).toContain(
-      "ARG ENGINE_BASE_IMAGE=ghcr.io/tidaltolabs/morphdoc-server:0.4.1-full"
+      "ARG ENGINE_BASE_IMAGE=ghcr.io/tidaltolabs/morphdoc-server:0.5.0-full"
     );
     expect(dockerfile).toContain("FROM ${ENGINE_BASE_IMAGE} AS runtime");
     expect(dockerfile).toContain(
       'test "$(pandoc --version | head -n 1)" = "pandoc 3.9.0.2"'
     );
     expect(compose).toContain(
-      "ENGINE_BASE_IMAGE: \"${MORPHDOC_ENGINE_BASE_IMAGE:-ghcr.io/tidaltolabs/morphdoc-server:0.4.1-full}\""
+      "ENGINE_BASE_IMAGE: \"${MORPHDOC_ENGINE_BASE_IMAGE:-ghcr.io/tidaltolabs/morphdoc-server:0.5.0-full}\""
     );
   });
 

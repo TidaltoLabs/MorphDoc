@@ -211,7 +211,7 @@ async function registerApplicationProtocol(
         if (!asset) {
           return new Response("Not found", { status: 404 });
         }
-        return new Response(asset.content, {
+        return new Response(new Uint8Array(asset.content), {
           headers: {
             "access-control-allow-origin": "*",
             "cache-control": "public, max-age=300",
@@ -238,7 +238,7 @@ async function registerApplicationProtocol(
         if (!asset) {
           return new Response("Not found", { status: 404 });
         }
-        return new Response(asset.content, {
+        return new Response(new Uint8Array(asset.content), {
           headers: {
             "access-control-allow-origin": "*",
             "cache-control": "public, max-age=31536000, immutable",

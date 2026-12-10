@@ -1,19 +1,21 @@
 import {
-  MAXIMUM_DOCX_MEDIA_BYTES,
-  MAXIMUM_DOCX_MEDIA_EDGE_PIXELS,
-  MAXIMUM_DOCX_MEDIA_PIXELS,
-  MAXIMUM_DOCX_TOTAL_MEDIA_BYTES,
   createPagedDocumentPayload,
-  docxMediaCapturePlanSchema,
   getPaperDimensionsMm,
   lengthToMillimeters,
   millimetersToCssPixels,
   resolvePageMargins,
+  type PagedDocumentPayload
+} from "@tidaltolabs/markdown-document/config";
+import {
+  MAXIMUM_DOCX_MEDIA_BYTES,
+  MAXIMUM_DOCX_MEDIA_EDGE_PIXELS,
+  MAXIMUM_DOCX_MEDIA_PIXELS,
+  MAXIMUM_DOCX_TOTAL_MEDIA_BYTES,
+  docxMediaCapturePlanSchema,
   type DocxMediaCapturePlan,
   type DocxPngMediaResource,
-  type PagedDocumentPayload,
   type PreparedDocxMedia
-} from "@tidaltolabs/morphdoc-core";
+} from "@tidaltolabs/markdown-docx/config";
 import type { PreparedDocxExport } from "./application-service.js";
 
 export interface DocxMediaRenderDimensions {

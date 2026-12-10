@@ -3,9 +3,9 @@ import type {
   FooterConfig,
   HeaderConfig,
   PageMargins,
-  RenderedMarkdownDocument,
-  ThemeCategory
-} from "@tidaltolabs/morphdoc-core";
+  RenderedMarkdownDocument
+} from "@tidaltolabs/markdown-document/config";
+import type { ThemeCategory } from "@tidaltolabs/markdown-docx/config";
 
 export interface ThemeSummary {
   id: string;

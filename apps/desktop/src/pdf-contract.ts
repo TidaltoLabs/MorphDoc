@@ -4,7 +4,7 @@ import {
   themeFeatureSchema,
   type PagedDocumentPayload,
   type PagedDocumentRenderResult
-} from "@tidaltolabs/morphdoc-core";
+} from "@tidaltolabs/markdown-document/config";
 import {
   createElectronPrintOptions,
   type ElectronPdfPrintOptions

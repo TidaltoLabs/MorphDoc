@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  defaultExportConfig,
-  type DocxCapability,
-  type PreparedDocxMedia,
-  type ThemeManifest
-} from "@tidaltolabs/morphdoc-core";
+import { defaultExportConfig } from "@tidaltolabs/markdown-document/config";
+import type {
+  DocxCapability,
+  PreparedDocxMedia,
+  ThemeManifest
+} from "@tidaltolabs/markdown-docx/config";
 import type {
   PandocDocxConversionInput,
   PandocDocxConversionResult,

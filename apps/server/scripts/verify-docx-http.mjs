@@ -2,10 +2,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  DOCX_MIME_TYPE,
-  defaultExportConfig
-} from "@tidaltolabs/morphdoc-core";
+import { defaultExportConfig } from "@tidaltolabs/markdown-document/config";
+import { DOCX_MIME_TYPE } from "@tidaltolabs/markdown-docx/config";
 import { inspectDocxAcceptance } from "@tidaltolabs/markdown-docx/engine";
 import { DOCX_STYLE_SLOTS } from "@tidaltolabs/markdown-docx/theme";
 import { buildApp } from "../dist/app.js";

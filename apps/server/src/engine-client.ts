@@ -1,21 +1,60 @@
 /**
  * 渲染引擎客户端适配层（连接 `@tidaltolabs/morphdoc-server`）：
  * - 当配置了 `ENGINE_SERVER_URL`（如容器内双进程协同或独立无头集群部署）时，
- *   通过 HTTP 将 PDF / DOCX 渲染与能力探测转发至独立 `morphdoc-server` 实例；
+ *   通过 HTTP 将主题清单/CSS/资产、字体包、Markdown 结构化渲染与 PDF/DOCX 导出转发至独立 `morphdoc-server` 实例；
  * - 未配置 `ENGINE_SERVER_URL`（如 `pnpm dev` / 本地测试 / E2E 环境）时，
  *   在进程内按需懒启动 `@tidaltolabs/morphdoc-server` 回环实例并复用同一 HTTP 协议，
- *   使 `@tidaltolabs/morphdoc-web-server` 彻底剥离 Playwright 与 Pandoc/Chromium 直接依赖。
+ *   使 `@tidaltolabs/morphdoc-web-server` 彻底剥离应用引擎、Playwright 与 Pandoc/Chromium 直接依赖。
  */
+import type {
+  DocumentProfileName,
+  ExportConfig,
+  RenderedMarkdownDocument,
+  ThemePageDefaults
+} from "@tidaltolabs/markdown-document/config";
 import {
   DOCX_PANDOC_VERSION,
   type DocxCapability,
-  type ExportConfig
-} from "@tidaltolabs/morphdoc-core";
+  type ThemeCategory
+} from "@tidaltolabs/markdown-docx/config";
 import {
   createMorphdocServer,
   loadConfig,
   type CreatedServer
 } from "@tidaltolabs/morphdoc-server";
+
+export interface EngineThemeSummary {
+  id: string;
+  name: string;
+  version: string;
+  description: string;
+  category: ThemeCategory;
+  compatibleProfiles: DocumentProfileName[];
+  pageDefaults?: ThemePageDefaults | undefined;
+  defaultCover?: boolean | undefined;
+  bundled: boolean;
+  source: "bundled" | "local";
+}
+
+export interface EngineThemeAsset {
+  content: Buffer;
+  contentType: string;
+}
+
+export interface EngineFontPackAsset {
+  content: Buffer;
+  contentType: string;
+  etag?: string | undefined;
+}
+
+export interface EngineDocumentRenderRequest {
+  markdown: string;
+  language?: string | undefined;
+  resources?: unknown;
+  includeCover?: boolean | undefined;
+  breaks?: boolean | undefined;
+  enableBlockStyler?: boolean | undefined;
+}
 
 export interface EngineRenderRequest {
   markdown: string;
@@ -44,6 +83,21 @@ export interface EngineDocxResult {
 
 export interface MorphdocEngineClient {
   getDocxCapability(): Promise<DocxCapability>;
+  listThemes(): Promise<{ themes: EngineThemeSummary[] }>;
+  getThemeCss(themeId: string): Promise<string | undefined>;
+  getThemeAsset(
+    themeId: string,
+    assetPath: string
+  ): Promise<EngineThemeAsset | undefined>;
+  getFontPackAsset(
+    packId: string,
+    packVersion: string,
+    faceId: string
+  ): Promise<EngineFontPackAsset | undefined>;
+  renderDocument(
+    request: EngineDocumentRenderRequest,
+    signal?: AbortSignal
+  ): Promise<RenderedMarkdownDocument>;
   generatePdf(
     request: EngineRenderRequest,
     signal?: AbortSignal
@@ -87,6 +141,14 @@ function parseNonNegativeInt(headerValue: string | null, fallback = 0): number {
 
 function normalizeBaseUrl(rawUrl: string): string {
   return rawUrl.trim().replace(/\/+$/u, "");
+}
+
+function encodeAssetPath(assetPath: string): string {
+  return assetPath
+    .split("/")
+    .filter((segment) => segment.length > 0)
+    .map((segment) => encodeURIComponent(segment))
+    .join("/");
 }
 
 function buildEngineRenderBody(request: EngineRenderRequest) {
@@ -254,6 +316,45 @@ function mapDocxFailure(
   );
 }
 
+function mapDocumentRenderFailure(
+  status: number,
+  payload: { error?: string; message?: string }
+): EngineRequestError {
+  const message = payload.message?.trim();
+  if (status === 413) {
+    return new EngineRequestError(
+      413,
+      "MARKDOWN_TOO_LARGE",
+      message || "Markdown 内容不能超过 1.5 MB",
+      false
+    );
+  }
+  if (status === 400) {
+    return new EngineRequestError(
+      400,
+      payload.error && payload.error !== "BAD_REQUEST" && payload.error !== "VALIDATION_ERROR"
+        ? payload.error
+        : "INVALID_DOCUMENT_RENDER_REQUEST",
+      message || "Markdown 渲染请求无效",
+      false
+    );
+  }
+  if (status === 503) {
+    return new EngineRequestError(
+      503,
+      "RENDER_ENGINE_UNAVAILABLE",
+      message || "渲染引擎服务暂不可用",
+      true
+    );
+  }
+  return new EngineRequestError(
+    status >= 400 && status < 600 ? status : 500,
+    payload.error || "DOCUMENT_RENDER_FAILED",
+    message || "Markdown 渲染失败",
+    false
+  );
+}
+
 /**
  * 创建面向 `@tidaltolabs/morphdoc-server` 的渲染引擎客户端。
  */
@@ -376,6 +477,224 @@ export function createMorphdocEngineClient(
       }
     },
 
+    async listThemes(): Promise<{ themes: EngineThemeSummary[] }> {
+      let response: Response;
+      try {
+        const baseUrl = await ensureBaseUrl();
+        response = await fetchFn(`${baseUrl}/api/v1/themes`, {
+          headers: authHeaders(),
+          signal: AbortSignal.timeout(5_000)
+        });
+      } catch {
+        throw new EngineRequestError(
+          503,
+          "RENDER_ENGINE_UNAVAILABLE",
+          "渲染引擎服务暂不可达，无法加载主题列表",
+          true
+        );
+      }
+      if (!response.ok) {
+        const payload = await readErrorPayload(response);
+        throw new EngineRequestError(
+          response.status,
+          payload.error || "THEMES_UNAVAILABLE",
+          payload.message || "无法加载主题清单",
+          response.status >= 500
+        );
+      }
+      return (await response.json()) as { themes: EngineThemeSummary[] };
+    },
+
+    async getThemeCss(themeId: string): Promise<string | undefined> {
+      let response: Response;
+      try {
+        const baseUrl = await ensureBaseUrl();
+        response = await fetchFn(
+          `${baseUrl}/api/v1/themes/${encodeURIComponent(themeId)}/css?assetPrefix=/api`,
+          {
+            headers: authHeaders(),
+            signal: AbortSignal.timeout(10_000)
+          }
+        );
+      } catch {
+        throw new EngineRequestError(
+          503,
+          "RENDER_ENGINE_UNAVAILABLE",
+          "渲染引擎服务暂不可达，无法加载主题样式",
+          true
+        );
+      }
+      if (response.status === 404) {
+        return undefined;
+      }
+      if (!response.ok) {
+        const payload = await readErrorPayload(response);
+        throw new EngineRequestError(
+          response.status,
+          payload.error || "THEME_CSS_UNAVAILABLE",
+          payload.message || "无法加载主题样式",
+          response.status >= 500
+        );
+      }
+      return response.text();
+    },
+
+    async getThemeAsset(
+      themeId: string,
+      assetPath: string
+    ): Promise<EngineThemeAsset | undefined> {
+      const encodedPath = encodeAssetPath(assetPath);
+      if (!encodedPath) {
+        return undefined;
+      }
+      let response: Response;
+      try {
+        const baseUrl = await ensureBaseUrl();
+        response = await fetchFn(
+          `${baseUrl}/api/v1/themes/${encodeURIComponent(themeId)}/assets/${encodedPath}`,
+          {
+            headers: authHeaders(),
+            signal: AbortSignal.timeout(10_000)
+          }
+        );
+      } catch {
+        throw new EngineRequestError(
+          503,
+          "RENDER_ENGINE_UNAVAILABLE",
+          "渲染引擎服务暂不可达，无法加载主题资源",
+          true
+        );
+      }
+      if (response.status === 404) {
+        return undefined;
+      }
+      if (response.status === 403) {
+        const payload = await readErrorPayload(response);
+        throw new EngineRequestError(
+          403,
+          payload.error || "THEME_ASSET_FORBIDDEN",
+          payload.message || "主题资源路径不被允许",
+          false
+        );
+      }
+      if (!response.ok) {
+        const payload = await readErrorPayload(response);
+        throw new EngineRequestError(
+          response.status,
+          payload.error || "THEME_ASSET_UNAVAILABLE",
+          payload.message || "无法加载主题资源",
+          response.status >= 500
+        );
+      }
+      return {
+        content: Buffer.from(await response.arrayBuffer()),
+        contentType:
+          response.headers.get("content-type") ?? "application/octet-stream"
+      };
+    },
+
+    async getFontPackAsset(
+      packId: string,
+      packVersion: string,
+      faceId: string
+    ): Promise<EngineFontPackAsset | undefined> {
+      let response: Response;
+      try {
+        const baseUrl = await ensureBaseUrl();
+        response = await fetchFn(
+          `${baseUrl}/api/v1/font-packs/${encodeURIComponent(packId)}/${encodeURIComponent(packVersion)}/${encodeURIComponent(faceId)}/web`,
+          {
+            headers: authHeaders(),
+            signal: AbortSignal.timeout(10_000)
+          }
+        );
+      } catch {
+        throw new EngineRequestError(
+          503,
+          "RENDER_ENGINE_UNAVAILABLE",
+          "渲染引擎服务暂不可达，无法加载字体包资源",
+          true
+        );
+      }
+      if (response.status === 404) {
+        return undefined;
+      }
+      if (!response.ok) {
+        const payload = await readErrorPayload(response);
+        throw new EngineRequestError(
+          response.status,
+          payload.error || "FONT_PACK_ASSET_UNAVAILABLE",
+          payload.message || "无法加载字体包资源",
+          response.status >= 500
+        );
+      }
+      const etag = response.headers.get("etag") ?? undefined;
+      return {
+        content: Buffer.from(await response.arrayBuffer()),
+        contentType: response.headers.get("content-type") ?? "font/woff2",
+        ...(etag ? { etag } : {})
+      };
+    },
+
+    async renderDocument(
+      request: EngineDocumentRenderRequest,
+      signal?: AbortSignal
+    ): Promise<RenderedMarkdownDocument> {
+      let response: Response;
+      try {
+        const baseUrl = await ensureBaseUrl();
+        response = await fetchFn(`${baseUrl}/api/v1/render/document`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            ...authHeaders()
+          },
+          body: JSON.stringify({
+            markdown: request.markdown,
+            ...(request.language !== undefined
+              ? { language: request.language }
+              : {}),
+            ...(request.resources !== undefined
+              ? { resources: request.resources }
+              : {}),
+            ...(request.includeCover !== undefined
+              ? { includeCover: request.includeCover }
+              : {}),
+            ...(request.breaks !== undefined ? { breaks: request.breaks } : {}),
+            ...(request.enableBlockStyler !== undefined
+              ? { enableBlockStyler: request.enableBlockStyler }
+              : {})
+          }),
+          ...(signal ? { signal } : {})
+        });
+      } catch (error) {
+        if (error instanceof EngineRequestError) {
+          throw error;
+        }
+        if (signal?.aborted || isAbortError(error)) {
+          throw new EngineRequestError(
+            499,
+            "DOCUMENT_RENDER_ABORTED",
+            "文档渲染请求已取消",
+            false
+          );
+        }
+        throw new EngineRequestError(
+          503,
+          "RENDER_ENGINE_UNAVAILABLE",
+          "渲染引擎服务暂不可达，请稍后重试",
+          true
+        );
+      }
+
+      if (!response.ok) {
+        const payload = await readErrorPayload(response);
+        throw mapDocumentRenderFailure(response.status, payload);
+      }
+
+      return (await response.json()) as RenderedMarkdownDocument;
+    },
+
     async generatePdf(
       request: EngineRenderRequest,
       signal?: AbortSignal
@@ -397,7 +716,12 @@ export function createMorphdocEngineClient(
           throw error;
         }
         if (signal?.aborted || isAbortError(error)) {
-          throw new EngineRequestError(499, "PDF_RENDER_ABORTED", "PDF 渲染请求已取消", false);
+          throw new EngineRequestError(
+            499,
+            "PDF_RENDER_ABORTED",
+            "PDF 渲染请求已取消",
+            false
+          );
         }
         throw new EngineRequestError(
           503,
@@ -455,7 +779,12 @@ export function createMorphdocEngineClient(
           throw error;
         }
         if (signal?.aborted || isAbortError(error)) {
-          throw new EngineRequestError(499, "DOCX_RENDER_ABORTED", "DOCX 导出请求已取消", false);
+          throw new EngineRequestError(
+            499,
+            "DOCX_RENDER_ABORTED",
+            "DOCX 导出请求已取消",
+            false
+          );
         }
         throw new EngineRequestError(
           503,

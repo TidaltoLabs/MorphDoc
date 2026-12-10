@@ -9,12 +9,11 @@ import {
   createPdfContentDisposition,
   createPdfFileName
 } from "../src/app.js";
-import { createThemeRegistry } from "@tidaltolabs/morphdoc-application";
 import {
   EngineRequestError,
   type MorphdocEngineClient
 } from "../src/engine-client.js";
-import { defaultExportConfig } from "@tidaltolabs/morphdoc-core";
+import { defaultExportConfig } from "@tidaltolabs/markdown-document/config";
 
 let app: FastifyInstance | undefined;
 let temporaryDirectory: string | undefined;
@@ -113,6 +112,32 @@ function createMockEngineClient(
       status: "available" as const,
       expectedVersion: "3.9.0.2",
       detectedVersion: "3.9.0.2"
+    })),
+    listThemes: vi.fn(async () => ({ themes: [] })),
+    getThemeCss: vi.fn(async () => "#write { color: #333; }"),
+    getThemeAsset: vi.fn(async () => undefined),
+    getFontPackAsset: vi.fn(async () => undefined),
+    renderDocument: vi.fn(async (req) => ({
+      rendererVersion: 1,
+      articleHtml: `<article id="write">${req.markdown}</article>`,
+      bodyHtml: `<p>${req.markdown}</p>`,
+      metadata: {
+        title: "测试文档",
+        author: "",
+        subject: "",
+        keywords: [],
+        language: req.language ?? "zh-CN"
+      },
+      semanticDocument: {
+        schemaVersion: 1,
+        titlePolicy: {
+          metadataTitle: "suppress",
+          firstBodyHeading: "keep"
+        },
+        regions: []
+      },
+      features: [],
+      warnings: []
     })),
     generatePdf: vi.fn(async () => ({
       pdf: Buffer.from("%PDF-test"),
@@ -229,7 +254,7 @@ describe("预览 API", () => {
       url: "/api/themes/gov-red-standard/css"
     });
     expect(cssResponse.statusCode).toBe(200);
-    expect(cssResponse.body).toContain("morphdoc-font-packs:official-cjk@1.0.0");
+    expect(cssResponse.body).toContain("morphdoc-font-packs: official-cjk@1.0.0");
     expect(cssResponse.body).toContain(
       "/api/font-packs/official-cjk/1.0.0/serif-regular/web?v="
     );
@@ -294,7 +319,6 @@ describe("预览 API", () => {
 
     app = buildApp({
       localThemeRoot: temporaryDirectory,
-      engineClient: createMockEngineClient(),
       logger: false
     });
     const themesResponse = await app.inject({
@@ -335,147 +359,6 @@ describe("预览 API", () => {
     expect(assetResponse.statusCode).toBe(200);
     expect(assetResponse.headers["content-type"]).toContain("font/woff2");
     expect(assetResponse.rawPayload).toEqual(Buffer.from([0, 1, 2, 3]));
-  });
-
-  it("拒绝主题 CSS 循环导入", async () => {
-    temporaryDirectory = await mkdtemp(join(tmpdir(), "morphdoc-theme-"));
-    const bundledRoot = join(temporaryDirectory, "bundled");
-    const localRoot = join(temporaryDirectory, "local");
-    const themeDirectory = join(localRoot, "cycle-test");
-    await mkdir(bundledRoot, { recursive: true });
-    await mkdir(themeDirectory, { recursive: true });
-    await writeFile(
-      join(themeDirectory, "theme.json"),
-      JSON.stringify(localThemeManifest("cycle-test")),
-      "utf8"
-    );
-    await writeFile(
-      join(themeDirectory, "theme.css"),
-      '@import "nested.css";',
-      "utf8"
-    );
-    await writeFile(
-      join(themeDirectory, "nested.css"),
-      '@import "theme.css";',
-      "utf8"
-    );
-
-    const registry = createThemeRegistry({ bundledRoot, localRoot });
-    await expect(registry.getCss("cycle-test")).rejects.toThrow(
-      "主题 CSS 存在循环引用"
-    );
-  });
-
-  it("忽略无效本地主题而不影响其他主题", async () => {
-    temporaryDirectory = await mkdtemp(join(tmpdir(), "morphdoc-theme-"));
-    const bundledRoot = join(temporaryDirectory, "bundled");
-    const localRoot = join(temporaryDirectory, "local");
-    const validThemeRoot = join(localRoot, "valid-theme");
-    const invalidThemeRoot = join(localRoot, "invalid-theme");
-    await mkdir(bundledRoot, { recursive: true });
-    await mkdir(validThemeRoot, { recursive: true });
-    await mkdir(invalidThemeRoot, { recursive: true });
-    await writeFile(
-      join(validThemeRoot, "theme.json"),
-      JSON.stringify(localThemeManifest("valid-theme")),
-      "utf8"
-    );
-    await writeFile(
-      join(validThemeRoot, "theme.css"),
-      "#write { color: #333; }",
-      "utf8"
-    );
-    const onWarning = vi.fn();
-    const registry = createThemeRegistry({
-      bundledRoot,
-      localRoot,
-      onWarning
-    });
-
-    await expect(registry.list()).resolves.toEqual([
-      expect.objectContaining({
-        manifest: expect.objectContaining({ id: "valid-theme" })
-      })
-    ]);
-    expect(onWarning).toHaveBeenCalledWith(
-      expect.stringContaining("invalid-theme")
-    );
-  });
-
-  it("缓存主题目录扫描并支持主动失效", async () => {
-    temporaryDirectory = await mkdtemp(join(tmpdir(), "morphdoc-theme-"));
-    const bundledRoot = join(temporaryDirectory, "bundled");
-    const localRoot = join(temporaryDirectory, "local");
-    const firstThemeRoot = join(localRoot, "first-theme");
-    const secondThemeRoot = join(localRoot, "second-theme");
-    await mkdir(bundledRoot, { recursive: true });
-    await mkdir(firstThemeRoot, { recursive: true });
-    await writeFile(
-      join(firstThemeRoot, "theme.json"),
-      JSON.stringify(localThemeManifest("first-theme")),
-      "utf8"
-    );
-    await writeFile(
-      join(firstThemeRoot, "theme.css"),
-      "#write { color: #333; }",
-      "utf8"
-    );
-
-    const registry = createThemeRegistry({
-      bundledRoot,
-      localRoot,
-      cacheTtlMs: 60_000
-    });
-    await expect(registry.list()).resolves.toHaveLength(1);
-
-    await mkdir(secondThemeRoot, { recursive: true });
-    await writeFile(
-      join(secondThemeRoot, "theme.json"),
-      JSON.stringify(localThemeManifest("second-theme")),
-      "utf8"
-    );
-    await writeFile(
-      join(secondThemeRoot, "theme.css"),
-      "#write { color: #666; }",
-      "utf8"
-    );
-    await expect(registry.list()).resolves.toHaveLength(1);
-
-    registry.invalidate();
-    await expect(registry.list()).resolves.toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          manifest: expect.objectContaining({ id: "first-theme" })
-        }),
-        expect.objectContaining({
-          manifest: expect.objectContaining({ id: "second-theme" })
-        })
-      ])
-    );
-  });
-
-  it("拒绝主题 CSS 导入外部地址", async () => {
-    temporaryDirectory = await mkdtemp(join(tmpdir(), "morphdoc-theme-"));
-    const bundledRoot = join(temporaryDirectory, "bundled");
-    const localRoot = join(temporaryDirectory, "local");
-    const themeDirectory = join(localRoot, "external-test");
-    await mkdir(bundledRoot, { recursive: true });
-    await mkdir(themeDirectory, { recursive: true });
-    await writeFile(
-      join(themeDirectory, "theme.json"),
-      JSON.stringify(localThemeManifest("external-test")),
-      "utf8"
-    );
-    await writeFile(
-      join(themeDirectory, "theme.css"),
-      '@import "https://example.com/theme.css";',
-      "utf8"
-    );
-
-    const registry = createThemeRegistry({ bundledRoot, localRoot });
-    await expect(registry.getCss("external-test")).rejects.toThrow(
-      "主题 CSS 路径不安全"
-    );
   });
 });
 
@@ -613,6 +496,160 @@ describe("PDF API", () => {
     expect(response.statusCode).toBe(503);
     expect(response.headers["retry-after"]).toBe("5");
     expect(response.json().error).toBe("PDF_QUEUE_FULL");
+  });
+
+  it("前置校验无效渲染参数并映射上游引擎错误与 404 主题缺失", async () => {
+    const engineError = new EngineRequestError(
+      503,
+      "RENDER_ENGINE_UNAVAILABLE",
+      "上游服务不可用",
+      true
+    );
+    app = buildApp({
+      logger: false,
+      engineClient: createMockEngineClient({
+        listThemes: vi.fn(async () => {
+          throw engineError;
+        }),
+        getThemeCss: vi.fn(async (id) =>
+          id === "missing"
+            ? undefined
+            : id === "down"
+              ? (() => {
+                  throw engineError;
+                })()
+              : "#write {}"
+        ),
+        getThemeAsset: vi.fn(async (_id, path) => {
+          if (path === "forbidden") {
+            throw new EngineRequestError(403, "FORBIDDEN", "禁止访问");
+          }
+          throw engineError;
+        }),
+        getFontPackAsset: vi.fn(async () => {
+          throw engineError;
+        }),
+        renderDocument: vi.fn(async () => {
+          throw engineError;
+        }),
+        generatePdf: vi.fn(async () => {
+          throw new Error("unexpected");
+        })
+      })
+    });
+
+    expect((await app.inject({ method: "GET", url: "/api/themes" })).statusCode).toBe(503);
+    expect((await app.inject({ method: "GET", url: "/api/themes/missing/css" })).statusCode).toBe(404);
+    expect((await app.inject({ method: "GET", url: "/api/themes/down/css" })).statusCode).toBe(503);
+
+    const forbiddenAsset = await app.inject({
+      method: "GET",
+      url: "/api/themes/typora-like/assets/forbidden"
+    });
+    expect(forbiddenAsset.statusCode).toBe(404);
+    expect(forbiddenAsset.json().error).toBe("THEME_ASSET_NOT_FOUND");
+    expect(
+      (await app.inject({ method: "GET", url: "/api/themes/typora-like/assets/other" })).statusCode
+    ).toBe(503);
+    expect(
+      (await app.inject({ method: "GET", url: "/api/font-packs/p/1.0.0/f/web" })).statusCode
+    ).toBe(503);
+
+    const tooLarge = await app.inject({
+      method: "POST",
+      url: "/api/render",
+      payload: { markdown: "x".repeat(1_500_001) }
+    });
+    expect(tooLarge.statusCode).toBe(413);
+    expect(tooLarge.json().error).toBe("MARKDOWN_TOO_LARGE");
+
+    const badLang = await app.inject({
+      method: "POST",
+      url: "/api/render",
+      payload: { markdown: "# ok", language: 123 }
+    });
+    expect(badLang.statusCode).toBe(400);
+    expect(badLang.json().error).toBe("INVALID_LANGUAGE");
+
+    const badRes = await app.inject({
+      method: "POST",
+      url: "/api/render",
+      payload: { markdown: "# ok", resources: "bad" }
+    });
+    expect(badRes.statusCode).toBe(400);
+    expect(badRes.json().error).toBe("INVALID_IMAGE_RESOURCES");
+
+    const upstreamRenderFail = await app.inject({
+      method: "POST",
+      url: "/api/render",
+      payload: { markdown: "# ok" }
+    });
+    expect(upstreamRenderFail.statusCode).toBe(503);
+
+    const pdfMissingTheme = await app.inject({
+      method: "POST",
+      url: "/api/pdf",
+      payload: {
+        markdown: "# ok",
+        exportConfig: { ...defaultExportConfig, themeId: "missing" }
+      }
+    });
+    expect(pdfMissingTheme.statusCode).toBe(404);
+    expect(pdfMissingTheme.json().error).toBe("THEME_NOT_FOUND");
+
+    const pdfBadFile = await app.inject({
+      method: "POST",
+      url: "/api/pdf",
+      payload: {
+        markdown: "# ok",
+        fileName: "a".repeat(501),
+        exportConfig: defaultExportConfig
+      }
+    });
+    expect(pdfBadFile.statusCode).toBe(400);
+    expect(pdfBadFile.json().error).toBe("INVALID_FILE_NAME");
+
+    const pdfUnexpected = await app.inject({
+      method: "POST",
+      url: "/api/pdf",
+      payload: { markdown: "# ok", exportConfig: defaultExportConfig }
+    });
+    expect(pdfUnexpected.statusCode).toBe(500);
+    expect(pdfUnexpected.json().error).toBe("PDF_GENERATION_FAILED");
+
+    const docxMissingTheme = await app.inject({
+      method: "POST",
+      url: "/api/docx",
+      payload: {
+        markdown: "# ok",
+        exportConfig: { ...defaultExportConfig, themeId: "missing" }
+      }
+    });
+    expect(docxMissingTheme.statusCode).toBe(404);
+    expect(docxMissingTheme.json().error).toBe("THEME_NOT_FOUND");
+
+    const docxBadFrontMatter = await app.inject({
+      method: "POST",
+      url: "/api/docx",
+      payload: {
+        markdown: "---\ntitle: [未闭合\n---\n",
+        exportConfig: defaultExportConfig
+      }
+    });
+    expect(docxBadFrontMatter.statusCode).toBe(400);
+    expect(docxBadFrontMatter.json().error).toBe("INVALID_FRONT_MATTER");
+
+    const docxBadFile = await app.inject({
+      method: "POST",
+      url: "/api/docx",
+      payload: {
+        markdown: "# ok",
+        fileName: "a".repeat(501),
+        exportConfig: defaultExportConfig
+      }
+    });
+    expect(docxBadFile.statusCode).toBe(400);
+    expect(docxBadFile.json().error).toBe("INVALID_FILE_NAME");
   });
 
   it("规范化 PDF 文件名和下载响应头", () => {

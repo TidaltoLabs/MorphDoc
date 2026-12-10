@@ -6,7 +6,7 @@ import {
 import type {
   PagedDocumentPayload,
   PagedDocumentRenderResult
-} from "@tidaltolabs/morphdoc-core";
+} from "@tidaltolabs/markdown-document/config";
 import {
   PDF_RUNTIME_COMPLETE,
   PDF_RUNTIME_FAIL,

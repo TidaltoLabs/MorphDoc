@@ -1,18 +1,20 @@
 /// <reference types="vite/client" />
 
 import type {
+  DocumentProfileName,
+  PagedDocumentPayload,
+  PagedDocumentRenderResult,
+  RenderedMarkdownDocument
+} from "@tidaltolabs/markdown-document/config";
+import type {
   DocxCapability,
   DocxExportDiagnostics,
   DocxExportErrorCode,
   DocxExportRequestInput,
   DocxGenerationTimings,
   DocxMediaCapturePlan,
-  PagedDocumentPayload,
-  PagedDocumentRenderResult,
-  RenderedMarkdownDocument,
-  ThemeCategory,
-  DocumentProfileName
-} from "@tidaltolabs/morphdoc-core";
+  ThemeCategory
+} from "@tidaltolabs/markdown-docx/config";
 
 declare global {
   const __APP_VERSION__: string;
@@ -125,6 +127,10 @@ declare global {
   interface Window {
     morphDocDesktop?: DesktopApplicationBridge;
     __morphDocDesktopPdf?: DesktopPdfRuntimeBridge;
+    __morphDocRender?: (
+      payload: PagedDocumentPayload,
+      target?: "preview" | "pdf"
+    ) => Promise<PagedDocumentRenderResult>;
     __morphDocRenderDocxMedia?: (
       payload: PagedDocumentPayload,
       dimensions: {

@@ -3,7 +3,7 @@ import type {
   DocxMediaCaptureAdapter,
   DocxMediaCaptureRequest
 } from "@tidaltolabs/morphdoc-application";
-import type { DocxMediaCapturePlan } from "@tidaltolabs/morphdoc-core";
+import type { DocxMediaCapturePlan } from "@tidaltolabs/markdown-docx/config";
 
 interface CaptureScreenshotResult {
   data: string;

@@ -21,10 +21,8 @@ import {
   createApplicationService,
   createThemeRegistry
 } from "../src/index.js";
-import {
-  MAXIMUM_DOCX_MARKDOWN_LENGTH,
-  defaultExportConfig
-} from "@tidaltolabs/morphdoc-core";
+import { defaultExportConfig } from "@tidaltolabs/markdown-document/config";
+import { MAXIMUM_DOCX_MARKDOWN_LENGTH } from "@tidaltolabs/markdown-docx/config";
 
 let temporaryDirectory: string | undefined;
 

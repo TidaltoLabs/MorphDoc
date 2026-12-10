@@ -81,7 +81,7 @@ pnpm run verify:docker-font-pack
 | 环境变量 | 默认值 | 说明 |
 | --- | ---: | --- |
 | `MORPHDOC_IMAGE` | `ghcr.io/tidaltolabs/morphdoc:latest` | 拉取或构建的镜像标签 |
-| `MORPHDOC_ENGINE_BASE_IMAGE` | `ghcr.io/tidaltolabs/morphdoc-server:0.4.1-full` | 构建期继承的 `morphdoc-server` 全功能基座镜像 |
+| `MORPHDOC_ENGINE_BASE_IMAGE` | `ghcr.io/tidaltolabs/morphdoc-server:0.5.0-full` | 构建期继承的 `morphdoc-server` 全功能基座镜像 |
 | `MORPHDOC_PORT` | `8080` | 宿主机监听端口 |
 | `MORPHDOC_THEME_DIR` | `../.local/themes` | 宿主机本地扩展主题目录 |
 | `EMBEDDED_ENGINE_SERVER` | `1` | 是否在同容器内拉起 `@tidaltolabs/morphdoc-server`（设为 `0` 时使用外部 `ENGINE_SERVER_URL`） |

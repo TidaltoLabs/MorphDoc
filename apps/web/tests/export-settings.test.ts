@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultExportConfig } from "@tidaltolabs/morphdoc-core";
+import { defaultExportConfig } from "@tidaltolabs/markdown-document/config";
 import {
   EXPORT_CONFIG_STORAGE_KEY,
   LEGACY_EXPORT_CONFIG_V2_STORAGE_KEY,

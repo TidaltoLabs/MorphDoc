@@ -12,11 +12,9 @@
     "verify:docx-http": "node scripts/verify-docx-http.mjs"
   },
   "dependencies": {
-    "@tidaltolabs/markdown-document": "0.1.1",
-    "@tidaltolabs/markdown-docx": "0.1.0",
-    "@tidaltolabs/morphdoc-application": "workspace:*",
-    "@tidaltolabs/morphdoc-core": "workspace:*",
-    "@tidaltolabs/morphdoc-server": "0.4.1",
+    "@tidaltolabs/markdown-document": "0.2.0",
+    "@tidaltolabs/markdown-docx": "0.1.1",
+    "@tidaltolabs/morphdoc-server": "0.5.0",
     "fastify": "^5.6.2"
   },
   "devDependencies": {

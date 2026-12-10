@@ -17,10 +17,15 @@ import {
   renderPdfVisualDiffHtml,
   serializePdfVisualDiffJson
 } from "../packages/document-visual-diff/dist/index.js";
-import {
-  formatPageNumber,
-  resolvePageNumberAlignment
-} from "../packages/preview-engine/dist/index.js";
+import { formatPageNumber } from "@tidaltolabs/paging-engine";
+
+/** 根据页码配置与当前页序解析页脚对齐方向 */
+function resolvePageNumberAlignment(config, pageIndex) {
+  if (config.alignment !== "outer") {
+    return config.alignment;
+  }
+  return pageIndex % 2 === 0 ? "right" : "left";
+}
 import {
   createDocxLayoutVisualMatrixCases,
   getDocxFontGateFailures,

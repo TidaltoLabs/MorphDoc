@@ -4,7 +4,7 @@ import {
   type DocxCapability,
   type DocxExportErrorCode,
   type DocxExportResult
-} from "@tidaltolabs/morphdoc-core";
+} from "@tidaltolabs/markdown-docx/config";
 import {
   PandocDocxConversionError,
   type PandocDocxConversionInput,

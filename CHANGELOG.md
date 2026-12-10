@@ -9,6 +9,16 @@ GitHub Release 页面正文的基础；构建产物、校验和及详细验收�
 
 ## [Unreleased]
 
+## [0.8.0-beta.2] - 2026-12-11
+
+### 变更
+
+- 删除 4 个已彻底沉淀至独立生态包的冗余内部工作区（`core`、`preview-engine`、`font-pack-registry`、`font-pack-builder`），全仓库正式包结构收口为“公有底层基座 + 极简平台外壳”。
+- `apps/web` 直接消费 `@tidaltolabs/markdown-document@0.2.0/browser` 的 `DocumentPreviewRuntime` / `PagedDocumentRuntime` 与 `@tidaltolabs/markdown-docx@0.1.1/browser` 媒体捕获引擎，仅在 `apps/web/src/preview-protocol.ts` 保留 MorphDoc 专属 iframe `postMessage` 协议与查询参数解析。
+- `@tidaltolabs/morphdoc-web-server`（`apps/server`）解除对 `@tidaltolabs/morphdoc-application` 的依赖，主题清单/CSS/资源、字体包与 Markdown 结构化渲染均经 `MorphdocEngineClient` 统一代理至 `@tidaltolabs/morphdoc-server@0.5.0`；`packages/application` 仅保留供 `apps/desktop` 离线运行使用。
+- 字体包构建脚本与登记表能力全面切换至 `@tidaltolabs/markdown-font-pack@0.1.0`。
+- `deploy/Dockerfile`、`deploy/compose.yaml` 升级至全功能双架构基座 `ghcr.io/tidaltolabs/morphdoc-server:0.5.0-full`，Web 运行层不再复制任何 `packages/*` 编译产物。
+
 ## [0.8.0-beta.1] - 2026-12-10
 
 ### 新增

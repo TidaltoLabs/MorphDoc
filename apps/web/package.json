@@ -14,9 +14,9 @@
     "@codemirror/lang-markdown": "^6.5.1",
     "@codemirror/state": "^6.7.1",
     "@codemirror/view": "^6.43.7",
-    "@tidaltolabs/morphdoc-core": "workspace:*",
+    "@tidaltolabs/markdown-document": "0.2.0",
+    "@tidaltolabs/markdown-docx": "0.1.1",
     "@tidaltolabs/markdown-echarts": "0.5.3",
-    "@tidaltolabs/morphdoc-preview-engine": "workspace:*",
     "@uiw/react-codemirror": "^4.25.11",
     "highlight.js": "^11.11.1",
     "katex": "^0.19.1",
@@ -28,6 +28,7 @@
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.1",
+    "happy-dom": "20.11.1",
     "vite": "^7.2.4",
     "vitest": "^4.1.10"
   }

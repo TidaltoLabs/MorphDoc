@@ -203,7 +203,7 @@ export async function runSmoke({ image }) {
     const baseUrl = `http://127.0.0.1:${port}`;
     summary.checks.health = await waitForHealth(baseUrl, containerId);
 
-    const { defaultExportConfig } = await import("@tidaltolabs/morphdoc-core");
+    const { defaultExportConfig } = await import("@tidaltolabs/markdown-document/config");
     const response = await fetch(`${baseUrl}/api/pdf`, {
       method: "POST",
       headers: { "content-type": "application/json" },

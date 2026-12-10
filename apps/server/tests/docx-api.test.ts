@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
+import { defaultExportConfig } from "@tidaltolabs/markdown-document/config";
 import {
   DOCX_MIME_TYPE,
-  defaultExportConfig,
   type DocxCapability
-} from "@tidaltolabs/morphdoc-core";
+} from "@tidaltolabs/markdown-docx/config";
 import { buildApp } from "../src/app.js";
 import {
   EngineRequestError,
@@ -41,6 +41,32 @@ function createEngineClient(
 ): MorphdocEngineClient {
   return {
     getDocxCapability: vi.fn(async () => availableCapability),
+    listThemes: vi.fn(async () => ({ themes: [] })),
+    getThemeCss: vi.fn(async () => "#write { color: #333; }"),
+    getThemeAsset: vi.fn(async () => undefined),
+    getFontPackAsset: vi.fn(async () => undefined),
+    renderDocument: vi.fn(async (req) => ({
+      rendererVersion: 1,
+      articleHtml: `<article id="write">${req.markdown}</article>`,
+      bodyHtml: `<p>${req.markdown}</p>`,
+      metadata: {
+        title: "测试报告",
+        author: "",
+        subject: "",
+        keywords: [],
+        language: req.language ?? "zh-CN"
+      },
+      semanticDocument: {
+        schemaVersion: 1,
+        titlePolicy: {
+          metadataTitle: "suppress",
+          firstBodyHeading: "keep"
+        },
+        regions: []
+      },
+      features: [],
+      warnings: []
+    })),
     generatePdf: vi.fn(async () => ({
       pdf: Buffer.from("%PDF-1.7"),
       pageCount: 1,

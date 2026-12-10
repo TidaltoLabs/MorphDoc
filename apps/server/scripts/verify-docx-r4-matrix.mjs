@@ -3,7 +3,8 @@ import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { defaultExportConfig, themeManifestSchema } from "@tidaltolabs/morphdoc-core";
+import { defaultExportConfig } from "@tidaltolabs/markdown-document/config";
+import { themeManifestSchema } from "@tidaltolabs/markdown-docx/config";
 import { unzipSync } from "fflate";
 import matter from "gray-matter";
 import { buildApp } from "../dist/app.js";
@@ -625,39 +626,8 @@ function responseDiagnostics(response, kind) {
 
 assert(fs.existsSync(standardReportPath), "缺少本轮标准 DOCX 主题矩阵报告");
 assertFreshArtifact(
-  "Preview Engine",
-  [path.join(repositoryDirectory, "packages", "preview-engine", "src")],
-  path.join(
-    repositoryDirectory,
-    "packages",
-    "preview-engine",
-    "dist",
-    "semantic-cover-fit.js"
-  )
-);
-assertFreshArtifact(
-  "DOCX Engine",
-  [path.join(repositoryDirectory, "packages", "docx-engine", "src")],
-  path.join(
-    repositoryDirectory,
-    "packages",
-    "docx-engine",
-    "dist",
-    "document-structure-transform.js"
-  )
-);
-assertFreshArtifact(
   "Web Preview Runtime",
-  [
-    path.join(repositoryDirectory, "apps", "web", "src"),
-    path.join(
-      repositoryDirectory,
-      "packages",
-      "preview-engine",
-      "dist",
-      "semantic-cover-fit.js"
-    )
-  ],
+  [path.join(repositoryDirectory, "apps", "web", "src")],
   path.join(webDirectory, "preview-frame.html")
 );
 assert(

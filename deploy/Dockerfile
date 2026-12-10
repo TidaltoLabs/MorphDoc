@@ -1,7 +1,7 @@
 # Node 版本以仓库根目录的 .nvmrc 为准。此处的 ARG 是同一版本的字面量副本（构建参数无法读取文件），
 # 由 apps/server 的契约测试保证与 .nvmrc、compose.yaml、CI 复合 action 一致。
 ARG NODE_BASE_IMAGE=node:26.13.1-bookworm-slim
-ARG ENGINE_BASE_IMAGE=ghcr.io/tidaltolabs/morphdoc-server:0.4.1-full
+ARG ENGINE_BASE_IMAGE=ghcr.io/tidaltolabs/morphdoc-server:0.5.0-full
 
 FROM ${NODE_BASE_IMAGE} AS build
 
@@ -21,11 +21,7 @@ COPY apps/desktop/package.json apps/desktop/package.json
 COPY apps/server/package.json apps/server/package.json
 COPY apps/web/package.json apps/web/package.json
 COPY packages/application/package.json packages/application/package.json
-COPY packages/core/package.json packages/core/package.json
 COPY packages/document-visual-diff/package.json packages/document-visual-diff/package.json
-COPY packages/font-pack-builder/package.json packages/font-pack-builder/package.json
-COPY packages/font-pack-registry/package.json packages/font-pack-registry/package.json
-COPY packages/preview-engine/package.json packages/preview-engine/package.json
 RUN pnpm install --frozen-lockfile
 
 COPY tsconfig.base.json product.json ./
@@ -33,11 +29,7 @@ COPY apps ./apps
 COPY packages ./packages
 COPY logos ./logos
 COPY samples ./samples
-RUN pnpm --filter @tidaltolabs/morphdoc-core run build \
-    && pnpm --filter @tidaltolabs/morphdoc-font-pack-registry run build \
-    && pnpm --filter @tidaltolabs/morphdoc-preview-engine run build \
-    && pnpm --filter @tidaltolabs/morphdoc-application run build \
-    && pnpm --filter @tidaltolabs/morphdoc-web run build \
+RUN pnpm --filter @tidaltolabs/morphdoc-web run build \
     && pnpm --filter @tidaltolabs/morphdoc-web-server run build
 
 FROM ${NODE_BASE_IMAGE} AS production-dependencies
@@ -58,11 +50,7 @@ COPY apps/desktop/package.json apps/desktop/package.json
 COPY apps/server/package.json apps/server/package.json
 COPY apps/web/package.json apps/web/package.json
 COPY packages/application/package.json packages/application/package.json
-COPY packages/core/package.json packages/core/package.json
 COPY packages/document-visual-diff/package.json packages/document-visual-diff/package.json
-COPY packages/font-pack-builder/package.json packages/font-pack-builder/package.json
-COPY packages/font-pack-registry/package.json packages/font-pack-registry/package.json
-COPY packages/preview-engine/package.json packages/preview-engine/package.json
 RUN pnpm install --frozen-lockfile --prod --filter @tidaltolabs/morphdoc-web-server...
 # pnpm 的 workspace 包各自持有 node_modules，其符号链接使用相对路径指向根的 .pnpm 存储。
 # 运行层只复制根 node_modules 会使这些链接断开（服务报 Cannot find package fastify）。
@@ -93,18 +81,10 @@ WORKDIR /opt/morphdoc
 COPY --chown=node:node package.json ./
 COPY --chown=node:node apps/server/package.json apps/server/package.json
 COPY --chown=node:node apps/web/package.json apps/web/package.json
-COPY --chown=node:node packages/core/package.json packages/core/package.json
-COPY --chown=node:node packages/font-pack-registry/package.json packages/font-pack-registry/package.json
-COPY --chown=node:node packages/application/package.json packages/application/package.json
-COPY --chown=node:node packages/preview-engine/package.json packages/preview-engine/package.json
 COPY --chown=node:node --from=production-dependencies /app-deps/ ./
 
 COPY --chown=node:node --from=build /app/apps/server/dist ./apps/server/dist
 COPY --chown=node:node --from=build /app/apps/web/dist ./apps/web/dist
-COPY --chown=node:node --from=build /app/packages/core/dist ./packages/core/dist
-COPY --chown=node:node --from=build /app/packages/font-pack-registry/dist ./packages/font-pack-registry/dist
-COPY --chown=node:node --from=build /app/packages/application/dist ./packages/application/dist
-COPY --chown=node:node --from=build /app/packages/preview-engine/dist ./packages/preview-engine/dist
 COPY --chown=node:node --from=build /app/samples ./samples
 COPY --chown=node:node themes ./themes
 COPY --chown=node:node output/font-packs/root /opt/morphdoc/.local/font-packs

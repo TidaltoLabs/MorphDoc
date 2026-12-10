@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { defaultExportConfig } from "@tidaltolabs/markdown-document/config";
 import {
   DOCX_MIME_TYPE,
-  defaultExportConfig,
   type DocxCapability
-} from "@tidaltolabs/morphdoc-core";
+} from "@tidaltolabs/markdown-docx/config";
 import {
   createDocxDiagnosticsMessage,
   getDocxCapability,

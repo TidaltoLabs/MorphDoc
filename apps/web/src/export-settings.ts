@@ -2,7 +2,7 @@ import {
   defaultExportConfig,
   exportConfigSchema,
   type ExportConfig
-} from "@tidaltolabs/morphdoc-core";
+} from "@tidaltolabs/markdown-document/config";
 
 export const EXPORT_CONFIG_STORAGE_KEY = "morphdoc.export-config.v4";
 export const LEGACY_EXPORT_CONFIG_V3_STORAGE_KEY =

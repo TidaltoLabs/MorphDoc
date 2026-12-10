@@ -11,7 +11,7 @@ import {
   type DocxThemeStyleSnapshot
 } from "@tidaltolabs/markdown-docx/theme";
 import type { PreparedDocxExport } from "./application-service.js";
-import { SHARED_HIGHLIGHT_CSS } from "@tidaltolabs/morphdoc-preview-engine";
+import { SHARED_HIGHLIGHT_CSS } from "@tidaltolabs/markdown-document/browser";
 
 export interface PreparedDocxThemeTokens {
   tokens: DocxThemeTokenSet;

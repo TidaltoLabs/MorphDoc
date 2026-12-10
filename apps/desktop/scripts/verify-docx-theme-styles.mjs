@@ -3,7 +3,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createApplicationService } from "@tidaltolabs/morphdoc-application";
-import { defaultExportConfig } from "@tidaltolabs/morphdoc-core";
+import { defaultExportConfig } from "@tidaltolabs/markdown-document/config";
 import {
   DOCX_STYLE_SLOT_NAMES,
   createDocxThemeStyleCaptureScript,

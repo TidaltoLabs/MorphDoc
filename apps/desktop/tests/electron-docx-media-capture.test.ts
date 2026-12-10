@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import type { WebContents } from "electron";
 import {
   createPagedDocumentPayload,
-  defaultExportConfig,
-  type DocxMediaCapturePlan
-} from "@tidaltolabs/morphdoc-core";
+  defaultExportConfig
+} from "@tidaltolabs/markdown-document/config";
+import type { DocxMediaCapturePlan } from "@tidaltolabs/markdown-docx/config";
 import { captureDocxMediaWithElectronWebContents } from "../src/electron-docx-media-capture.js";
 
 const plan: DocxMediaCapturePlan = {

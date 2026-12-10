@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { RenderedMarkdownDocument } from "@tidaltolabs/morphdoc-core";
+import type { RenderedMarkdownDocument } from "@tidaltolabs/markdown-document/config";
 import { renderMarkdownDocument } from "./application-backend";
 import type { MarkdownImageResource } from "./application-backend";
 
