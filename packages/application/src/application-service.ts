@@ -7,7 +7,7 @@ import {
   docxExportRequestSchema,
   type DocxExportRequest,
   type ThemeManifest
-} from "@tidaltolabs/morphdoc-core";
+} from "@tidaltolabs/markdown-docx/config";
 import type { DocxFontSource } from "@tidaltolabs/markdown-docx/engine";
 import {
   createThemeRegistry,

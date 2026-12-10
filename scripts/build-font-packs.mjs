@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 import {
   buildFontPack,
   verifyFontPack
-} from "../packages/font-pack-builder/dist/index.js";
-import { discoverFontPacks } from "../packages/font-pack-registry/dist/index.js";
+} from "@tidaltolabs/markdown-font-pack/builder";
+import { discoverFontPacks } from "@tidaltolabs/markdown-font-pack";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const bundlePath = join(repositoryRoot, "font-packs", "bundle.json");

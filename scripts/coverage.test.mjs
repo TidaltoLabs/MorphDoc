@@ -9,12 +9,12 @@ import {
 
 test("parseTestSteps 按出现顺序提取 test 与 build 步骤并忽略其他命令", () => {
   const script =
-    "pnpm run test:release-stage && pnpm --filter @tidaltolabs/morphdoc-core run test && " +
-    "node --test scripts/a.test.mjs && pnpm --filter @tidaltolabs/morphdoc-core run build && " +
+    "pnpm run test:release-stage && pnpm --filter @tidaltolabs/morphdoc-web run test && " +
+    "node --test scripts/a.test.mjs && pnpm --filter @tidaltolabs/morphdoc-web run build && " +
     "pnpm --filter @tidaltolabs/morphdoc-application run test";
   assert.deepEqual(parseTestSteps(script), [
-    { pkg: "@tidaltolabs/morphdoc-core", command: "test" },
-    { pkg: "@tidaltolabs/morphdoc-core", command: "build" },
+    { pkg: "@tidaltolabs/morphdoc-web", command: "test" },
+    { pkg: "@tidaltolabs/morphdoc-web", command: "build" },
     { pkg: "@tidaltolabs/morphdoc-application", command: "test" }
   ]);
 });

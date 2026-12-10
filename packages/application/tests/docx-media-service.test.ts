@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import {
-  defaultExportConfig,
-  type DocxMediaCapturePlan,
-  type ThemeManifest
-} from "@tidaltolabs/morphdoc-core";
+import { defaultExportConfig } from "@tidaltolabs/markdown-document/config";
+import type {
+  DocxMediaCapturePlan,
+  ThemeManifest
+} from "@tidaltolabs/markdown-docx/config";
 import {
   getDocxMediaRenderDimensions,
   prepareDocxMedia,

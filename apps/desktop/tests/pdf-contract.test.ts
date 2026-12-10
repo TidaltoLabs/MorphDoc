@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createPagedDocumentPayload,
   defaultExportConfig
-} from "@tidaltolabs/morphdoc-core";
+} from "@tidaltolabs/markdown-document/config";
 import {
   createElectronPdfPrintOptions,
   isAllowedPdfRuntimeUrl,

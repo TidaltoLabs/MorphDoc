@@ -161,7 +161,7 @@ jobs:
           LOWER_REPO=$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
           echo "image=ghcr.io/${LOWER_REPO}" >> "$GITHUB_OUTPUT"
 
-      # Dockerfile 会复制 output/font-packs/root，并同步构建 @tidaltolabs/morphdoc-core 供冒烟脚本读取默认配置
+      # Dockerfile 会复制 output/font-packs/root 字体包目录
       - name: Build font packs
         run: pnpm run build:font-pack
 

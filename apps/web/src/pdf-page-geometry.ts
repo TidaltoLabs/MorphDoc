@@ -1,7 +1,7 @@
 import {
   CSS_PIXELS_PER_INCH,
   PDF_POINTS_PER_INCH
-} from "@tidaltolabs/morphdoc-core";
+} from "@tidaltolabs/markdown-document/config";
 
 export const PDF_PAGE_CSS_SCALE =
   CSS_PIXELS_PER_INCH / PDF_POINTS_PER_INCH;

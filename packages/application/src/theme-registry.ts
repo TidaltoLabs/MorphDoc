@@ -20,7 +20,7 @@ import {
   themeManifestSchema,
   type DocxFontFace,
   type ThemeManifest
-} from "@tidaltolabs/morphdoc-core";
+} from "@tidaltolabs/markdown-docx/config";
 import {
   discoverFontPacks,
   readInstalledFontPackAsset,
@@ -29,7 +29,7 @@ import {
   type FontPackFaceRequest,
   type FontPackRegistryResult,
   type ResolvedFontPackFace
-} from "@tidaltolabs/morphdoc-font-pack-registry";
+} from "@tidaltolabs/markdown-font-pack";
 
 export interface ThemeRecord {
   manifest: ThemeManifest;

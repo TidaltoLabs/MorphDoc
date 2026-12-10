@@ -1,4 +1,7 @@
-import { defaultExportConfig, type PagedDocumentPayload } from "@tidaltolabs/morphdoc-core";
+import {
+  defaultExportConfig,
+  type PagedDocumentPayload
+} from "@tidaltolabs/markdown-document/config";
 import { expect, it, vi } from "vitest";
 import {
   PDF_RUNTIME_COMPLETE,

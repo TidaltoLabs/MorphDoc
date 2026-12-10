@@ -65,8 +65,6 @@ describe("桌面发行构建链", () => {
     const desktopManifest = readManifest(`${desktopRoot}/package.json`);
     const webBuild = rootManifest.scripts?.["build:web-runtime"] ?? "";
     const expectedWorkspaces = [
-      "@tidaltolabs/morphdoc-core",
-      "@tidaltolabs/morphdoc-preview-engine",
       "@tidaltolabs/morphdoc-application",
       "@tidaltolabs/morphdoc-web"
     ];

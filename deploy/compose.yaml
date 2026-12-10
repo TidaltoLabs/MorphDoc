@@ -7,7 +7,7 @@ services:
       dockerfile: deploy/Dockerfile
       args:
         NODE_BASE_IMAGE: "node:26.13.1-bookworm-slim"
-        ENGINE_BASE_IMAGE: "${MORPHDOC_ENGINE_BASE_IMAGE:-ghcr.io/tidaltolabs/morphdoc-server:0.4.1-full}"
+        ENGINE_BASE_IMAGE: "${MORPHDOC_ENGINE_BASE_IMAGE:-ghcr.io/tidaltolabs/morphdoc-server:0.5.0-full}"
     image: "${MORPHDOC_IMAGE:-ghcr.io/tidaltolabs/morphdoc:latest}"
     init: true
     ports:

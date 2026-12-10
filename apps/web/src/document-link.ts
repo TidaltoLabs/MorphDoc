@@ -1,4 +1,4 @@
-import { classifyDocumentLink } from "@tidaltolabs/morphdoc-core";
+import { classifyDocumentLink } from "@tidaltolabs/markdown-document/config";
 
 export type WebDocumentLinkAction =
   | {

@@ -1,4 +1,4 @@
-import type { ThemeCategory } from "@tidaltolabs/morphdoc-core";
+import type { ThemeCategory } from "@tidaltolabs/markdown-docx/config";
 import type { ThemeSummary } from "./application-backend";
 
 const themeCategoryOrder: readonly ThemeCategory[] = [

@@ -110,9 +110,7 @@ function collectFingerprintFiles(repositoryDirectory, suite) {
     "apps/server/scripts",
     "apps/server/src",
     "packages/application/src",
-    "packages/core/src",
-    "packages/document-visual-diff/src",
-    "packages/preview-engine/src"
+    "packages/document-visual-diff/src"
   ];
   const files = [
     "pnpm-lock.yaml",

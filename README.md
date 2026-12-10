@@ -98,13 +98,13 @@ Desktop；Web 端可使用 Base64/Data URL 或受限公网图片。
 
 ```mermaid
 flowchart LR
-    A["Markdown 与受限资源"] --> B["Renderer 安全渲染"]
+    A["Markdown 与受限资源"] --> B["markdown-document 安全渲染"]
     B --> C["统一 #write HTML"]
     D["主题 CSS 与导出配置"] --> C
-    C --> E["共享 Preview Engine"]
+    C --> E["DocumentPreviewRuntime 双模式运行时"]
     E --> F["连续预览"]
     E --> G["快速分页预览"]
-    E --> H["Playwright Chromium"]
+    E --> H["morphdoc-server Playwright Chromium"]
     E --> I["Electron Chromium"]
     H --> J["Web PDF"]
     I --> K["Desktop PDF"]
@@ -118,32 +118,30 @@ flowchart LR
 
 ```text
 apps/
-  web/                  React 编辑、设置、快速/精确预览与浏览器文件操作
-  server/               Web 网关薄壳（@tidaltolabs/morphdoc-web-server），连接 @tidaltolabs/morphdoc-server 基座
+  web/                  React 编辑、设置、连续/分页预览（含 preview-protocol）与浏览器文件操作
+  server/               Web BFF 薄壳（@tidaltolabs/morphdoc-web-server），全量代理至 @tidaltolabs/morphdoc-server
   desktop/              Electron 主进程、IPC、原生文件，以及 Windows 与 macOS 打包
 packages/
-  core/                 跨端文档、导出配置、DOCX 样式与主题协议再导出入口
-  application/          共享渲染、主题注册和图片资源应用服务
-  preview-engine/       连续预览、增量分页、媒体适配和浏览器运行时适配
+  application/          仅面向 Desktop 离线使用的本地图片边界、主题注册与 DOCX 编排服务
+  document-visual-diff/ PDF / DOCX 视觉对比工具包
 themes/                 内置主题与主题清单
 deploy/                 Dockerfile、Compose、Nginx 和部署文档
-docs/                   项目进度与主题开发说明
-scripts/                主题导入等维护脚本
+docs/                   项目进度、里程碑与主题开发说明
+scripts/                字体包构建、质量门禁与发布脚本
 logos/                  应用图标源文件
 .local/themes/          本地开发和 Compose 自定义主题目录
 ```
 
-包依赖保持单向：`@tidaltolabs/markdown-document`、`@tidaltolabs/markdown-docx` 与 `@tidaltolabs/markdown-echarts` 提供通用核心与引擎能力；`core` 提供统一协议再导出；`application` 组合主题和资源用例；`preview-engine` 消费渲染结果完成连续或分页排版；三个 `apps/*` 只负责平台界面、传输、链接动作与导出适配。
+包依赖保持单向：`@tidaltolabs/markdown-document`、`@tidaltolabs/markdown-docx`、`@tidaltolabs/markdown-font-pack` 与 `@tidaltolabs/markdown-echarts` 提供通用核心与无状态运行时；`@tidaltolabs/morphdoc-server` 提供无头 PDF / DOCX / 主题与文档渲染 HTTP 引擎；三个 `apps/*` 只负责平台界面、传输、链接动作与宿主集成（其中 `application` 仅服务 `desktop` 离线能力）。
 
 各包的目录和用法：
 
 - [application](packages/application/README.md)
-- [core](packages/core/README.md)
 - [markdown-document](https://github.com/TidaltoLabs/markdown-document)
 - [markdown-docx](https://github.com/TidaltoLabs/markdown-docx)
+- [markdown-font-pack](https://github.com/TidaltoLabs/markdown-font-pack)
 - [markdown-echarts](https://github.com/TidaltoLabs/markdown-echarts)
 - [morphdoc-server](https://github.com/TidaltoLabs/morphdoc-server)
-- [preview-engine](packages/preview-engine/README.md)
 
 ## 本地开发
 

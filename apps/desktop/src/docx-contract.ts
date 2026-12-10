@@ -2,13 +2,13 @@ import {
   ApplicationRequestError,
   DocxExportServiceError
 } from "@tidaltolabs/morphdoc-application";
-import type {
-  DocxCapability,
-  DocxExportDiagnostics,
-  DocxExportErrorCode,
-  DocxGenerationTimings
-} from "@tidaltolabs/morphdoc-core";
-import { docxExportErrorCodeSchema } from "@tidaltolabs/morphdoc-core";
+import {
+  docxExportErrorCodeSchema,
+  type DocxCapability,
+  type DocxExportDiagnostics,
+  type DocxExportErrorCode,
+  type DocxGenerationTimings
+} from "@tidaltolabs/markdown-docx/config";
 
 export interface DesktopDocxExportSuccess {
   ok: true;

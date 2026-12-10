@@ -17,15 +17,21 @@ importers:
       '@playwright/test':
         specifier: 1.62.0
         version: 1.62.0
+      '@tidaltolabs/markdown-document':
+        specifier: 0.2.0
+        version: 0.2.0(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(echarts@6.1.0)(mermaid@11.16.0)
       '@tidaltolabs/markdown-docx':
+        specifier: 0.1.1
+        version: 0.1.1(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(@tidaltolabs/paging-engine@0.2.2)(echarts@6.1.0)(mermaid@11.16.0)
+      '@tidaltolabs/markdown-font-pack':
         specifier: 0.1.0
-        version: 0.1.0(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(@tidaltolabs/paging-engine@0.2.2)(echarts@6.1.0)(mermaid@11.16.0)
+        version: 0.1.0(@tidaltolabs/markdown-docx@0.1.1(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(@tidaltolabs/paging-engine@0.2.2)(echarts@6.1.0)(mermaid@11.16.0))
       '@tidaltolabs/morphdoc-application':
         specifier: workspace:*
         version: link:packages/application
-      '@tidaltolabs/morphdoc-core':
-        specifier: workspace:*
-        version: link:packages/core
+      '@tidaltolabs/paging-engine':
+        specifier: 0.2.2
+        version: 0.2.2
       '@types/node':
         specifier: ^24.19.2
         version: 24.19.2
@@ -63,15 +69,15 @@ importers:
         specifier: 0.2.0
         version: 0.2.0
     devDependencies:
+      '@tidaltolabs/markdown-document':
+        specifier: 0.2.0
+        version: 0.2.0(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(echarts@6.1.0)(mermaid@11.16.0)
       '@tidaltolabs/markdown-docx':
-        specifier: 0.1.0
-        version: 0.1.0(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(@tidaltolabs/paging-engine@0.2.2)(echarts@6.1.0)(mermaid@11.16.0)
+        specifier: 0.1.1
+        version: 0.1.1(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(@tidaltolabs/paging-engine@0.2.2)(echarts@6.1.0)(mermaid@11.16.0)
       '@tidaltolabs/morphdoc-application':
         specifier: workspace:*
         version: link:../../packages/application
-      '@tidaltolabs/morphdoc-core':
-        specifier: workspace:*
-        version: link:../../packages/core
       '@types/node':
         specifier: ^24.10.1
         version: 24.19.2
@@ -100,20 +106,14 @@ importers:
   apps/server:
     dependencies:
       '@tidaltolabs/markdown-document':
-        specifier: 0.1.1
-        version: 0.1.1(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(echarts@6.1.0)(mermaid@11.16.0)
+        specifier: 0.2.0
+        version: 0.2.0(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(echarts@6.1.0)(mermaid@11.16.0)
       '@tidaltolabs/markdown-docx':
-        specifier: 0.1.0
-        version: 0.1.0(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(@tidaltolabs/paging-engine@0.2.2)(echarts@6.1.0)(mermaid@11.16.0)
-      '@tidaltolabs/morphdoc-application':
-        specifier: workspace:*
-        version: link:../../packages/application
-      '@tidaltolabs/morphdoc-core':
-        specifier: workspace:*
-        version: link:../../packages/core
+        specifier: 0.1.1
+        version: 0.1.1(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(@tidaltolabs/paging-engine@0.2.2)(echarts@6.1.0)(mermaid@11.16.0)
       '@tidaltolabs/morphdoc-server':
-        specifier: 0.4.1
-        version: 0.4.1(markdown-it@14.3.3)
+        specifier: 0.5.0
+        version: 0.5.0(markdown-it@14.3.3)
       fastify:
         specifier: ^5.6.2
         version: 5.12.7
@@ -142,15 +142,15 @@ importers:
       '@codemirror/view':
         specifier: ^6.43.7
         version: 6.43.15
+      '@tidaltolabs/markdown-document':
+        specifier: 0.2.0
+        version: 0.2.0(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(echarts@6.1.0)(mermaid@11.16.0)
+      '@tidaltolabs/markdown-docx':
+        specifier: 0.1.1
+        version: 0.1.1(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(@tidaltolabs/paging-engine@0.2.2)(echarts@6.1.0)(mermaid@11.16.0)
       '@tidaltolabs/markdown-echarts':
         specifier: 0.5.3
         version: 0.5.3(echarts@6.1.0)(markdown-it@14.3.3)
-      '@tidaltolabs/morphdoc-core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@tidaltolabs/morphdoc-preview-engine':
-        specifier: workspace:*
-        version: link:../../packages/preview-engine
       '@uiw/react-codemirror':
         specifier: ^4.25.11
         version: 4.25.12(@babel/runtime@7.29.10)(@codemirror/autocomplete@6.20.4)(@codemirror/language@6.13.1)(@codemirror/lint@6.9.7)(@codemirror/search@6.7.2)(@codemirror/state@6.7.6)(@codemirror/theme-one-dark@6.1.3)(@codemirror/view@6.43.15)(codemirror@6.0.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -179,6 +179,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^5.1.1
         version: 5.2.0(vite@7.3.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+      happy-dom:
+        specifier: 20.11.1
+        version: 20.11.1
       vite:
         specifier: ^7.2.4
         version: 7.3.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
@@ -189,11 +192,14 @@ importers:
   packages/application:
     dependencies:
       '@tidaltolabs/markdown-document':
-        specifier: 0.1.1
-        version: 0.1.1(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(echarts@6.1.0)(mermaid@11.16.0)
+        specifier: 0.2.0
+        version: 0.2.0(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(echarts@6.1.0)(mermaid@11.16.0)
       '@tidaltolabs/markdown-docx':
+        specifier: 0.1.1
+        version: 0.1.1(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(@tidaltolabs/paging-engine@0.2.2)(echarts@6.1.0)(mermaid@11.16.0)
+      '@tidaltolabs/markdown-font-pack':
         specifier: 0.1.0
-        version: 0.1.0(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(@tidaltolabs/paging-engine@0.2.2)(echarts@6.1.0)(mermaid@11.16.0)
+        version: 0.1.0(@tidaltolabs/markdown-docx@0.1.1(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(@tidaltolabs/paging-engine@0.2.2)(echarts@6.1.0)(mermaid@11.16.0))
       '@tidaltolabs/markdown-theme-assets':
         specifier: 0.2.0
         version: 0.2.0
@@ -245,35 +251,10 @@ importers:
       '@tidaltolabs/markdown-themes-engine':
         specifier: 0.2.0
         version: 0.2.0(markdown-it@14.3.3)
-      '@tidaltolabs/morphdoc-core':
-        specifier: workspace:*
-        version: link:../core
-      '@tidaltolabs/morphdoc-font-pack-registry':
-        specifier: workspace:*
-        version: link:../font-pack-registry
-      '@tidaltolabs/morphdoc-preview-engine':
-        specifier: workspace:*
-        version: link:../preview-engine
     devDependencies:
       '@types/node':
         specifier: ^24.10.1
         version: 24.19.2
-      vitest:
-        specifier: ^4.1.10
-        version: 4.1.12(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(happy-dom@20.11.1)(vite@7.3.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-
-  packages/core:
-    dependencies:
-      '@tidaltolabs/markdown-document':
-        specifier: 0.1.1
-        version: 0.1.1(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(echarts@6.1.0)(mermaid@11.16.0)
-      '@tidaltolabs/markdown-docx':
-        specifier: 0.1.0
-        version: 0.1.0(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(@tidaltolabs/paging-engine@0.2.2)(echarts@6.1.0)(mermaid@11.16.0)
-      zod:
-        specifier: ^4.1.13
-        version: 4.6.7
-    devDependencies:
       vitest:
         specifier: ^4.1.10
         version: 4.1.12(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(happy-dom@20.11.1)(vite@7.3.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
@@ -289,81 +270,6 @@ importers:
       pdfjs-dist:
         specifier: 6.1.200
         version: 6.1.200
-      vitest:
-        specifier: ^4.1.10
-        version: 4.1.12(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(happy-dom@20.11.1)(vite@7.3.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-
-  packages/font-pack-builder:
-    dependencies:
-      '@tidaltolabs/markdown-docx':
-        specifier: 0.1.0
-        version: 0.1.0(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(@tidaltolabs/paging-engine@0.2.2)(echarts@6.1.0)(mermaid@11.16.0)
-      '@tidaltolabs/morphdoc-font-pack-registry':
-        specifier: workspace:*
-        version: link:../font-pack-registry
-      fflate:
-        specifier: 0.8.3
-        version: 0.8.3
-      zod:
-        specifier: ^4.1.13
-        version: 4.6.7
-    devDependencies:
-      '@types/node':
-        specifier: ^24.10.1
-        version: 24.19.2
-      app-builder-lib:
-        specifier: 26.15.3
-        version: 26.15.3(dmg-builder@26.15.3)(electron-builder-squirrel-windows@26.15.3)
-      katex:
-        specifier: ^0.16.28
-        version: 0.16.47
-      vitest:
-        specifier: ^4.1.10
-        version: 4.1.12(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(happy-dom@20.11.1)(vite@7.3.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-
-  packages/font-pack-registry:
-    dependencies:
-      zod:
-        specifier: ^4.1.13
-        version: 4.6.7
-    devDependencies:
-      '@types/node':
-        specifier: ^24.10.1
-        version: 24.19.2
-      vitest:
-        specifier: ^4.1.10
-        version: 4.1.12(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(happy-dom@20.11.1)(vite@7.3.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-
-  packages/preview-engine:
-    dependencies:
-      '@tidaltolabs/markdown-document':
-        specifier: 0.1.1
-        version: 0.1.1(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(echarts@6.1.0)(mermaid@11.16.0)
-      '@tidaltolabs/markdown-docx':
-        specifier: 0.1.0
-        version: 0.1.0(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(@tidaltolabs/paging-engine@0.2.2)(echarts@6.1.0)(mermaid@11.16.0)
-      '@tidaltolabs/markdown-echarts':
-        specifier: 0.5.3
-        version: 0.5.3(echarts@6.1.0)(markdown-it@14.3.3)
-      '@tidaltolabs/markdown-paging':
-        specifier: 0.2.2
-        version: 0.2.2
-      '@tidaltolabs/markdown-paging-echarts':
-        specifier: 0.2.2
-        version: 0.2.2(echarts@6.1.0)(markdown-it@14.3.3)
-      '@tidaltolabs/markdown-paging-mermaid':
-        specifier: 0.2.2
-        version: 0.2.2
-      '@tidaltolabs/morphdoc-core':
-        specifier: workspace:*
-        version: link:../core
-      '@tidaltolabs/paging-engine':
-        specifier: 0.2.2
-        version: 0.2.2
-    devDependencies:
-      happy-dom:
-        specifier: 20.11.1
-        version: 20.11.1
       vitest:
         specifier: ^4.1.10
         version: 4.1.12(@types/node@24.19.2)(@vitest/coverage-v8@4.1.12)(happy-dom@20.11.1)(vite@7.3.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
@@ -1276,8 +1182,8 @@ packages:
     peerDependencies:
       markdown-it: ^14.3.0
 
-  '@tidaltolabs/markdown-document@0.1.1':
-    resolution: {integrity: sha512-nfrXTYuYzgewxl8ipftrf3ByjKyaLDtBanpwO1t9+wRt4tmC2XUrGkf1djCGqQJ0KqkACnPDVn4nY/jCrSyIgQ==}
+  '@tidaltolabs/markdown-document@0.2.0':
+    resolution: {integrity: sha512-1Fp9aWGVk0b0Sx7dewA1Jr/QPexI6YqxEDubDw93cARSdC5GtBLRU4igmQi+D12Txwz0meZlOJ3WgXNjOiZHlQ==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
       '@mermaid-js/layout-elk': ^0.2.2
@@ -1291,8 +1197,8 @@ packages:
       mermaid:
         optional: true
 
-  '@tidaltolabs/markdown-docx@0.1.0':
-    resolution: {integrity: sha512-kGIxHVy8a6HCToH65HpEWkjHA632SU0He02B2yUTRC18FZu1HXeVNg/t64wQZLmel/3ID7vEUo+PNqr6mMUQug==}
+  '@tidaltolabs/markdown-docx@0.1.1':
+    resolution: {integrity: sha512-QDOBxg/9cq5vz7UDoGJWNHMAxL/GwQVL2VFpuwgLHKkIgvmXlo0NGNVI1ylpwGKUCfsIx36Zub68FaXxQtytOA==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
       '@tidaltolabs/paging-engine': 0.2.2
@@ -1307,6 +1213,16 @@ packages:
     peerDependencies:
       echarts: ^6.1.0
       markdown-it: ^14.3.0
+
+  '@tidaltolabs/markdown-font-pack@0.1.0':
+    resolution: {integrity: sha512-MVL7nDnqJX0j2hpkXSx/OHruoBbcEp9wmuY7eaIOz1hQCnOqhFEiQJwkyt/7AemxVlTEmJr0JtMAr8ugL1oEkw==}
+    engines: {node: '>=22.0.0'}
+    hasBin: true
+    peerDependencies:
+      '@tidaltolabs/markdown-docx': '>=0.1.0'
+    peerDependenciesMeta:
+      '@tidaltolabs/markdown-docx':
+        optional: true
 
   '@tidaltolabs/markdown-paging-echarts@0.2.2':
     resolution: {integrity: sha512-3YbImfehhL5XVKAbstJX2yURVFeVZrJwR1u7nNpX2zLGGSzsiSXxadvkJogd2DXef006VNIFIMJEc82v88woyg==}
@@ -1393,8 +1309,8 @@ packages:
       markdown-it:
         optional: true
 
-  '@tidaltolabs/morphdoc-server@0.4.1':
-    resolution: {integrity: sha512-rHNscM0+C5JXfhyB5EhZIRv7NOLfjlB6DCOPdhQxQKCone5Pb2uFmmA7CDr+jHCN9WieLCSZmlEjGyTDurI0Rg==}
+  '@tidaltolabs/morphdoc-server@0.5.0':
+    resolution: {integrity: sha512-eD8GO3pLehNNpAGeW2jmSeutXGM6sv5roy4p9Ob7ITDeG8F+uaRvZLTTIUZSCHBMdH+NqFhPkQbDkX06d5T0tg==}
     engines: {node: '>=22.0.0'}
     hasBin: true
 
@@ -3469,8 +3385,8 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@8.22.0:
-    resolution: {integrity: sha512-Ydggc987+RO0AnWtZ/7Wq9FtNvcrL1b/RO0ud9mWjUPgDrsAAwQSF51sm2hm1XofbU/4jkpGEsLFsZZxU+1DOg==}
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -4327,7 +4243,7 @@ snapshots:
     dependencies:
       markdown-it: 14.3.3
 
-  '@tidaltolabs/markdown-document@0.1.1(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(echarts@6.1.0)(mermaid@11.16.0)':
+  '@tidaltolabs/markdown-document@0.2.0(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(echarts@6.1.0)(mermaid@11.16.0)':
     dependencies:
       '@mdit/plugin-anchor': 1.1.3(markdown-it@14.3.3)
       '@mdit/plugin-footnote': 1.0.2(markdown-it@14.3.3)
@@ -4350,9 +4266,9 @@ snapshots:
       echarts: 6.1.0
       mermaid: 11.16.0
 
-  '@tidaltolabs/markdown-docx@0.1.0(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(@tidaltolabs/paging-engine@0.2.2)(echarts@6.1.0)(mermaid@11.16.0)':
+  '@tidaltolabs/markdown-docx@0.1.1(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(@tidaltolabs/paging-engine@0.2.2)(echarts@6.1.0)(mermaid@11.16.0)':
     dependencies:
-      '@tidaltolabs/markdown-document': 0.1.1(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(echarts@6.1.0)(mermaid@11.16.0)
+      '@tidaltolabs/markdown-document': 0.2.0(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(echarts@6.1.0)(mermaid@11.16.0)
       '@xmldom/xmldom': 0.9.10
       fflate: 0.8.3
       fontverter: 2.0.0
@@ -4370,6 +4286,13 @@ snapshots:
       markdown-it: 14.3.3
       yaml: 2.9.1
       zod: 4.6.7
+
+  '@tidaltolabs/markdown-font-pack@0.1.0(@tidaltolabs/markdown-docx@0.1.1(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(@tidaltolabs/paging-engine@0.2.2)(echarts@6.1.0)(mermaid@11.16.0))':
+    dependencies:
+      fflate: 0.8.3
+      zod: 4.6.7
+    optionalDependencies:
+      '@tidaltolabs/markdown-docx': 0.1.1(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(@tidaltolabs/paging-engine@0.2.2)(echarts@6.1.0)(mermaid@11.16.0)
 
   '@tidaltolabs/markdown-paging-echarts@0.2.2(echarts@6.1.0)(markdown-it@14.3.3)':
     dependencies:
@@ -4427,13 +4350,14 @@ snapshots:
     optionalDependencies:
       markdown-it: 14.3.3
 
-  '@tidaltolabs/morphdoc-server@0.4.1(markdown-it@14.3.3)':
+  '@tidaltolabs/morphdoc-server@0.5.0(markdown-it@14.3.3)':
     dependencies:
       '@mermaid-js/layout-elk': 0.2.2(mermaid@11.16.0)
       '@tidaltolabs/markdown-block-styler': 0.1.0(markdown-it@14.3.3)
-      '@tidaltolabs/markdown-document': 0.1.1(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(echarts@6.1.0)(mermaid@11.16.0)
-      '@tidaltolabs/markdown-docx': 0.1.0(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(@tidaltolabs/paging-engine@0.2.2)(echarts@6.1.0)(mermaid@11.16.0)
+      '@tidaltolabs/markdown-document': 0.2.0(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(echarts@6.1.0)(mermaid@11.16.0)
+      '@tidaltolabs/markdown-docx': 0.1.1(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(@tidaltolabs/paging-engine@0.2.2)(echarts@6.1.0)(mermaid@11.16.0)
       '@tidaltolabs/markdown-echarts': 0.5.3(echarts@6.1.0)(markdown-it@14.3.3)
+      '@tidaltolabs/markdown-font-pack': 0.1.0(@tidaltolabs/markdown-docx@0.1.1(@mermaid-js/layout-elk@0.2.2(mermaid@11.16.0))(@tidaltolabs/paging-engine@0.2.2)(echarts@6.1.0)(mermaid@11.16.0))
       '@tidaltolabs/markdown-paging': 0.2.2
       '@tidaltolabs/markdown-paging-echarts': 0.2.2(echarts@6.1.0)(markdown-it@14.3.3)
       '@tidaltolabs/markdown-paging-mermaid': 0.2.2
@@ -5822,7 +5746,7 @@ snapshots:
       buffer-image-size: 0.6.4
       entities: 7.0.1
       whatwg-mimetype: 3.0.0
-      ws: 8.22.0
+      ws: 8.23.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -6773,7 +6697,7 @@ snapshots:
 
   wrappy@1.0.2: {}
 
-  ws@8.22.0: {}
+  ws@8.23.1: {}
 
   xmlbuilder@15.1.1: {}
 

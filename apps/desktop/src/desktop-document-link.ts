@@ -1,6 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { classifyDocumentLink } from "@tidaltolabs/morphdoc-core";
+import { classifyDocumentLink } from "@tidaltolabs/markdown-document/config";
 
 export type DesktopDocumentLinkAction =
   | {

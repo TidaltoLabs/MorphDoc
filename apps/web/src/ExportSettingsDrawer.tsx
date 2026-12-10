@@ -12,7 +12,7 @@ import {
   type FooterConfig,
   type HeaderConfig,
   type MermaidExportConfig
-} from "@tidaltolabs/morphdoc-core";
+} from "@tidaltolabs/markdown-document/config";
 import { useEffect, useState } from "react";
 import type { ThemeListEntry } from "@tidaltolabs/markdown-echarts";
 import type { ThemeSummary } from "./application-backend";

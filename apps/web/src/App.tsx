@@ -14,9 +14,9 @@ import {
   createPagedDocumentPayload,
   getPaperDimensionsMm,
   millimetersToCssPixels,
-  type DocxCapability,
   type ExportConfig
-} from "@tidaltolabs/morphdoc-core";
+} from "@tidaltolabs/markdown-document/config";
+import type { DocxCapability } from "@tidaltolabs/markdown-docx/config";
 import { ExportSettingsDrawer } from "./ExportSettingsDrawer";
 import { PreviewPageControl } from "./PreviewPageControl";
 import { PreviewZoomControl } from "./PreviewZoomControl";
@@ -29,7 +29,7 @@ import {
   createPagedPreviewRenderRequest,
   isPagedPreviewFrameMessage,
   type PagedPreviewPayload
-} from "@tidaltolabs/morphdoc-preview-engine";
+} from "./preview-protocol";
 import {
   getNearestPageNumber,
   getPreviewPageScrollTop

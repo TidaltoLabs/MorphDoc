@@ -1,15 +1,17 @@
 import echartsCss from "@tidaltolabs/markdown-echarts/styles.css?inline";
 import {
+  PagedDocumentRuntime,
+  SHARED_HIGHLIGHT_CSS
+} from "@tidaltolabs/markdown-document/browser";
+import { renderDocxMediaCapturePlan } from "@tidaltolabs/markdown-docx/browser";
+import {
   isPagedPreviewRenderRequest,
   PAGED_PREVIEW_MESSAGE_SCOPE,
-  PagedDocumentRuntime,
-  SHARED_HIGHLIGHT_CSS,
-  renderDocxMediaCapturePlan,
   resolveMermaidOutputMode,
   resolvePagedRenderTarget,
   type PagedPreviewFrameMessage,
   type PagedPreviewPayload
-} from "@tidaltolabs/morphdoc-preview-engine";
+} from "./preview-protocol";
 import katexCss from "katex/dist/katex.min.css?inline";
 import {
   beginPreviewFrameRender,

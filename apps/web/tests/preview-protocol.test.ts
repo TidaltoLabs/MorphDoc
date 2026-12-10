@@ -1,17 +1,23 @@
-import { defaultExportConfig } from "@tidaltolabs/morphdoc-core";
-import { describe, expect, it } from "vitest";
+import {
+  defaultExportConfig,
+  type PagedDocumentPayload
+} from "@tidaltolabs/markdown-document/config";
 import {
   continuousDocumentGeometryCss,
-  createPagedPreviewRenderRequest,
   documentBaseCss,
-  documentInteractionCss,
+  documentInteractionCss
+} from "@tidaltolabs/markdown-document/browser";
+import { describe, expect, it } from "vitest";
+import {
+  createPagedPreviewRenderRequest,
   isPagedPreviewFrameMessage,
   isPagedPreviewRenderRequest,
   PAGED_PREVIEW_MESSAGE_SCOPE,
-  type PagedPreviewPayload
-} from "../src/paged-preview.js";
+  resolveMermaidOutputMode,
+  resolvePagedRenderTarget
+} from "../src/preview-protocol.js";
 
-const payload: PagedPreviewPayload = {
+const payload: PagedDocumentPayload = {
   articleHtml: '<article id="write"><h1>分页测试</h1></article>',
   fileName: "分页测试.md",
   metadata: {
@@ -36,9 +42,7 @@ const payload: PagedPreviewPayload = {
 
 describe("分页预览协议", () => {
   it("避免围栏容器重复应用行内代码盒模型", () => {
-    expect(documentBaseCss).toContain(
-      "#write pre.md-fences > code"
-    );
+    expect(documentBaseCss).toContain("#write pre.md-fences > code");
     expect(documentBaseCss).toContain("background: transparent;");
     expect(documentBaseCss).toContain("font-size: inherit;");
     expect(documentBaseCss).not.toMatch(
@@ -50,12 +54,12 @@ describe("分页预览协议", () => {
   });
 
   it("全局 svg 的 max-width 约束不作用于 KaTeX 公式内部的 SVG", () => {
-    // 回归：KaTeX 的重音符 SVG 是 position:absolute，参照物 .accent-body 的宽度按设计为 0，
-    // 全局 `img, svg { max-width: 100% }` 会把它夹成 0 宽，\vec 的箭头因此消失。
-    const rules = [...documentBaseCss.matchAll(/([^{}]+)\{([^{}]*)\}/gu)].map((match) => ({
-      selector: (match[1] ?? "").replace(/\/\*[\s\S]*?\*\//gu, "").trim(),
-      body: match[2] ?? ""
-    }));
+    const rules = [...documentBaseCss.matchAll(/([^{}]+)\{([^{}]*)\}/gu)].map(
+      (match) => ({
+        selector: (match[1] ?? "").replace(/\/\*[\s\S]*?\*\//gu, "").trim(),
+        body: match[2] ?? ""
+      })
+    );
     const globalRule = rules.find(
       ({ selector, body }) =>
         selector.split(",").map((part) => part.trim()).includes("svg") &&
@@ -66,7 +70,6 @@ describe("分页预览协议", () => {
     expect(globalRule, "存在全局 svg 的 max-width:100% 规则").toBeDefined();
     expect(katexRule, "存在 .katex svg 的覆盖规则").toBeDefined();
     expect(katexRule?.body).toMatch(/max-width:\s*none/u);
-    // 覆盖规则必须排在全局规则之后，否则同等优先级下会被全局规则盖掉
     expect(rules.indexOf(katexRule as (typeof rules)[number])).toBeGreaterThan(
       rules.indexOf(globalRule as (typeof rules)[number])
     );
@@ -74,27 +77,23 @@ describe("分页预览协议", () => {
 
   it("代码围栏按正文宽度保留缩进并自动折行", () => {
     expect(documentBaseCss).toContain("#write pre.md-fences,");
-    expect(documentBaseCss).toContain(
-      "#write .md-code-pagination-chunk"
-    );
+    expect(documentBaseCss).toContain("#write .md-code-pagination-chunk");
     expect(documentBaseCss).toContain("max-width: 100%;");
     expect(documentBaseCss).toContain("padding-left: 8px;");
     expect(documentBaseCss).toContain("white-space: pre-wrap;");
     expect(documentBaseCss).toContain("overflow-wrap: anywhere;");
     expect(documentBaseCss).toContain("word-break: break-word;");
     expect(documentBaseCss).toMatch(
-      /#write th,[\s\S]*#write td \{[\s\S]*word-break: break-word;/u,
+      /#write th,[\s\S]*#write td \{[\s\S]*word-break: break-word;/u
     );
     expect(documentBaseCss).toMatch(
-      /#write th code,[\s\S]*#write td code \{[\s\S]*white-space: pre-wrap;[\s\S]*overflow-wrap: anywhere;[\s\S]*word-break: break-word;/u,
+      /#write th code,[\s\S]*#write td code \{[\s\S]*white-space: pre-wrap;[\s\S]*overflow-wrap: anywhere;[\s\S]*word-break: break-word;/u
     );
   });
 
   it("以低优先级兜底样式保留链接识别和焦点反馈", () => {
     expect(documentInteractionCss).toContain(":where(#write a[href])");
-    expect(documentInteractionCss).toContain(
-      "text-decoration-line: underline;"
-    );
+    expect(documentInteractionCss).toContain("text-decoration-line: underline;");
     expect(documentInteractionCss).toContain(":focus-visible");
     expect(documentInteractionCss).toContain("--md-accent");
     expect(documentInteractionCss).not.toContain("!important");
@@ -128,11 +127,7 @@ describe("分页预览协议", () => {
     });
     expect(isPagedPreviewRenderRequest(request)).toBe(true);
     expect(
-      createPagedPreviewRenderRequest(
-        8,
-        payload,
-        "continuous"
-      ).layout
+      createPagedPreviewRenderRequest(8, payload, "continuous").layout
     ).toBe("continuous");
     expect(
       isPagedPreviewRenderRequest({
@@ -186,5 +181,14 @@ describe("分页预览协议", () => {
         type: "ready"
       })
     ).toBe(false);
+  });
+
+  it("解析渲染目标与 Mermaid 输出模式查询参数", () => {
+    expect(resolvePagedRenderTarget("?target=pdf")).toBe("pdf");
+    expect(resolvePagedRenderTarget("?target=other")).toBe("preview");
+    expect(resolveMermaidOutputMode("?mermaid-output=inline-svg")).toBe(
+      "inline-svg"
+    );
+    expect(resolveMermaidOutputMode("")).toBe("svg-image");
   });
 });

@@ -8,7 +8,7 @@ import {
 import {
   createPagedDocumentPayload,
   defaultExportConfig
-} from "@tidaltolabs/morphdoc-core";
+} from "@tidaltolabs/markdown-document/config";
 import {
   createPdfExportCacheKey,
   downloadPdf,

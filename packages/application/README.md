@@ -1,10 +1,9 @@
 # @tidaltolabs/morphdoc-application
 
-Web Server 与 Electron Desktop 共用的应用服务层，组合
-`@tidaltolabs/morphdoc-core`、`@tidaltolabs/morphdoc-renderer` 和
-`@tidaltolabs/morphdoc-docx-engine`，统一处理 Markdown 渲染、主题发现、主题资源、
-图片资源和 DOCX 导出编排。Fastify 与 Electron IPC 只负责传输和平台
-能力适配。
+面向 Electron Desktop 离线运行的应用服务层，直接组合 `@tidaltolabs/markdown-document`、
+`@tidaltolabs/markdown-docx` 与 `@tidaltolabs/markdown-font-pack`，统一处理 Markdown 渲染、
+主题发现、主题资源、桌面本地图片边界解析与 DOCX 导出编排。（Web 端服务 `@tidaltolabs/morphdoc-web-server`
+已切换为全量代理 `@tidaltolabs/morphdoc-server`，不再依赖本包。）
 
 ## 目录结构
 

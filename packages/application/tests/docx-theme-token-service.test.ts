@@ -1,8 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  defaultExportConfig,
-  type ThemeManifest
-} from "@tidaltolabs/morphdoc-core";
+import { defaultExportConfig } from "@tidaltolabs/markdown-document/config";
+import type { ThemeManifest } from "@tidaltolabs/markdown-docx/config";
 import {
   DOCX_STYLE_SLOTS,
   type DocxThemeStyleCaptureAdapter

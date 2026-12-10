@@ -1,6 +1,12 @@
 # 墨呈进度
 
-最后更新：2026-12-10
+最后更新：2026-12-11
+
+## v0.8.0-beta.2 极简外壳收口与公有运行时统一（2026-12-11）
+
+- 剥离最后 4 个内部核心/引擎包（`core`、`preview-engine`、`font-pack-registry`、`font-pack-builder`）：统一复用新建开源包 `@tidaltolabs/markdown-font-pack@0.1.0` 与升级后的 `@tidaltolabs/markdown-document@0.2.0`（内化主机无关的连续/分页统一运行时 `DocumentPreviewRuntime`）及 `@tidaltolabs/markdown-docx@0.1.1`。
+- `apps/web` 内收专属 `postMessage` iframe 通信协议至 `apps/web/src/preview-protocol.ts`；`@tidaltolabs/morphdoc-web-server`（`apps/server`）全面移除 `@tidaltolabs/morphdoc-application` 依赖，改经 `MorphdocEngineClient` 将 `/api/themes*`、`/api/font-packs*`、`/api/render`、`/api/pdf`、`/api/docx` 与 `/api/capabilities` 代理至 `@tidaltolabs/morphdoc-server@0.5.0`；`packages/application` 精简收敛为仅面向 `apps/desktop` 提供离线本地能力。
+- `deploy/Dockerfile` 与 `deploy/compose.yaml` 基座升级至 `ghcr.io/tidaltolabs/morphdoc-server:0.5.0-full`，运行层 `/opt/morphdoc` 仅保留 Web 前后端编译产物与主题/字体包资产。 [发行说明](releases/v0.8.0-beta.2.md)
 
 ## v0.8.0-beta.1 外壳收敛与独立渲染引擎整合（2026-12-10）
 

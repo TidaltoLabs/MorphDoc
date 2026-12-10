@@ -4,25 +4,27 @@ import { performance } from "node:perf_hooks";
 import Fastify from "fastify";
 import {
   EXPORT_CONFIG_VERSION,
-  DOCX_MIME_TYPE,
-  createDocxFileName,
   defaultExportConfig,
-  docxExportRequestSchema,
   exportConfigSchema,
   supportedPaperFormats
-} from "@tidaltolabs/morphdoc-core";
+} from "@tidaltolabs/markdown-document/config";
 import {
-  ApplicationRequestError,
-  createApplicationService,
-  type ApplicationService,
-  type ApplicationServiceOptions
-} from "@tidaltolabs/morphdoc-application";
-import { RENDERER_VERSION } from "@tidaltolabs/markdown-document/renderer";
+  MarkdownDocumentParseError,
+  RENDERER_VERSION,
+  parseDocumentFrontMatter
+} from "@tidaltolabs/markdown-document/renderer";
+import {
+  DOCX_MIME_TYPE,
+  createDocxFileName,
+  docxExportRequestSchema
+} from "@tidaltolabs/markdown-docx/config";
 import {
   EngineRequestError,
   createMorphdocEngineClient,
   type MorphdocEngineClient
 } from "./engine-client.js";
+
+const MAXIMUM_MARKDOWN_LENGTH = 1_500_000;
 
 interface RenderRequestBody {
   markdown?: unknown;
@@ -37,6 +39,18 @@ interface PdfRequestBody extends RenderRequestBody {
 
 const projectRoot = fileURLToPath(new URL("../../../", import.meta.url));
 
+/** 轻量化请求校验错误，用于在转发至渲染引擎前维持既有对外 HTTP 错误码 */
+class RequestValidationError extends Error {
+  constructor(
+    readonly statusCode: 400 | 404 | 413,
+    readonly code: string,
+    message: string
+  ) {
+    super(message);
+    this.name = "RequestValidationError";
+  }
+}
+
 function encodeRfc5987(value: string) {
   return encodeURIComponent(value).replace(
     /[!'()*]/g,
@@ -45,6 +59,7 @@ function encodeRfc5987(value: string) {
   );
 }
 
+/** 构造安全的 PDF 下载文件名 */
 export function createPdfFileName(fileName: unknown) {
   const source =
     typeof fileName === "string"
@@ -58,6 +73,7 @@ export function createPdfFileName(fileName: unknown) {
   return `${stem || "文档"}.pdf`;
 }
 
+/** 构造符合 RFC 5987 编码规范的 PDF Content-Disposition 响应头 */
 export function createPdfContentDisposition(fileName: string) {
   return (
     `attachment; filename="document.pdf"; ` +
@@ -65,6 +81,7 @@ export function createPdfContentDisposition(fileName: string) {
   );
 }
 
+/** 构造符合 RFC 5987 编码规范的 DOCX Content-Disposition 响应头 */
 export function createDocxContentDisposition(fileName: string) {
   return (
     `attachment; filename="document.docx"; ` +
@@ -72,11 +89,17 @@ export function createDocxContentDisposition(fileName: string) {
   );
 }
 
+export interface FontPackClientConfig {
+  roots: readonly string[];
+  appVersion?: string;
+  cacheTtlMs?: number;
+  preferredPackIds?: readonly string[];
+}
+
 export interface BuildAppOptions {
   localThemeRoot?: string;
   logger?: boolean;
-  applicationService?: ApplicationService;
-  fontPacks?: NonNullable<ApplicationServiceOptions["fontPacks"]>;
+  fontPacks?: FontPackClientConfig;
   engineClient?: MorphdocEngineClient;
   engineUrl?: string;
   engineApiKey?: string;
@@ -102,17 +125,17 @@ function createForwardedServerTiming(
 /** 构造用于校验 DOCX 请求体错误字段的请求错误 */
 function parseDocxValidationError(
   issues: ReadonlyArray<{ path: PropertyKey[]; code: string }>
-): ApplicationRequestError {
+): RequestValidationError {
   const firstField = issues[0]?.path[0];
   if (firstField === "exportConfig") {
-    return new ApplicationRequestError(
+    return new RequestValidationError(
       400,
       "INVALID_EXPORT_CONFIG",
       "导出配置无效"
     );
   }
   if (firstField === "fileName") {
-    return new ApplicationRequestError(
+    return new RequestValidationError(
       400,
       "INVALID_FILE_NAME",
       "fileName 必须是长度不超过 500 的字符串"
@@ -122,7 +145,7 @@ function parseDocxValidationError(
     const markdownTooLarge = issues.some(
       (issue) => issue.path[0] === "markdown" && issue.code === "too_big"
     );
-    return new ApplicationRequestError(
+    return new RequestValidationError(
       markdownTooLarge ? 413 : 400,
       markdownTooLarge ? "MARKDOWN_TOO_LARGE" : "INVALID_MARKDOWN",
       markdownTooLarge
@@ -131,19 +154,82 @@ function parseDocxValidationError(
     );
   }
   if (firstField === "resources") {
-    return new ApplicationRequestError(
+    return new RequestValidationError(
       400,
       "INVALID_IMAGE_RESOURCES",
       "图片资源参数无效"
     );
   }
-  return new ApplicationRequestError(
+  return new RequestValidationError(
     400,
     "INVALID_DOCX_REQUEST",
     "DOCX 导出请求无效"
   );
 }
 
+/**
+ * 在转发给 `morphdoc-server` 前执行轻量前置校验：
+ * 保持既有的错误码（`INVALID_MARKDOWN` / `MARKDOWN_TOO_LARGE` / `INVALID_LANGUAGE` /
+ * `INVALID_IMAGE_RESOURCES` / `INVALID_FRONT_MATTER`），并拦截畸形请求避免无效转发。
+ */
+function validateMarkdownRenderInput(body: RenderRequestBody): {
+  markdown: string;
+  language?: string;
+  resources?: unknown;
+} {
+  const { markdown, language, resources } = body;
+  if (typeof markdown !== "string") {
+    throw new RequestValidationError(
+      400,
+      "INVALID_MARKDOWN",
+      "markdown 必须是字符串"
+    );
+  }
+  if (markdown.length > MAXIMUM_MARKDOWN_LENGTH) {
+    throw new RequestValidationError(
+      413,
+      "MARKDOWN_TOO_LARGE",
+      "Markdown 内容不能超过 1.5 MB"
+    );
+  }
+  if (language !== undefined && typeof language !== "string") {
+    throw new RequestValidationError(
+      400,
+      "INVALID_LANGUAGE",
+      "language 必须是字符串"
+    );
+  }
+  if (resources !== undefined && !Array.isArray(resources)) {
+    throw new RequestValidationError(
+      400,
+      "INVALID_IMAGE_RESOURCES",
+      "图片资源参数无效"
+    );
+  }
+
+  try {
+    parseDocumentFrontMatter(markdown, {
+      ...(language ? { language } : {})
+    });
+  } catch (error) {
+    if (error instanceof MarkdownDocumentParseError) {
+      throw new RequestValidationError(
+        400,
+        "INVALID_FRONT_MATTER",
+        error.message
+      );
+    }
+    throw error;
+  }
+
+  return {
+    markdown,
+    ...(language ? { language } : {}),
+    ...(resources !== undefined ? { resources } : {})
+  };
+}
+
+/** 构建轻量级 Web 壳 Fastify 服务，将文档/主题/导出能力代理至 `morphdoc-server` */
 export function buildApp(options: BuildAppOptions = {}) {
   const app = Fastify({
     logger: options.logger ?? true,
@@ -153,13 +239,6 @@ export function buildApp(options: BuildAppOptions = {}) {
     options.localThemeRoot ??
     process.env.LOCAL_THEMES_DIR?.trim() ??
     resolve(projectRoot, ".local", "themes");
-  const applicationService =
-    options.applicationService ??
-    createApplicationService({
-      localRoot: localThemeRoot,
-      onWarning: (message) => app.log.warn(message),
-      ...(options.fontPacks ? { fontPacks: options.fontPacks } : {})
-    });
   const engineClient =
     options.engineClient ??
     createMorphdocEngineClient({
@@ -216,27 +295,45 @@ export function buildApp(options: BuildAppOptions = {}) {
     engineClient.getDocxCapability()
   );
 
-  app.get("/api/themes", async () =>
-    applicationService.listThemes()
-  );
+  app.get("/api/themes", async (_request, reply) => {
+    try {
+      return await engineClient.listThemes();
+    } catch (error) {
+      if (error instanceof EngineRequestError) {
+        return reply.code(error.statusCode).send({
+          error: error.code,
+          message: error.message
+        });
+      }
+      throw error;
+    }
+  });
 
   app.get<{ Params: { themeId: string } }>(
     "/api/themes/:themeId/css",
     async (request, reply) => {
-      const { themeId } = request.params;
+      try {
+        const css = await engineClient.getThemeCss(request.params.themeId);
+        if (css === undefined) {
+          return reply.code(404).send({
+            error: "THEME_NOT_FOUND",
+            message: "未找到指定主题"
+          });
+        }
 
-      const css = await applicationService.getThemeCss(themeId);
-      if (css === undefined) {
-        return reply.code(404).send({
-          error: "THEME_NOT_FOUND",
-          message: "未找到指定主题"
-        });
+        return reply
+          .header("content-type", "text/css; charset=utf-8")
+          .header("cache-control", "public, max-age=300")
+          .send(css);
+      } catch (error) {
+        if (error instanceof EngineRequestError) {
+          return reply.code(error.statusCode).send({
+            error: error.code,
+            message: error.message
+          });
+        }
+        throw error;
       }
-
-      return reply
-        .header("content-type", "text/css; charset=utf-8")
-        .header("cache-control", "public, max-age=300")
-        .send(css);
     }
   );
 
@@ -244,7 +341,7 @@ export function buildApp(options: BuildAppOptions = {}) {
     "/api/themes/:themeId/assets/*",
     async (request, reply) => {
       try {
-        const asset = await applicationService.getThemeAsset(
+        const asset = await engineClient.getThemeAsset(
           request.params.themeId,
           request.params["*"]
         );
@@ -261,7 +358,13 @@ export function buildApp(options: BuildAppOptions = {}) {
           .header("content-security-policy", "default-src 'none'; sandbox")
           .header("x-content-type-options", "nosniff")
           .send(asset.content);
-      } catch {
+      } catch (error) {
+        if (error instanceof EngineRequestError && error.statusCode >= 500) {
+          return reply.code(error.statusCode).send({
+            error: error.code,
+            message: error.message
+          });
+        }
         return reply.code(404).send({
           error: "THEME_ASSET_NOT_FOUND",
           message: "未找到指定主题资源"
@@ -280,11 +383,10 @@ export function buildApp(options: BuildAppOptions = {}) {
     "/api/font-packs/:packId/:packVersion/:faceId/web",
     async (request, reply) => {
       try {
-        const asset = await applicationService.getFontPackAsset(
+        const asset = await engineClient.getFontPackAsset(
           request.params.packId,
           request.params.packVersion,
-          request.params.faceId,
-          "web"
+          request.params.faceId
         );
         if (!asset) {
           return reply.code(404).send({
@@ -292,14 +394,22 @@ export function buildApp(options: BuildAppOptions = {}) {
             message: "未找到指定字体包资源"
           });
         }
-        return reply
+        const res = reply
           .header("content-type", asset.contentType)
           .header("cache-control", "public, max-age=31536000, immutable")
           .header("content-security-policy", "default-src 'none'; sandbox")
-          .header("x-content-type-options", "nosniff")
-          .header("etag", `\"${asset.sha256}\"`)
-          .send(asset.content);
-      } catch {
+          .header("x-content-type-options", "nosniff");
+        if (asset.etag) {
+          res.header("etag", asset.etag);
+        }
+        return res.send(asset.content);
+      } catch (error) {
+        if (error instanceof EngineRequestError && error.statusCode >= 500) {
+          return reply.code(error.statusCode).send({
+            error: error.code,
+            message: error.message
+          });
+        }
         return reply.code(404).send({
           error: "FONT_PACK_ASSET_NOT_FOUND",
           message: "未找到指定字体包资源"
@@ -312,9 +422,10 @@ export function buildApp(options: BuildAppOptions = {}) {
     "/api/render",
     async (request, reply) => {
       try {
-        return await applicationService.render(request.body ?? {});
+        const validated = validateMarkdownRenderInput(request.body ?? {});
+        return await engineClient.renderDocument(validated);
       } catch (error) {
-        if (error instanceof ApplicationRequestError) {
+        if (error instanceof RequestValidationError || error instanceof EngineRequestError) {
           return reply.code(error.statusCode).send({
             error: error.code,
             message: error.message
@@ -350,7 +461,20 @@ export function buildApp(options: BuildAppOptions = {}) {
         });
       }
 
-      const themeCss = await applicationService.getThemeCss(
+      let validated: ReturnType<typeof validateMarkdownRenderInput>;
+      try {
+        validated = validateMarkdownRenderInput(request.body ?? {});
+      } catch (error) {
+        if (error instanceof RequestValidationError) {
+          return reply.code(error.statusCode).send({
+            error: error.code,
+            message: error.message
+          });
+        }
+        throw error;
+      }
+
+      const themeCss = await engineClient.getThemeCss(
         parsedConfig.data.themeId
       );
       if (themeCss === undefined) {
@@ -358,18 +482,6 @@ export function buildApp(options: BuildAppOptions = {}) {
           error: "THEME_NOT_FOUND",
           message: "未找到指定主题"
         });
-      }
-
-      try {
-        await applicationService.render(request.body ?? {});
-      } catch (error) {
-        if (error instanceof ApplicationRequestError) {
-          return reply.code(error.statusCode).send({
-            error: error.code,
-            message: error.message
-          });
-        }
-        throw error;
       }
       const validationMs = performance.now() - requestStartedAt;
 
@@ -381,22 +493,20 @@ export function buildApp(options: BuildAppOptions = {}) {
       try {
         const generated = await engineClient.generatePdf(
           {
-            markdown: request.body.markdown as string,
-            ...(typeof request.body.language === "string"
-              ? { language: request.body.language }
-              : {}),
-            ...(request.body.resources !== undefined
-              ? { resources: request.body.resources }
+            markdown: validated.markdown,
+            ...(validated.language ? { language: validated.language } : {}),
+            ...(validated.resources !== undefined
+              ? { resources: validated.resources }
               : {}),
             fileName:
-              typeof request.body.fileName === "string"
+              typeof request.body?.fileName === "string"
                 ? request.body.fileName
                 : "文档.md",
             exportConfig: parsedConfig.data
           },
           abortController.signal
         );
-        const pdfFileName = createPdfFileName(request.body.fileName);
+        const pdfFileName = createPdfFileName(request.body?.fileName);
         const requestMs = performance.now() - requestStartedAt;
         const serverTiming = createForwardedServerTiming(
           validationMs,
@@ -472,7 +582,20 @@ export function buildApp(options: BuildAppOptions = {}) {
       });
     }
 
-    const themeCss = await applicationService.getThemeCss(
+    try {
+      validateMarkdownRenderInput(parsed.data);
+    } catch (error) {
+      if (error instanceof RequestValidationError) {
+        return reply.code(error.statusCode).send({
+          error: error.code,
+          message: error.message,
+          retryable: false
+        });
+      }
+      throw error;
+    }
+
+    const themeCss = await engineClient.getThemeCss(
       parsed.data.exportConfig.themeId
     );
     if (themeCss === undefined) {
@@ -481,19 +604,6 @@ export function buildApp(options: BuildAppOptions = {}) {
         message: "未找到指定主题",
         retryable: false
       });
-    }
-
-    try {
-      await applicationService.render(parsed.data);
-    } catch (error) {
-      if (error instanceof ApplicationRequestError) {
-        return reply.code(error.statusCode).send({
-          error: error.code,
-          message: error.message,
-          retryable: false
-        });
-      }
-      throw error;
     }
     const validationMs = performance.now() - requestStartedAt;
 
