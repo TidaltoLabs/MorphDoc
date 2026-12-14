@@ -23,11 +23,16 @@ import {
   ExportToast,
   HostPlatformProvider,
   MarkdownToolbar,
+  PrintDialog,
   WorkspaceShell,
+  buildPrintPageRanges,
   type ExportToastState,
   type HostPlatform,
   type PreviewMode,
   type PreviewThemeGroup,
+  type PrintJobOptions,
+  type PrintPageThumbnail,
+  type PrintPrinterInfo,
   type TitlebarExportCommand,
   type TitlebarSampleGroup,
   type UiEffectsMode,
@@ -61,14 +66,23 @@ import {
   type PdfExportRequest
 } from "./pdf-export";
 import { executeWebDirectPrint } from "./direct-print";
+import { renderPdfBlobThumbnails } from "./pdf-thumbnails";
+import {
+  cleanDesktopIpcError,
+  formatUnsupportedDropDetail,
+  hasDraggedFiles,
+  pickDroppedMarkdownFile
+} from "./file-drop";
 import { getSyncedScrollTop } from "./scroll-sync";
 import {
   loadPreviewZoom,
   savePreviewZoom
 } from "./preview-zoom";
 import {
+  loadEditorWidthRatio,
   loadUiEffects,
   loadUiTheme,
+  saveEditorWidthRatio,
   saveUiEffects,
   saveUiTheme
 } from "./ui-preferences";
@@ -121,6 +135,11 @@ type DocumentKind = "sample" | "new" | "file";
 type PendingDocumentAction =
   | {
       type: "new-current";
+    }
+  | {
+      type: "open-dropped";
+      file: File;
+      desktopPath?: string | undefined;
     }
   | {
       type: "close";
@@ -201,6 +220,8 @@ export function App() {
   const [editorDocumentVersion, setEditorDocumentVersion] = useState(0);
   const [editorView, setEditorView] = useState<EditorView | null>(null);
   const [editorOpen, setEditorOpen] = useState(startsWithBlankMarkdown);
+  const [editorWidthRatio, setEditorWidthRatio] =
+    useState<number>(loadEditorWidthRatio);
   const [windowMaximized, setWindowMaximized] = useState(false);
   const [uiTheme, setUiTheme] = useState<UiTheme>(loadUiTheme);
   const [uiEffects, setUiEffects] = useState<UiEffectsMode>(loadUiEffects);
@@ -227,6 +248,18 @@ export function App() {
   const [exportingPdf, setExportingPdf] = useState(false);
   const [exportingDocx, setExportingDocx] = useState(false);
   const [printing, setPrinting] = useState(false);
+  const [printDialogOpen, setPrintDialogOpen] = useState(false);
+  const [printPrinters, setPrintPrinters] = useState<PrintPrinterInfo[]>([]);
+  const [printersLoading, setPrintersLoading] = useState(false);
+  const [printThumbnails, setPrintThumbnails] = useState<PrintPageThumbnail[]>(
+    []
+  );
+  const [printThumbnailsLoading, setPrintThumbnailsLoading] = useState(false);
+  const [printDialogError, setPrintDialogError] = useState("");
+  const [fileDropActive, setFileDropActive] = useState(false);
+  const [fileDropHint, setFileDropHint] = useState<string | undefined>(
+    undefined
+  );
   const [docxCapability, setDocxCapability] =
     useState<DocxCapability>();
   const [docxCapabilityError, setDocxCapabilityError] = useState("");
@@ -260,6 +293,11 @@ export function App() {
   const documentDirtyRef = useRef(documentDirty);
   const themeRefreshTargetRef = useRef<number | undefined>(undefined);
   const printHandlerRef = useRef<() => Promise<void>>(async () => undefined);
+  const printThumbnailAbortRef = useRef<AbortController | null>(null);
+  const dragDepthRef = useRef(0);
+  const dropHandlerRef = useRef<
+    (files: FileList | null | undefined) => Promise<void>
+  >(async () => undefined);
   documentDirtyRef.current = documentDirty;
 
   const dismissExportToast = useCallback(
@@ -279,6 +317,79 @@ export function App() {
   useEffect(() => {
     saveUiEffects(uiEffects);
   }, [uiEffects]);
+
+  useEffect(() => {
+    const resetDragState = () => {
+      dragDepthRef.current = 0;
+      setFileDropActive(false);
+      setFileDropHint(undefined);
+    };
+
+    const handleDragEnter = (event: DragEvent) => {
+      if (!hasDraggedFiles(event.dataTransfer)) {
+        return;
+      }
+      event.preventDefault();
+      dragDepthRef.current += 1;
+      setFileDropActive(true);
+      const itemCount = event.dataTransfer?.items?.length ?? 0;
+      setFileDropHint(
+        itemCount > 1
+          ? `检测到 ${itemCount} 个拖入项目，将打开第一个 .md / .markdown 文件`
+          : undefined
+      );
+    };
+
+    const handleDragOver = (event: DragEvent) => {
+      if (!hasDraggedFiles(event.dataTransfer)) {
+        return;
+      }
+      event.preventDefault();
+      if (event.dataTransfer) {
+        event.dataTransfer.dropEffect = "copy";
+      }
+      if (!fileDropActive) {
+        setFileDropActive(true);
+      }
+    };
+
+    const handleDragLeave = (event: DragEvent) => {
+      if (dragDepthRef.current <= 0) {
+        return;
+      }
+      dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+      if (
+        dragDepthRef.current === 0 ||
+        (event.clientX <= 0 && event.clientY <= 0)
+      ) {
+        resetDragState();
+      }
+    };
+
+    const handleDrop = (event: DragEvent) => {
+      if (!hasDraggedFiles(event.dataTransfer)) {
+        resetDragState();
+        return;
+      }
+      event.preventDefault();
+      const files = event.dataTransfer?.files;
+      resetDragState();
+      void dropHandlerRef.current(files);
+    };
+
+    window.addEventListener("dragenter", handleDragEnter);
+    window.addEventListener("dragover", handleDragOver);
+    window.addEventListener("dragleave", handleDragLeave);
+    window.addEventListener("drop", handleDrop);
+    window.addEventListener("blur", resetDragState);
+    return () => {
+      window.removeEventListener("dragenter", handleDragEnter);
+      window.removeEventListener("dragover", handleDragOver);
+      window.removeEventListener("dragleave", handleDragLeave);
+      window.removeEventListener("drop", handleDrop);
+      window.removeEventListener("blur", resetDragState);
+    };
+  }, [fileDropActive]);
 
   useEffect(() => {
     let active = true;
@@ -623,6 +734,65 @@ export function App() {
   const cachedPdf = getCachedPdfExport(pdfCache, pdfCacheKey);
   previewModeRef.current = previewMode;
   pdfRequestKeyRef.current = pdfCacheKey;
+
+  useEffect(() => {
+    if (!printDialogOpen) {
+      printThumbnailAbortRef.current?.abort();
+      printThumbnailAbortRef.current = null;
+      return;
+    }
+    const controller = new AbortController();
+    printThumbnailAbortRef.current = controller;
+    setPrintThumbnailsLoading(true);
+    const requestedKey = pdfCacheKey;
+
+    void (async () => {
+      try {
+        const resolved = await getOrRequestPdfExport(
+          pdfRequest,
+          pdfCache,
+          previewPayload && window.morphDocDesktop
+            ? () => requestDesktopPdfExport(previewPayload)
+            : undefined
+        );
+        if (
+          controller.signal.aborted ||
+          pdfRequestKeyRef.current !== requestedKey
+        ) {
+          return;
+        }
+        setPdfCache(resolved);
+        const thumbs = await renderPdfBlobThumbnails(resolved.result.blob, {
+          fallbackPageCount:
+            resolved.result.pageCount ?? previewPagination.total ?? 1,
+          signal: controller.signal
+        });
+        if (!controller.signal.aborted) {
+          setPrintThumbnails(thumbs);
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          const fallbackCount = Math.max(
+            1,
+            pdfCache?.result.pageCount ?? previewPagination.total ?? 1
+          );
+          setPrintThumbnails(
+            Array.from({ length: fallbackCount }, (_, index) => ({
+              pageNumber: index + 1
+            }))
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setPrintThumbnailsLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      controller.abort();
+    };
+  }, [pdfCacheKey, printDialogOpen]);
 
   useEffect(() => {
     try {
@@ -1178,12 +1348,93 @@ export function App() {
     void bridge.resolveWindowClose(true);
   }
 
+  async function openDroppedFileNow(file: File, desktopPath?: string) {
+    try {
+      setAppError("");
+      if (desktopPath && window.morphDocDesktop?.openDroppedMarkdown) {
+        const result = await window.morphDocDesktop.openDroppedMarkdown(
+          desktopPath
+        );
+        if (result.focusedExistingWindow) {
+          setStatus(`已切换至「${file.name}」所在窗口`);
+          return;
+        }
+        replaceMarkdownDocument(result.document.markdown);
+        setFileName(result.document.fileName);
+        setDocumentKind("file");
+        setSavedMarkdown(result.document.markdown);
+        setStatus("Markdown 与同目录图片素材已载入");
+        return;
+      }
+
+      const content = await file.text();
+      replaceMarkdownDocument(content);
+      setFileName(file.name);
+      setDocumentKind("file");
+      setSavedMarkdown(content);
+      setStatus(
+        window.morphDocDesktop
+          ? `已载入 ${file.name}`
+          : "Markdown 已载入；Web 端不读取本地相对图片"
+      );
+    } catch (reason) {
+      const message = cleanDesktopIpcError(reason, "无法打开拖入的 Markdown 文件");
+      setAppError(message);
+      setExportToast({
+        status: "error",
+        title: "打开文件失败",
+        detail: message
+      });
+    }
+  }
+
+  async function handleDroppedFiles(files: FileList | null | undefined) {
+    const picked = pickDroppedMarkdownFile(files);
+    if (!picked.file) {
+      setExportToast({
+        status: "error",
+        title: "不支持的文件格式",
+        detail: formatUnsupportedDropDetail(picked.rejectedNames)
+      });
+      return;
+    }
+
+    let desktopPath: string | undefined;
+    if (window.morphDocDesktop?.getPathForFile) {
+      try {
+        const resolved = window.morphDocDesktop.getPathForFile(picked.file);
+        desktopPath = resolved?.trim() || undefined;
+      } catch {
+        desktopPath = undefined;
+      }
+    }
+
+    if (documentDirty) {
+      setDocumentDialog({
+        type: "unsaved",
+        action: {
+          type: "open-dropped",
+          file: picked.file,
+          desktopPath
+        }
+      });
+      return;
+    }
+
+    await openDroppedFileNow(picked.file, desktopPath);
+  }
+  dropHandlerRef.current = handleDroppedFiles;
+
   async function completePendingDocumentAction(
     action: PendingDocumentAction
   ) {
     setDocumentDialog(undefined);
     if (action.type === "new-current") {
       await createMarkdownInCurrentWindow();
+      return;
+    }
+    if (action.type === "open-dropped") {
+      await openDroppedFileNow(action.file, action.desktopPath);
       return;
     }
     await window.morphDocDesktop?.resolveWindowClose(true);
@@ -1532,7 +1783,37 @@ export function App() {
     }
   }
 
-  async function handlePrintDocument() {
+  const refreshDesktopPrinters = useCallback(async () => {
+    const listPrinters = window.morphDocDesktop?.listPrinters;
+    if (!listPrinters) {
+      return;
+    }
+    setPrintersLoading(true);
+    try {
+      const printers = await listPrinters();
+      setPrintPrinters(printers);
+    } catch (reason) {
+      setPrintDialogError(
+        cleanDesktopIpcError(reason, "无法读取系统打印机列表")
+      );
+    } finally {
+      setPrintersLoading(false);
+    }
+  }, []);
+
+  async function openPrintDialog() {
+    if (exportBusy || !markdown.trim()) {
+      return;
+    }
+    setPrintDialogError("");
+    setPrintDialogOpen(true);
+    if (window.morphDocDesktop) {
+      void refreshDesktopPrinters();
+    }
+  }
+  printHandlerRef.current = openPrintDialog;
+
+  async function handleConfirmPrint(jobOptions: PrintJobOptions) {
     if (exportBusy || !markdown.trim()) {
       return;
     }
@@ -1540,25 +1821,42 @@ export function App() {
     const desktopPrintBridge = window.morphDocDesktop?.printDocument;
     if (desktopPrintBridge) {
       if (!previewPayload) {
-        setExportToast({
-          status: "error",
-          title: "暂时无法打印",
-          detail: "文档仍在渲染中，请稍候重试"
-        });
+        setPrintDialogError("文档仍在渲染中，请稍候重试");
         return;
       }
 
+      const totalPages = Math.max(
+        1,
+        printThumbnails.length ||
+          pdfCache?.result.pageCount ||
+          previewPagination.total ||
+          1
+      );
+      const pageRanges = buildPrintPageRanges(jobOptions, totalPages);
+
       setPrinting(true);
+      setPrintDialogError("");
       setExportToast({
         status: "progress",
         title: "正在准备打印",
         detail: "正在通过 PDF 分页引擎渲染页面与图表"
       });
       try {
-        const result = await desktopPrintBridge(previewPayload);
+        const result = await desktopPrintBridge(previewPayload, {
+          ...(jobOptions.deviceName
+            ? { deviceName: jobOptions.deviceName }
+            : {}),
+          ...(pageRanges.length > 0 ? { pageRanges } : {}),
+          copies: jobOptions.copies,
+          collate: jobOptions.collate,
+          color: jobOptions.colorMode === "color",
+          duplexMode: jobOptions.duplexMode,
+          silent: Boolean(jobOptions.deviceName)
+        });
         if (!result.printed) {
           setExportToast(null);
           setStatus("已取消打印");
+          setPrintDialogOpen(false);
           return;
         }
         const errorHints = [
@@ -1571,16 +1869,23 @@ export function App() {
         ]
           .filter(Boolean)
           .join("，");
+        setPrintDialogOpen(false);
         setExportToast({
           status: "success",
-          title: `打印对话已完成（${result.pageCount} 页）`,
-          detail: errorHints || "已交由系统打印队列处理"
+          title: `已投递打印作业（${result.pageCount} 页）`,
+          detail:
+            errorHints ||
+            (jobOptions.deviceName
+              ? `打印机 ${jobOptions.deviceName} · ${jobOptions.copies} 份`
+              : "已交由系统打印队列处理")
         });
       } catch (reason) {
+        const message = cleanDesktopIpcError(reason, "打印失败");
+        setPrintDialogError(message);
         setExportToast({
           status: "error",
           title: "打印失败",
-          detail: reason instanceof Error ? reason.message : "打印失败"
+          detail: message
         });
       } finally {
         setPrinting(false);
@@ -1589,6 +1894,7 @@ export function App() {
     }
 
     setPrinting(true);
+    setPrintDialogError("");
     setExportToast({
       status: "progress",
       title: "正在准备打印",
@@ -1598,10 +1904,12 @@ export function App() {
     try {
       const resolved = await getOrRequestPdfExport(pdfRequest, pdfCache);
       if (pdfRequestKeyRef.current !== requestedKey) {
+        const stoppedMsg = "文档已更新，请重新触发打印";
+        setPrintDialogError(stoppedMsg);
         setExportToast({
           status: "error",
           title: "打印已停止",
-          detail: "文档已更新，请重新触发打印"
+          detail: stoppedMsg
         });
         return;
       }
@@ -1618,6 +1926,7 @@ export function App() {
         resolved.result.pageCount === undefined
           ? ""
           : `（${resolved.result.pageCount} 页）`;
+      setPrintDialogOpen(false);
       setExportToast({
         status: "success",
         title: `已拉起系统打印${pageDescription}`,
@@ -1627,16 +1936,17 @@ export function App() {
             : "直接由 PDF 分页引擎出纸，未写入临时文件"
       });
     } catch (reason) {
+      const message = cleanDesktopIpcError(reason, "打印失败");
+      setPrintDialogError(message);
       setExportToast({
         status: "error",
         title: "打印失败",
-        detail: reason instanceof Error ? reason.message : "打印失败"
+        detail: message
       });
     } finally {
       setPrinting(false);
     }
   }
-  printHandlerRef.current = handlePrintDocument;
 
   function handlePreviewModeChange(mode: PreviewMode) {
     if (mode === previewMode) {
@@ -1758,6 +2068,13 @@ export function App() {
               window.requestAnimationFrame(() => editorRef.current?.focus());
             }
           }}
+          editorWidthRatio={editorWidthRatio}
+          onEditorWidthRatioChange={(nextRatio) => {
+            setEditorWidthRatio(nextRatio);
+            saveEditorWidthRatio(nextRatio);
+          }}
+          fileDropActive={fileDropActive}
+          fileDropHint={fileDropHint}
           uiTheme={uiTheme}
           onToggleUiTheme={() =>
             setUiTheme((current) => (current === "light" ? "dark" : "light"))
@@ -1790,7 +2107,7 @@ export function App() {
             statusText: error || status,
             hasError: Boolean(error),
             exportCommands,
-            onPrint: () => void handlePrintDocument(),
+            onPrint: () => void openPrintDialog(),
             printDisabled,
             printing,
             simulateWindowControls: false,
@@ -1941,6 +2258,44 @@ export function App() {
                   )
                 }
                 onClose={() => setSettingsOpen(false)}
+              />
+              <PrintDialog
+                open={printDialogOpen}
+                mode={window.morphDocDesktop ? "desktop" : "web"}
+                documentName={documentDisplayName}
+                layoutSummary={{
+                  paperFormat: exportConfig.paper.format,
+                  orientation: exportConfig.paper.orientation,
+                  themeName: selectedTheme?.name ?? exportConfig.themeId,
+                  totalPages: Math.max(
+                    1,
+                    printThumbnails.length ||
+                      pdfCache?.result.pageCount ||
+                      previewPagination.total ||
+                      1
+                  )
+                }}
+                thumbnails={printThumbnails}
+                thumbnailsLoading={printThumbnailsLoading}
+                printers={printPrinters}
+                printersLoading={printersLoading}
+                onRefreshPrinters={
+                  window.morphDocDesktop
+                    ? () => void refreshDesktopPrinters()
+                    : undefined
+                }
+                printing={printing}
+                errorMessage={printDialogError || undefined}
+                onOpenLayoutSettings={() => {
+                  setPrintDialogOpen(false);
+                  setSettingsOpen(true);
+                }}
+                onSaveAsPdf={() => {
+                  setPrintDialogOpen(false);
+                  void generatePdf(true);
+                }}
+                onSubmit={(jobOptions) => void handleConfirmPrint(jobOptions)}
+                onClose={() => setPrintDialogOpen(false)}
               />
               {documentDialog?.type === "new-location" ? (
                 <DocumentActionDialog

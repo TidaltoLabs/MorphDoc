@@ -6,6 +6,11 @@ import {
 
 export const UI_THEME_STORAGE_KEY = "morphdoc.ui-theme";
 export const UI_EFFECTS_STORAGE_KEY = "morphdoc.ui-effects";
+export const EDITOR_WIDTH_RATIO_STORAGE_KEY = "morphdoc.editor-width-ratio";
+
+const DEFAULT_EDITOR_WIDTH_RATIO = 0.42;
+const MIN_EDITOR_WIDTH_RATIO = 0.2;
+const MAX_EDITOR_WIDTH_RATIO = 0.6;
 
 type PreferenceStorage = Pick<Storage, "getItem" | "setItem">;
 
@@ -102,5 +107,54 @@ export function saveUiEffects(
     storage.setItem(UI_EFFECTS_STORAGE_KEY, effects);
   } catch {
     // 存储不可用时忽略，避免中断用户切换操作。
+  }
+}
+
+/**
+ * 读取双栏编辑区宽度比例；非法或超出 [0.2, 0.6] 范围时回退默认 0.42，确保预览区至少保留 40%。
+ */
+export function loadEditorWidthRatio(
+  storage: PreferenceStorage | undefined = getDefaultStorage()
+): number {
+  if (!storage) {
+    return DEFAULT_EDITOR_WIDTH_RATIO;
+  }
+  try {
+    const raw = storage.getItem(EDITOR_WIDTH_RATIO_STORAGE_KEY);
+    if (!raw) {
+      return DEFAULT_EDITOR_WIDTH_RATIO;
+    }
+    const parsed = Number(raw);
+    if (
+      !Number.isFinite(parsed) ||
+      parsed < MIN_EDITOR_WIDTH_RATIO ||
+      parsed > MAX_EDITOR_WIDTH_RATIO
+    ) {
+      return DEFAULT_EDITOR_WIDTH_RATIO;
+    }
+    return parsed;
+  } catch {
+    return DEFAULT_EDITOR_WIDTH_RATIO;
+  }
+}
+
+/**
+ * 保存双栏编辑区宽度比例（自动夹紧在 [0.2, 0.6]）。
+ */
+export function saveEditorWidthRatio(
+  ratio: number,
+  storage: PreferenceStorage | undefined = getDefaultStorage()
+): void {
+  if (!storage || !Number.isFinite(ratio)) {
+    return;
+  }
+  const clamped = Math.max(
+    MIN_EDITOR_WIDTH_RATIO,
+    Math.min(MAX_EDITOR_WIDTH_RATIO, Number(ratio.toFixed(4)))
+  );
+  try {
+    storage.setItem(EDITOR_WIDTH_RATIO_STORAGE_KEY, String(clamped));
+  } catch {
+    // 存储受限时忽略异常。
   }
 }

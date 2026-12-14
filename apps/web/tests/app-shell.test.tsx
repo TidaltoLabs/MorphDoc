@@ -85,6 +85,15 @@ vi.mock("../src/direct-print", () => ({
   }))
 }));
 
+vi.mock("../src/pdf-thumbnails", () => ({
+  renderPdfBlobThumbnails: vi.fn(async (_blob, options) => {
+    const count = options?.fallbackPageCount ?? 3;
+    return Array.from({ length: count }, (_, index) => ({
+      pageNumber: index + 1
+    }));
+  })
+}));
+
 import { executeWebDirectPrint } from "../src/direct-print";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
@@ -329,7 +338,7 @@ describe("Web 同构工作台外壳集成测试", () => {
     ).not.toBeNull();
   });
 
-  it("Web 端可通过标题栏打印按钮与 Ctrl+P 直接拉起 PDF 引擎打印并显示异常提示", async () => {
+  it("Web 端可通过标题栏打印按钮与 Ctrl+P 打开 PrintDialog 并拉起系统打印与异常处理", async () => {
     await act(async () => {
       root.render(<App />);
     });
@@ -344,6 +353,19 @@ describe("Web 同构工作台外壳集成测试", () => {
     await act(async () => {
       printBtn?.click();
     });
+    await flushUi();
+    expect(container.querySelector(".md-ui-print-dialog")).not.toBeNull();
+    expect(container.textContent).toContain("当前排版摘要");
+
+    const webSubmitBtn = Array.from(
+      container.querySelectorAll(".md-ui-print-dialog button")
+    ).find((btn) => btn.textContent?.includes("调用系统打印"));
+    expect(webSubmitBtn).not.toBeNull();
+
+    await act(async () => {
+      (webSubmitBtn as HTMLButtonElement | undefined)?.click();
+    });
+    await flushUi();
     expect(executeWebDirectPrint).toHaveBeenCalledTimes(1);
     expect(container.textContent).toContain("已拉起系统打印（3 页）");
 
@@ -360,10 +382,17 @@ describe("Web 同构工作台外壳集成测试", () => {
       );
     });
     await flushUi();
+    const retryWebSubmitBtn = Array.from(
+      container.querySelectorAll(".md-ui-print-dialog button")
+    ).find((btn) => btn.textContent?.includes("调用系统打印"));
+    await act(async () => {
+      (retryWebSubmitBtn as HTMLButtonElement | undefined)?.click();
+    });
+    await flushUi();
     expect(container.textContent).toContain("浏览器阻止打印弹出");
   });
 
-  it("Desktop 端通过 DESKTOP_PRINT_DOCUMENT 直连打印并在用户取消时不弹错误", async () => {
+  it("Desktop 端通过 PrintDialog 加载打印机、参数化投递直连打印并处理无打印机态", async () => {
     const printDocument = vi
       .fn()
       .mockResolvedValueOnce({
@@ -378,6 +407,16 @@ describe("Web 同构工作台外壳集成测试", () => {
         echartsErrors: [],
         mermaidErrors: []
       });
+    const listPrinters = vi
+      .fn()
+      .mockResolvedValueOnce([
+        {
+          name: "HP_LaserJet_M404dn",
+          displayName: "办公室激光机 M404dn",
+          isDefault: true
+        }
+      ])
+      .mockResolvedValueOnce([]);
 
     window.morphDocDesktop = {
       platform: "darwin",
@@ -399,6 +438,7 @@ describe("Web 同构工作台外壳集成测试", () => {
       listThemes: vi.fn(),
       getThemeCss: vi.fn(),
       generatePdf: vi.fn(),
+      listPrinters,
       printDocument,
       savePdf: vi.fn(),
       getDocxCapability: vi.fn(),
@@ -417,15 +457,92 @@ describe("Web 同构工作台外壳集成测试", () => {
     await act(async () => {
       printBtn?.click();
     });
-    expect(printDocument).toHaveBeenCalledTimes(1);
-    expect(container.textContent).toContain("打印对话已完成（4 页）");
+    await flushUi();
+    expect(listPrinters).toHaveBeenCalledTimes(1);
+    expect(container.textContent).toContain("办公室激光机 M404dn");
 
-    // 再次点击由桌面返回 printed: false（用户主动取消），不应报错误 Toast
+    const desktopSubmitBtn = Array.from(
+      container.querySelectorAll(".md-ui-print-dialog button")
+    ).find((btn) => btn.textContent?.trim() === "打印");
+    expect((desktopSubmitBtn as HTMLButtonElement | undefined)?.disabled).toBe(
+      false
+    );
+
+    await act(async () => {
+      (desktopSubmitBtn as HTMLButtonElement | undefined)?.click();
+    });
+    await flushUi();
+    expect(printDocument).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        deviceName: "HP_LaserJet_M404dn",
+        copies: 1,
+        silent: true
+      })
+    );
+    expect(container.textContent).toContain("已投递打印作业（4 页）");
+
+    // 无系统打印机时再次打开弹窗，打印按钮应自动禁用并展示友好中文警示
     await act(async () => {
       printBtn?.click();
     });
-    expect(printDocument).toHaveBeenCalledTimes(2);
-    expect(container.textContent).toContain("已取消打印");
-    expect(container.textContent).not.toContain("打印失败");
+    await flushUi();
+    expect(listPrinters).toHaveBeenCalledTimes(2);
+    expect(container.textContent).toContain("未检测到可用系统打印机");
+    const disabledSubmitBtn = Array.from(
+      container.querySelectorAll(".md-ui-print-dialog button")
+    ).find((btn) => btn.textContent?.trim() === "打印");
+    expect((disabledSubmitBtn as HTMLButtonElement | undefined)?.disabled).toBe(
+      true
+    );
+  });
+
+  it("支持拖拽 .md 文件展示全局遮罩并打开文档，非法格式给予友好提示", async () => {
+    await act(async () => {
+      root.render(<App />);
+    });
+    await flushUi(320);
+
+    const mdFile = new File(["# 拖入标题\n\n正文内容"], "dropped-doc.md", {
+      type: "text/markdown"
+    });
+    Object.defineProperty(mdFile, "text", {
+      value: async () => "# 拖入标题\n\n正文内容"
+    });
+
+    const dragEnterEvent = new Event("dragenter", { cancelable: true });
+    Object.defineProperty(dragEnterEvent, "dataTransfer", {
+      value: { types: ["Files"], items: [{ kind: "file" }] }
+    });
+    await act(async () => {
+      window.dispatchEvent(dragEnterEvent);
+    });
+    expect(container.querySelector(".md-ui-file-drop-overlay")).not.toBeNull();
+
+    const dropEvent = new Event("drop", { cancelable: true });
+    Object.defineProperty(dropEvent, "dataTransfer", {
+      value: { types: ["Files"], files: [mdFile] }
+    });
+    await act(async () => {
+      window.dispatchEvent(dropEvent);
+    });
+    await flushUi();
+
+    expect(container.querySelector(".md-ui-file-drop-overlay")).toBeNull();
+    expect(container.textContent).toContain("dropped-doc.md");
+
+    // 拖入不受支持的文件扩展名应弹出错误提示且不替换当前文档名
+    const txtFile = new File(["plain"], "note.txt", { type: "text/plain" });
+    const badDropEvent = new Event("drop", { cancelable: true });
+    Object.defineProperty(badDropEvent, "dataTransfer", {
+      value: { types: ["Files"], files: [txtFile] }
+    });
+    await act(async () => {
+      window.dispatchEvent(badDropEvent);
+    });
+    await flushUi();
+    expect(container.textContent).toContain("不支持的文件格式");
+    expect(container.textContent).toContain("note.txt");
+    expect(container.textContent).toContain("dropped-doc.md");
   });
 });

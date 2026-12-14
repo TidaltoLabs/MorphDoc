@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  EDITOR_WIDTH_RATIO_STORAGE_KEY,
   UI_EFFECTS_STORAGE_KEY,
   UI_THEME_STORAGE_KEY,
+  loadEditorWidthRatio,
   loadUiEffects,
   loadUiTheme,
+  saveEditorWidthRatio,
   saveUiEffects,
   saveUiTheme
 } from "../src/ui-preferences";
@@ -52,7 +55,25 @@ describe("界面外观与特效偏好持久化", () => {
 
     expect(loadUiTheme(throwingStorage)).toBe("light");
     expect(loadUiEffects(throwingStorage, () => "reduced")).toBe("reduced");
+    expect(loadEditorWidthRatio(throwingStorage)).toBe(0.42);
     expect(() => saveUiTheme("dark", throwingStorage)).not.toThrow();
     expect(() => saveUiEffects("liquid", throwingStorage)).not.toThrow();
+    expect(() => saveEditorWidthRatio(0.5, throwingStorage)).not.toThrow();
+  });
+
+  it("读取并保存分栏编辑区宽度比例，越界值安全回退默认 0.42", () => {
+    const storage = createMemoryStorage();
+    expect(loadEditorWidthRatio(storage)).toBe(0.42);
+
+    saveEditorWidthRatio(0.55, storage);
+    expect(loadEditorWidthRatio(storage)).toBe(0.55);
+
+    saveEditorWidthRatio(0.9, storage);
+    expect(loadEditorWidthRatio(storage)).toBe(0.6);
+
+    const broken = createMemoryStorage({
+      [EDITOR_WIDTH_RATIO_STORAGE_KEY]: "0.85"
+    });
+    expect(loadEditorWidthRatio(broken)).toBe(0.42);
   });
 });

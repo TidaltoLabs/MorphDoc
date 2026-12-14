@@ -34,6 +34,7 @@ body,
  * 预览纸张外框与 iframe 画布（保持与 preview-frame.html 内 #write 物理隔离）
  * ============================================================================ */
 .paper {
+  flex: none;
   height: 100%;
   margin: 0 auto;
   background: transparent;

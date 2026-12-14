@@ -408,16 +408,30 @@ test("同构工作台预览优先布局、主题/特效持久化与直连打印"
   await expect(uiRoot).toHaveAttribute("data-md-theme", "dark");
   await expect(uiRoot).toHaveAttribute("data-md-effects", expectedEffects);
 
-  // 点击直连打印按钮并验证经固定版本 Chromium /api/pdf 出纸而不触发文件下载
+  // 切换底部悬浮指挥条的选择工具 / 手型工具模式
+  const handToolBtn = page.getByRole("button", { name: "手型工具", exact: true });
+  const selectToolBtn = page.getByRole("button", { name: "选择工具", exact: true });
+  await handToolBtn.click();
+  await expect(handToolBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".md-ui-preview-stage__scroll")).toHaveClass(/is-hand-tool/);
+  await selectToolBtn.click();
+  await expect(selectToolBtn).toHaveAttribute("aria-pressed", "true");
+
+  // 点击直连打印按钮打开 PrintDialog，验证经过固定版本 Chromium /api/pdf 生成分页缩略图后可拉起系统打印
   const pdfResponsePromise = page.waitForResponse(
     (response) =>
       response.url().includes("/api/pdf") &&
       response.request().method() === "POST"
   );
   await page.getByRole("button", { name: "打印", exact: true }).click();
+  const printDialog = page.locator(".md-ui-print-dialog");
+  await expect(printDialog).toBeVisible();
+  await expect(printDialog).toContainText("当前排版摘要");
   const pdfResponse = await pdfResponsePromise;
   expect(pdfResponse.status()).toBe(200);
   expect(pdfResponse.headers()["content-type"]).toContain("application/pdf");
+
+  await printDialog.getByRole("button", { name: "调用系统打印" }).click();
   await expect(page.locator(".md-ui-toast")).toContainText("已拉起系统打印");
   expect(errors).toEqual([]);
 });

@@ -105,7 +105,7 @@ export const MarkdownEditor = forwardRef<
     []
   );
   const extensions = useMemo(
-    () => [markdown(), keymap.of(shortcutBindings)],
+    () => [markdown(), EditorView.lineWrapping, keymap.of(shortcutBindings)],
     [shortcutBindings]
   );
 
