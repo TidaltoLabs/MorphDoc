@@ -72,6 +72,7 @@ flowchart LR
 - 后端：Node.js、TypeScript、Fastify。
 - 桌面端：Electron、electron-builder；Windows 安装包使用 NSIS，macOS 安装包使用 dmg。
 - 应用服务：`packages/application`（仅服务桌面端离线能力）。
+- 同构 UI 设计系统与品牌资产：`brand/`（徽墨黛青深浅双套令牌与多端 LOGO 单一事实源）与 `packages/ui`（`@tidaltolabs/morphdoc-ui`，承载跨端原语、工作台外壳组件与 Storybook 目视评审环境）。
 - Markdown 文档与浏览器预览核心：`@tidaltolabs/markdown-document`（配置 Schema、安全渲染、`DocumentPreviewRuntime` 连续/分页统一运行时与无头打印适配）。
 - DOCX 生成管线：`@tidaltolabs/markdown-docx`（DOCX 主题令牌、浏览器媒体捕获引擎、OOXML 与 Pandoc 集成）。
 - 受校验字体包工具与注册表：`@tidaltolabs/markdown-font-pack`。
@@ -93,7 +94,9 @@ flowchart LR
 apps/web/             前端编辑、配置、预览 iframe 协议（preview-protocol.ts）与预览界面
 apps/server/          Web BFF 薄壳（@tidaltolabs/morphdoc-web-server），代理前端并全量转发至 morphdoc-server
 apps/desktop/         Electron 桌面壳、IPC、原生文件、本地 PDF 与 Pandoc DOCX 能力
+packages/ui/          Web 与 Desktop 同构 UI 设计系统（@tidaltolabs/morphdoc-ui）及 Storybook 目视评审基准
 packages/application/ 桌面端离线应用服务、主题注册与受限本地图片资源处理
+brand/                徽墨黛青深浅设计令牌（tokens.css/json）与全平台品牌图标资产
 themes/               内置主题
 deploy/               Docker、Compose、Nginx 和部署文档
 docs/                 进度、架构和部署文档
@@ -134,6 +137,14 @@ docs/                 进度、架构和部署文档
 - 基础页码支持当前页、总页数、中英文组合及左右中位置。
 - 罗马数字、章节页码、封面不计页码等复杂能力放在 PDF 后处理扩展层，不阻塞首版。
 
+### 6.5 Storybook 设计先行（Storybook-First 标准范式）
+
+所有产品级 UI、交互动效、品牌图标与设计令牌变更均须严格遵循「Storybook 设计先行」开发范式（详见 [D3 决策记录](docs/decisions/D3-storybook-first-ui-design-system.md) 与 [A2 同构外壳架构](docs/architecture/A2-isomorphic-ui-shell.md)）：
+
+- **设计定稿先于宿主回填**：任何视觉令牌（配色、字体、阴影、液态玻璃/水墨特效）、跨端外壳组件或布局交互修改，必须先在 `brand/` 与 `packages/ui/`（Storybook）完成编码、双主题校验与目视评审定稿，然后再同步回填 `apps/web` 与 `apps/desktop`；禁止绕过 `@tidaltolabs/morphdoc-ui` 在业务页面内散写一次性壳层控件或重复视觉样式。
+- **壳层与文档作用域物理隔离**：产品外壳样式全部限定在 `.md-ui-root` 与 `--md-ui-*` / `--md-brand-*` 变量层，必须与 `preview-frame.html` 中的 `#write` 文档主题 CSS 严格隔离，不得污染渲染区语义或改变预览与 PDF 的排版几何。
+- **全维度状态强制覆盖**：所有 `@tidaltolabs/morphdoc-ui` 组件与原型须同时适配宣纸浅色 / 端砚深色两套令牌、Web / macOS / Windows 宿主形态，以及 `data-md-effects="reduced"` 省电降级态，并由 `packages/ui` 单测与 Storybook 静态构建共同守护。
+
 ## 7. 开发和验证
 
 要求 Node.js 22 或更高版本，这是 `package.json` 的 `engines` 声明的最低要求。推荐使用仓库根目录 `.nvmrc` 指定的版本（当前 26.13.1），CI 与容器镜像均以它为准；使用 nvm 时可在项目目录执行 `nvm use`。
@@ -148,6 +159,7 @@ pnpm install
 
 ```text
 pnpm run dev
+pnpm run storybook
 ```
 
 完整验证：
@@ -156,6 +168,7 @@ pnpm run dev
 pnpm test
 pnpm run typecheck
 pnpm run build
+pnpm run build:storybook
 ```
 
 任何功能提交前至少满足：
@@ -163,6 +176,7 @@ pnpm run build
 - 相关单元测试通过；
 - 全项目类型检查通过；
 - 生产构建通过；
+- 如涉及 UI、动效或品牌资产改动，`@tidaltolabs/morphdoc-ui` 单测与 `pnpm run build:storybook` 通过，且已完成 Storybook 目视确认；
 - `git diff --check` 无空白错误；
 - 未意外纳入 `node_modules`、`dist`、临时文件或用户文档。
 
@@ -194,4 +208,4 @@ chore: 初始化项目骨架
 
 项目的实时状态、已完成内容、未提交修改和下一步顺序以 `docs/PROGRESS.md` 为准。新会话不得仅凭 Git 提交标题判断进度。
 
-计划版本和迁移里程碑见 [ROADMAP](ROADMAP.md)。通用渲染包的架构、调研、决策、里程碑和审查从 [工程文档](docs/README.md) 进入。统一收口之前用独立包的压缩包验证宿主运行时，正式构建按锁文件消费 npm。既有版本规则和发行记录延续使用。
+计划版本和迁移里程碑见 [ROADMAP](ROADMAP.md)。通用渲染包与同构产品外壳的架构、调研、决策、里程碑和审查从 [工程文档](docs/README.md) 进入（含 [D3](docs/decisions/D3-storybook-first-ui-design-system.md)、[A2](docs/architecture/A2-isomorphic-ui-shell.md) 与 [M03](docs/milestones/M03-ink-wash-ui-and-direct-print.md)）。统一收口之前用独立包的压缩包验证宿主运行时，正式构建按锁文件消费 npm。既有版本规则和发行记录延续使用。

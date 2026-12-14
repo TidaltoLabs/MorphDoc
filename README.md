@@ -1,5 +1,8 @@
 <div align="center">
-  <img src="logos/logo-transparent-2048.png" alt="MorphDoc Logo" width="200"/>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo/transparent/logo-dark-2048.png"/>
+    <img src="brand/logo/transparent/logo-light-2048.png" alt="MorphDoc Logo" width="200"/>
+  </picture>
 
   # 墨呈 · MorphDoc
 
@@ -122,13 +125,14 @@ apps/
   server/               Web BFF 薄壳（@tidaltolabs/morphdoc-web-server），全量代理至 @tidaltolabs/morphdoc-server
   desktop/              Electron 主进程、IPC、原生文件，以及 Windows 与 macOS 打包
 packages/
+  ui/                   Web 与 Desktop 同构 UI 设计系统（@tidaltolabs/morphdoc-ui）及 Storybook 目视评审基准
   application/          仅面向 Desktop 离线使用的本地图片边界、主题注册与 DOCX 编排服务
   document-visual-diff/ PDF / DOCX 视觉对比工具包
+brand/                  徽墨黛青深浅设计令牌（tokens.css/json）与全平台品牌图标资产
 themes/                 内置主题与主题清单
 deploy/                 Dockerfile、Compose、Nginx 和部署文档
 docs/                   项目进度、里程碑与主题开发说明
 scripts/                字体包构建、质量门禁与发布脚本
-logos/                  应用图标源文件
 .local/themes/          本地开发和 Compose 自定义主题目录
 ```
 
@@ -136,6 +140,7 @@ logos/                  应用图标源文件
 
 各包的目录和用法：
 
+- [ui](packages/ui)
 - [application](packages/application/README.md)
 - [markdown-document](https://github.com/TidaltoLabs/markdown-document)
 - [markdown-docx](https://github.com/TidaltoLabs/markdown-docx)
@@ -154,6 +159,7 @@ git clone git@github.com:TidaltoLabs/MorphDoc.git
 cd MorphDoc
 pnpm install
 pnpm run dev
+pnpm run storybook
 ```
 
 默认地址：

@@ -1,0 +1,118 @@
+---
+title: A2 · 同构产品外壳与直连打印架构
+type: architecture
+status: draft-v1
+updated: 2026-12-14
+---
+
+# A2 · 同构产品外壳与直连打印架构
+
+本规格定义 MorphDoc 产品外壳（`brand/` 与 `packages/ui`）、跨端宿主集成（Web / Electron macOS / Windows / Linux）及双端直连 PDF 分页引擎打印的设计约束、模块边界、数据模型与关键流程。采用同构设计与「Storybook 设计先行」的取舍背景见 [[D3-storybook-first-ui-design-system]]；底层文档渲染、分页与 PDF/DOCX 引擎契约继续遵循 [[A1-rendering-packages]]。
+
+## 一、设计约束
+
+| 编号 | 约束 | 类型 | 来源 |
+| --- | --- | --- | --- |
+| C17 | 品牌图标与徽墨黛青深浅双套设计令牌以 `brand/` 为唯一事实源，`@tidaltolabs/morphdoc-ui`（`packages/ui`）为 Web 与桌面端唯一壳层组件库；UI 令牌与跨端壳层变更必须先在 Storybook 完成评审定稿后再回填宿主。 | 工程 | [[D3-storybook-first-ui-design-system]] 与 [开发规约 §6.5](../../AGENTS.md#65-storybook-设计先行storybook-first-标准范式) |
+| C18 | 产品外壳样式严格限定在 `.md-ui-root` 作用域与 `--md-ui-*` / `--md-brand-*` CSS 变量层，与 `preview-frame.html` 内 `#write` 文档主题 CSS 物理隔离，不得改动预览与 PDF 的文档排版几何。 | 工程 | [[A1-rendering-packages]] C9 与 [开发规约 §6.1](../../AGENTS.md#61-预览与-pdf-一致性) |
+| C19 | 工作台默认采用「预览优先」单中心布局（源码编辑区默认折叠），通过 `HostPlatformProvider` 注入宿主能力矩阵适配平台差异，不按平台分叉页面组件树。 | 工程 | [[D3-storybook-first-ui-design-system]] |
+| C20 | 所有液态玻璃（backdrop blur）、水墨晕染 SVG 滤镜与连续过渡动效必须受根属性 `data-md-effects="liquid" \| "reduced"` 控制；处于 `reduced` 或系统 `prefers-reduced-motion: reduce` 时，滤镜与连续帧动画均关闭并直落可读静态表面。 | 工程 | [[D3-storybook-first-ui-design-system]] |
+| C21 | macOS Electron 窗口使用 `titleBarStyle: "hiddenInset"` 复用系统红绿灯并保留左侧安全区；Windows Electron 窗口使用 `titleBarStyle: "hidden"` 保留原生 DWM 窗框与贴边分屏，通过受 Origin 校验的 IPC 驱动标题栏窗口控件；Linux 保持原生系统标题栏。 | 客观 | Electron `BrowserWindow` 平台差异与 `apps/desktop/src/desktop-application-controller.ts` |
+| C22 | Web 与 Desktop 均须提供「不向用户导出目录落盘 PDF、直接通过 PDF 分页引擎拉起系统打印」能力：Desktop 由 `ElectronPdfGenerator` 复用 `preview-frame.html?target=pdf` 会话就绪后调用 `webContents.print()`；Web 复用 `/api/pdf`（含同输入缓存）流经内存同源隐藏 `<iframe>` 拉起打印，并在浏览器拦截 PDF 打印时降级调用分页预览帧 `window.print()`。 | 工程 | [[A1-rendering-packages]] C9 与 [开发规约 §6.1](../../AGENTS.md#61-预览与-pdf-一致性)、[§6.3](../../AGENTS.md#63-安全与隐私) |
+
+## 二、模块与依赖方向
+
+实线表示包/源码依赖方向，虚线表示运行时注入、IPC 通信或 iframe 隔离边界。
+
+```mermaid
+flowchart LR
+    Brand["brand/<br/>多端图标与深浅设计令牌"] --> UI["packages/ui<br/>@tidaltolabs/morphdoc-ui<br/>Storybook 基准与同构外壳"]
+    UI --> Web["apps/web<br/>同构前端工作台"]
+    Preload["apps/desktop<br/>preload 与主进程控制器"] -. "IPC 注入 HostCapabilities<br/>与窗口控制/直连打印" .-> Web
+
+    Web -. "postMessage 与双层 CSS 隔离" .-> PreviewFrame["preview-frame.html<br/>#write 文档与 Paged.js 运行时"]
+    Web -. "POST /api/pdf 或缓存复用" .-> DirectPrintWeb["Web 直连打印<br/>内存 Blob PDF 隐藏帧"]
+    Preload --> DesktopPdf["ElectronPdfGenerator<br/>target=pdf 离屏打印会话"]
+```
+
+| 模块 | 核心职责 | 严格边界 |
+| --- | --- | --- |
+| `brand/` | 生成并导出全平台 `.icns`/`.ico`/`.png`/favicon 与深浅 CSS/JSON 令牌（`tokens.css`/`tokens.json`） | 不引入框架依赖；不直接被 `preview-frame.html` 中的 `#write` 注入 |
+| `packages/ui` | 提供无障碍原语（含自定义液态玻璃 `Select`、抽屉、菜单、分段器）、`WorkspaceShell`、`LiquidRail`、`PreviewStage`、`ExportSettingsDrawer`、`MarkdownToolbar` 及 Storybook | 只依赖 `react`/`react-dom`；不直接访问 `window.morphDocDesktop`、Fastify API 或文件系统 |
+| `apps/web` | 组装编辑器（CodeMirror 6）、预览运行时、`HostPlatformProvider`、本地偏好持久化、`ExportConfig` 映射、导出与 Web 直连打印 | 通过 props 与适配器对接 `@tidaltolabs/morphdoc-ui`，不在业务 CSS 中复写壳层原语外观 |
+| `apps/desktop` | 管理安全 `morphdoc://` 协议、系统标题栏风格、窗口控制 IPC、本地文件访问及 `ElectronPdfGenerator` 打印/导出 | 所有 IPC 先经 `#getSession(event)` 校验 `sender` 与 `applicationOrigin`（仅允许 `morphdoc://bundle` 或开发环境白名单） |
+
+## 三、宿主能力与融合标题栏契约
+
+`@tidaltolabs/morphdoc-ui` 通过 `HostPlatformProvider` 注入 `HostCapabilities`：
+
+| 宿主形态 | `platform` 值 | `hasIntegratedTitlebar` | 标题栏窗口控件行为 |
+| --- | --- | --- | --- |
+| 浏览器 Web / Linux 桌面 | `"web"`（Linux 桌面另在 `desktopBridge` 保留桌面文件/本地主题能力） | `false` | 标题栏无系统红绿灯预留区，也无模拟 Windows 按钮；Linux 沿用系统原生标题栏 |
+| macOS Electron | `"macos"` | `true` | `BrowserWindow` 配置 `titleBarStyle: "hiddenInset"` 与 `trafficLightPosition`，标题栏左侧预留红绿灯安全区且 `simulateWindowControls={false}`；`data-drag-region="true"` 启用拖拽区域 |
+| Windows Electron | `"windows"` | `true` | `BrowserWindow` 配置 `titleBarStyle: "hidden"`，前端渲染最小化 / 最大化（或还原）/ 关闭按钮并绑定 IPC 回调；标题栏空白区启用 `-webkit-app-region: drag`，交互按钮显式标为 `no-drag` |
+
+### Electron 新增 Preload 与 IPC 契约
+
+在 `apps/desktop/src/channels.ts` 与 `apps/desktop/src/app-preload.ts`（`window.morphDocDesktop`）扩展如下只受当前应用窗口授权的接口：
+
+| 通道 / 方法 | 方向 | 参数与校验 | 返回值 / 行为 |
+| --- | --- | --- | --- |
+| `platform`（预加载只读属性） | Preload 常量 | 取自 `process.platform` 映射：`"darwin" \| "win32" \| "linux"` | 供前端组合 `HostPlatform` 与桌面原生功能开关 |
+| `DESKTOP_WINDOW_MINIMIZE` / `windowMinimize()` | Renderer → Main | 校验 `#getSession(event)`；忽略已销毁窗口 | 若 `!window.isDestroyed()` 执行 `window.minimize()` |
+| `DESKTOP_WINDOW_TOGGLE_MAXIMIZE` / `windowToggleMaximize()` | Renderer → Main | 校验 `#getSession(event)`；忽略已销毁窗口 | 在 `isMaximized()` 与 `unmaximize()` / `maximize()` 间切换并返回新布尔状态 |
+| `DESKTOP_WINDOW_CLOSE` / `windowClose()` | Renderer → Main | 校验 `#getSession(event)` | 触发 `window.close()`（复用既有 `window-close-policy.ts` 未保存拦截逻辑） |
+| `DESKTOP_WINDOW_IS_MAXIMIZED` / `isWindowMaximized()` | Renderer → Main | 校验 `#getSession(event)` | 返回当前窗口 `boolean` 最大化状态 |
+| `DESKTOP_WINDOW_MAXIMIZED_CHANGED` / `onWindowMaximizedChange(cb)` | Main → Renderer | 监听 `BrowserWindow` 的 `maximize` / `unmaximize` 事件 | 实时同步标题栏最大化/还原图标状态；返回取消订阅函数 |
+| `DESKTOP_PRINT_DOCUMENT` / `printDocument(payload)` | Renderer → Main | 校验 `#getSession(event)` 与 `parsePagedDocumentPayload(unsafePayload)` | 串行调用 `ElectronPdfGenerator.print(payload)`，返回 `{ printed: boolean; pageCount: number; echartsErrors: string[]; mermaidErrors: string[] }` |
+
+## 四、用户界面偏好与配置映射数据模型
+
+遵循 [开发规约 §6.3](../../AGENTS.md#63-安全与隐私)，服务端与桌面端均不建立用户文档或操作历史数据库；外观偏好仅在浏览器/渲染进程本地 `localStorage` 轻量存储，结构如下（`JSON` Schema 无强绑定数据库 DDL，无持久用户文档记录）：
+
+| `localStorage` 键 | 允许值域 | 默认值逻辑 | 损坏/未知值回退 |
+| --- | --- | --- | --- |
+| `morphdoc.ui-theme` | `"light" \| "dark"` | 系统未存储时默认 `"light"`（可选探测 `prefers-color-scheme: dark`） | 回退 `"light"` |
+| `morphdoc.ui-effects` | `"liquid" \| "reduced"` | 调用 `detectDefaultEffectsMode()`（若系统开启 `prefers-reduced-motion: reduce` 或逻辑核 `<= 2` 则默认 `"reduced"`，否则 `"liquid"`） | 回退 `detectDefaultEffectsMode()` |
+
+### `ExportConfig` 与 `UiExportSettings` 映射契约
+
+`apps/web/src/export-settings-adapter.ts` 负责无损双向转换 `@tidaltolabs/markdown-document/config` 的 `ExportConfig` 与 `@tidaltolabs/morphdoc-ui` 的 `UiExportSettings`：
+
+1. **纸张与边距**：`exportConfig.paper.{format, orientation, marginMode, margins}` 一对一映射到 `UiExportSettings.{paperFormat, orientation, marginMode, margins}`。
+2. **页眉与页脚**：`exportConfig.pageDecorationsMode`、`header.{enabled, fontFamily, fontSize, left, center, right, showOnFirstPage, showDivider}` 与 `footer.{enabled, fontFamily, fontSize, format, alignment, template, startFrom, showOnFirstPage, showDivider}` 字段名称与枚举逐一保持等价，UI 修改页眉/页脚或四向边距任一字段自动切换对应 `marginMode` / `pageDecorationsMode` 为 `"custom"`。
+3. **图表渲染**：`exportConfig.mermaid.{layout, look, theme, fontFamily}` 与 `{ echartsOutput, echartsTheme }` 一对一映射到 `UiExportSettings.{mermaid, echarts}`。
+
+## 五、双端直连 PDF 分页引擎打印流程
+
+```mermaid
+flowchart TD
+    Trigger["用户点击标题栏打印或按下 Mod+P"] --> Guard{"文档为空或正在导出/打印?"}
+    Guard -- "是" --> EndSkip["阻止重复触发并提示原因"]
+    Guard -- "否" --> CheckHost{"当前宿主是否为 Electron?"}
+
+    CheckHost -- "是（Desktop）" --> BuildPayload["构造 PagedDocumentPayload"]
+    BuildPayload --> InvokeIpc["IPC 调用 DESKTOP_PRINT_DOCUMENT"]
+    InvokeIpc --> RenderPdfFrame["ElectronPdfGenerator 串行复用 target=pdf 窗口等待图表/公式/Paged.js 就绪"]
+    RenderPdfFrame --> WebPrint["调用 webContents.print() 拉起系统打印对话框"]
+    WebPrint --> CheckCancel{"用户取消或成功?"}
+    CheckCancel -- "cancelled" --> ReturnCancelled["返回 printed=false（不视为报错）"]
+    CheckCancel -- "成功" --> ToastDone["轻提示打印对话已完成"]
+
+    CheckHost -- "否（Web）" --> FetchPdf["getOrRequestPdfExport（命中 cachedPdf 则零请求，否则 POST /api/pdf）"]
+    FetchPdf --> BlobPrint["创建内存 Blob URL 挂载隐藏同源 iframe 调起 contentWindow.print()"]
+    BlobPrint --> BlobSupported{"iframe 打印成功调度?"}
+    BlobSupported -- "是" --> Cleanup["afterprint / 超时兜底释放 Blob URL 与 iframe"]
+    BlobSupported -- "否（浏览器限制 PDF 帧打印）" --> FallbackPreview["降级调用分页预览 iframe 的 contentWindow.print()（连续模式先切回分页）"]
+```
+
+## 六、明确不做的（架构级）
+
+1. **不在 UI 壳层维护第二套 Markdown 解析或分页逻辑**：一切渲染、目录/公式/图表处理与分页仍由 `@tidaltolabs/markdown-document` 与服务端/离屏引擎唯一执行。
+2. **不持久化用户文档或打印/导出历史**：标题栏与设置仅维护当前窗口内存会话状态及本地外观偏好键。
+3. **不提供静默后台强制打印**：系统打印必须始终交由操作系统或浏览器打印对话框（`silent: false`）确认目标打印机与份数，不在未交互下直出物理纸张。
+4. **不在 `@tidaltolabs/morphdoc-ui` 内直接打包主题内容样式**：所有文档主题 CSS 继续随 `@tidaltolabs/markdown-document` / `themes/` 管理与注入，壳层不干预正文排版规则。
+
+## 七、校准记录
+
+- `2026-12-14 · draft-v1`：依据阶段一 Storybook 评审定稿结果，确立「徽墨黛青」深浅双套令牌、`@tidaltolabs/morphdoc-ui` 同构外壳隔离边界、macOS `hiddenInset` / Windows `hidden` 融合标题栏 IPC 契约，以及 Web / Desktop 直连 PDF 分页引擎打印链路。

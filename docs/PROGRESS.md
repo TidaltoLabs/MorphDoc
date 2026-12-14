@@ -1,6 +1,14 @@
 # 墨呈进度
 
-最后更新：2026-12-11
+最后更新：2026-12-14
+
+## M03 同构工作台回填与直连 PDF 引擎打印（v0.8.0-beta.3 预发布就绪，2026-12-14）
+
+- **阶段 1（规范与治理建制）**：在 `AGENTS.md`（§5/§6.5/§7/§9）、`README.md`、决策记录 [D3](decisions/D3-storybook-first-ui-design-system.md)、架构规格 [A2](architecture/A2-isomorphic-ui-shell.md) 与里程碑 [M03](milestones/M03-ink-wash-ui-and-direct-print.md) 中确立「Storybook 设计先行」规范、`brand/` 图标与徽墨黛青双主题令牌以及跨端融合标题栏和直连打印契约。
+- **阶段 2（Web 同构外壳全量回填）**：`@tidaltolabs/morphdoc-ui` 导出统一样式入口 `@tidaltolabs/morphdoc-ui/styles.css`，完善 `PreviewStage`（`scrollContainerRef`、`onScroll`、`zoomHudTrigger`、`safe center`）与 `ExportSettingsDrawer`（与 `exportConfigSchema` 对齐）；`apps/web` 完成 `HostPlatformProvider`、`WorkspaceShell` 预览优先默认态、主题与水滴特效持久化（`ui-preferences.ts`）、`ExportConfig` 双向适配器（`export-settings-adapter.ts`）、iframe 滚轮缩放协议（`zoom-wheel`）接入，并清理 8 个旧版 UI 散件文件。
+- **阶段 3（Desktop 融合标题栏与窗口控制 IPC）**：新增 `apps/desktop/src/window-chrome.ts` 及对应 preload/controller IPC（`platform`、`windowMinimize`、`windowToggleMaximize`、`windowClose`、`isWindowMaximized`、`onWindowMaximizedChange`），配合 `AppTitlebar` 适配 macOS `hiddenInset` 与 Windows `hidden` 自绘窗口按钮。
+- **阶段 4（Web / Desktop 双端直连 PDF 引擎打印）**：Desktop 新增 `ElectronPdfGenerator.print(payload)` 与 `DESKTOP_PRINT_DOCUMENT` IPC；Web 新增 `apps/web/src/direct-print.ts`（隐藏 iframe 打印与 `navigator.pdfViewerEnabled === false` 回退分流，并补充预览 `iframe` 的 `allow-modals` sandbox 权限）及 `Mod+P` / `Mod+E` 快捷键与 `AppShell` 集成单测。
+- **阶段 5（全量门禁、E2E 与覆盖率棘轮收口）**：更新 `Select.tsx` `data-*` 属性并迁移 `e2e/tests/preview.spec.ts` 选择器与新增同构工作台用例；根目录 `test` 脚本纳入 `@tidaltolabs/morphdoc-ui` 并更新 `coverage-thresholds.json`；`pnpm run ci:local`、`pnpm run build:storybook`、`pnpm run test:coverage`、`node scripts/version.mjs check` 与 Playwright E2E（`123 passed, 7 skipped`）全部通过，待实机桌面端与容器冒烟回归后签发 `v0.8.0-beta.3`。
 
 ## v0.8.0-beta.2 极简外壳收口与公有运行时统一（2026-12-11）
 
