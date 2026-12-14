@@ -417,6 +417,16 @@
   animation: md-ui-pop-in var(--md-ui-duration-fast) var(--md-ui-ease-smooth);
 }
 
+.md-ui-menu__submenu--right {
+  left: calc(100% + 6px);
+  right: auto;
+}
+
+.md-ui-menu__submenu--left {
+  right: calc(100% + 6px);
+  left: auto;
+}
+
 .md-ui-menu__group + .md-ui-menu__group {
   margin-top: 6px;
   padding-top: 6px;

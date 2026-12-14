@@ -4,21 +4,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AppTitlebar,
   ExportSettingsDrawer,
+  FileDropOverlay,
   HostPlatformProvider,
   LogoMark,
   MarkdownTablePopover,
   PreviewStage,
+  PrintDialog,
   Select,
   WorkspaceShell,
   buildLiquidRailPath,
   buildLiquidSatelliteBeads,
+  buildPrintPageRanges,
+  clampEditorPaneWidth,
   colorTokenGroups,
+  computeCenteredScrollLeft,
   defaultUiExportSettings,
   detectDefaultEffectsMode,
   fontTokenList,
+  formatSelectedPagesSummary,
   formatShortcut,
   getHostCapabilities,
   logoVariantCatalog,
+  resolveSubmenuPlacement,
   type UiExportSettings
 } from "../src";
 
@@ -565,5 +572,379 @@ describe("@tidaltolabs/morphdoc-ui 设计系统基础测试", () => {
         { centerY: 41, protrusion: 42, targetProtrusion: 78, waveTime: 0 }
       ])
     ).toEqual([]);
+  });
+
+  it("clampEditorPaneWidth 严格限制右侧预览区至少保留 40% 宽度且夹紧最小宽度", () => {
+    // 1400px 总宽下最多 840px (60%)，右侧至少剩 560px (40%)
+    expect(clampEditorPaneWidth(1400, 1100)).toBe(840);
+    // 过窄拖入时不得低于 280px
+    expect(clampEditorPaneWidth(1400, 120)).toBe(280);
+    expect(clampEditorPaneWidth(1400, 560)).toBe(560);
+    // 容器过小时优先让步给 >= 40% 预览约束
+    expect(clampEditorPaneWidth(400, 320)).toBe(240);
+    expect(clampEditorPaneWidth(0, 200)).toBe(280);
+  });
+
+  it("buildPrintPageRanges 与 formatSelectedPagesSummary 准确转换范围与非连续所选页", () => {
+    expect(
+      buildPrintPageRanges(
+        {
+          pageRangeMode: "all",
+          rangeFrom: 1,
+          rangeTo: 5,
+          selectedPages: []
+        },
+        5
+      )
+    ).toEqual([]);
+
+    expect(
+      buildPrintPageRanges(
+        {
+          pageRangeMode: "range",
+          rangeFrom: 4,
+          rangeTo: 2,
+          selectedPages: []
+        },
+        5
+      )
+    ).toEqual([{ from: 1, to: 3 }]);
+
+    expect(
+      buildPrintPageRanges(
+        {
+          pageRangeMode: "selected",
+          rangeFrom: 1,
+          rangeTo: 5,
+          selectedPages: [5, 1, 2, 2, 9]
+        },
+        5
+      )
+    ).toEqual([
+      { from: 0, to: 1 },
+      { from: 4, to: 4 }
+    ]);
+
+    expect(formatSelectedPagesSummary([5, 1, 2, 3])).toBe("第 1–3、5 页");
+    expect(formatSelectedPagesSummary([])).toBe("未选择页面");
+  });
+
+  it("PrintDialog 支持无打印机警告禁用打印、缩略图勾选联动、排版跳转与 Web 模式", () => {
+    const onSubmit = vi.fn();
+    const onSaveAsPdf = vi.fn();
+    const onOpenLayoutSettings = vi.fn();
+    const onClose = vi.fn();
+    const thumbnails = [
+      { pageNumber: 1, imageUrl: "data:image/png;base64,AA==" },
+      { pageNumber: 2, imageUrl: "data:image/png;base64,AA==" },
+      { pageNumber: 3, imageUrl: "data:image/png;base64,AA==" }
+    ];
+
+    // 1. Desktop 无系统打印机时：禁用打印按钮并可点击「另存为 PDF」和「去排版设置」
+    act(() => {
+      root.render(
+        <PrintDialog
+          open
+          mode="desktop"
+          documentName="测试.md"
+          layoutSummary={{
+            paperFormat: "A4",
+            orientation: "portrait",
+            themeName: "Slate 素简",
+            totalPages: 3
+          }}
+          thumbnails={thumbnails}
+          printers={[]}
+          onSaveAsPdf={onSaveAsPdf}
+          onOpenLayoutSettings={onOpenLayoutSettings}
+          onSubmit={onSubmit}
+          onClose={onClose}
+        />
+      );
+    });
+
+    expect(container.textContent).toContain("未检测到可用系统打印机");
+    expect(container.textContent).not.toContain("横排");
+    expect(container.textContent).not.toContain("竖排");
+    const desktopPrintBtn = Array.from(
+      container.querySelectorAll("button")
+    ).find((btn) => btn.textContent?.trim() === "打印");
+    expect(desktopPrintBtn?.disabled).toBe(true);
+
+    const savePdfBtn = Array.from(container.querySelectorAll("button")).find(
+      (btn) => btn.textContent?.includes("另存为 PDF")
+    );
+    const settingsBtn = Array.from(container.querySelectorAll("button")).find(
+      (btn) => btn.textContent?.includes("去排版设置")
+    );
+    act(() => {
+      savePdfBtn?.click();
+      settingsBtn?.click();
+    });
+    expect(onSaveAsPdf).toHaveBeenCalledTimes(1);
+    expect(onOpenLayoutSettings).toHaveBeenCalledTimes(1);
+
+    // 2. Desktop 有打印机时：点击第 2 页缩略图自动切换到所选页并提交
+    act(() => {
+      root.render(
+        <PrintDialog
+          open
+          mode="desktop"
+          documentName="测试.md"
+          layoutSummary={{
+            paperFormat: "A4",
+            orientation: "portrait",
+            themeName: "Slate 素简",
+            totalPages: 3
+          }}
+          thumbnails={thumbnails}
+          printers={[
+            { name: "Printer_A", displayName: "办公室激光机", isDefault: true }
+          ]}
+          onSubmit={onSubmit}
+          onClose={onClose}
+        />
+      );
+    });
+
+    const page2Thumb = container.querySelector(
+      'button[aria-label^="第 2 页"]'
+    ) as HTMLButtonElement | null;
+    act(() => {
+      page2Thumb?.click();
+    });
+    const activeSubmitBtn = Array.from(
+      container.querySelectorAll("button")
+    ).find((btn) => btn.textContent?.trim() === "打印");
+    expect(activeSubmitBtn?.disabled).toBe(false);
+    act(() => {
+      activeSubmitBtn?.click();
+    });
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        deviceName: "Printer_A",
+        pageRangeMode: "selected",
+        selectedPages: [2]
+      })
+    );
+
+    // 3. Web 模式文案展示与直接调用系统打印
+    onSubmit.mockClear();
+    act(() => {
+      root.render(
+        <PrintDialog
+          open
+          mode="web"
+          documentName="测试.md"
+          layoutSummary={{
+            paperFormat: "Letter",
+            orientation: "landscape",
+            themeName: "GitHub",
+            totalPages: 3
+          }}
+          thumbnails={thumbnails}
+          onSubmit={onSubmit}
+          onClose={onClose}
+        />
+      );
+    });
+    expect(container.textContent).toContain("浏览器系统打印面板");
+    const webPrintBtn = Array.from(container.querySelectorAll("button")).find(
+      (btn) => btn.textContent?.includes("调用系统打印")
+    );
+    act(() => {
+      webPrintBtn?.click();
+    });
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("PreviewStage 严格保持纸张设定物理宽度，支持中线居中计算与选择/手型工具隔离", () => {
+    expect(computeCenteredScrollLeft(700, 900)).toBe(0);
+    expect(computeCenteredScrollLeft(866, 512)).toBe(177);
+    expect(computeCenteredScrollLeft(866, 512, 60)).toBe(237);
+    expect(computeCenteredScrollLeft(866, 512, 999)).toBe(354);
+    expect(computeCenteredScrollLeft(866, 512, -999)).toBe(0);
+
+    act(() => {
+      root.render(
+        <PreviewStage
+          previewMode="quick"
+          onPreviewModeChange={vi.fn()}
+          themeId="slate"
+          themeGroups={[
+            {
+              category: "modern",
+              label: "现代",
+              themes: [{ id: "slate", name: "Slate 素简" }]
+            }
+          ]}
+          onThemeChange={vi.fn()}
+          currentPage={1}
+          totalPages={3}
+          onPageChange={vi.fn()}
+          zoomPercent={125}
+          onZoomChange={vi.fn()}
+          paperWidthPx={794}
+        >
+          <div>固定宽度纸张正文</div>
+        </PreviewStage>
+      );
+    });
+
+    const frame = container.querySelector(
+      ".md-ui-paper-sheet-frame"
+    ) as HTMLElement | null;
+    const sheet = container.querySelector(
+      ".md-ui-paper-sheet"
+    ) as HTMLElement | null;
+    expect(frame?.style.width).toBe("992.5px");
+    expect(sheet?.style.getPropertyValue("--md-ui-paper-width")).toBe("794px");
+    expect(sheet?.style.transform).toBe("scale(1.25)");
+
+    const scrollNode = container.querySelector(
+      ".md-ui-preview-stage__scroll"
+    ) as HTMLDivElement;
+    const selectBtn = container.querySelector(
+      'button[aria-label="选择工具"]'
+    ) as HTMLButtonElement | null;
+    const handBtn = container.querySelector(
+      'button[aria-label="手型工具"]'
+    ) as HTMLButtonElement | null;
+    expect(selectBtn?.getAttribute("aria-pressed")).toBe("true");
+    expect(handBtn?.getAttribute("aria-pressed")).toBe("false");
+
+    // 选择工具下拖拽不触发滚动平移
+    scrollNode.scrollLeft = 40;
+    scrollNode.scrollTop = 20;
+    act(() => {
+      scrollNode.dispatchEvent(
+        new MouseEvent("pointerdown", {
+          bubbles: true,
+          button: 0,
+          clientX: 200,
+          clientY: 150
+        })
+      );
+      scrollNode.dispatchEvent(
+        new MouseEvent("pointermove", {
+          bubbles: true,
+          clientX: 140,
+          clientY: 100
+        })
+      );
+      scrollNode.dispatchEvent(
+        new MouseEvent("pointerup", { bubbles: true })
+      );
+    });
+    expect(scrollNode.scrollLeft).toBe(40);
+    expect(scrollNode.scrollTop).toBe(20);
+
+    // 切换至手型工具后拖拽准确平移
+    act(() => {
+      handBtn?.click();
+    });
+    expect(handBtn?.getAttribute("aria-pressed")).toBe("true");
+    expect(scrollNode.classList.contains("is-hand-tool")).toBe(true);
+    act(() => {
+      scrollNode.dispatchEvent(
+        new MouseEvent("pointerdown", {
+          bubbles: true,
+          button: 0,
+          clientX: 200,
+          clientY: 150
+        })
+      );
+      scrollNode.dispatchEvent(
+        new MouseEvent("pointermove", {
+          bubbles: true,
+          clientX: 160,
+          clientY: 120
+        })
+      );
+      scrollNode.dispatchEvent(
+        new MouseEvent("pointerup", { bubbles: true })
+      );
+    });
+    expect(scrollNode.scrollLeft).toBe(80);
+    expect(scrollNode.scrollTop).toBe(50);
+
+    // 切回选择工具后再次停止拖拽平移
+    act(() => {
+      selectBtn?.click();
+    });
+    expect(scrollNode.classList.contains("is-hand-tool")).toBe(false);
+    act(() => {
+      scrollNode.dispatchEvent(
+        new MouseEvent("pointerdown", {
+          bubbles: true,
+          button: 0,
+          clientX: 200,
+          clientY: 150
+        })
+      );
+      scrollNode.dispatchEvent(
+        new MouseEvent("pointermove", {
+          bubbles: true,
+          clientX: 100,
+          clientY: 80
+        })
+      );
+      scrollNode.dispatchEvent(
+        new MouseEvent("pointerup", { bubbles: true })
+      );
+    });
+    expect(scrollNode.scrollLeft).toBe(80);
+    expect(scrollNode.scrollTop).toBe(50);
+  });
+
+  it("resolveSubmenuPlacement 根据视窗左右与底边可视距离自动翻转二级菜单方向", () => {
+    // 左侧窄轨菜单项右侧空间充足时应向右展开
+    const fromLeftRail = resolveSubmenuPlacement(
+      { left: 60, right: 290, top: 200, bottom: 236 },
+      { width: 220, height: 180 },
+      { width: 1280, height: 820 },
+      "left"
+    );
+    expect(fromLeftRail.side).toBe("right");
+    expect(fromLeftRail.topOffset).toBe(-6);
+
+    // 右侧触发菜单项右侧空间不足时应向左翻转
+    const nearRightEdge = resolveSubmenuPlacement(
+      { left: 1020, right: 1250, top: 200, bottom: 236 },
+      { width: 220, height: 180 },
+      { width: 1280, height: 820 },
+      "right"
+    );
+    expect(nearRightEdge.side).toBe("left");
+
+    // 贴近底部溢出时应向上平移修正 topOffset
+    const nearBottom = resolveSubmenuPlacement(
+      { left: 60, right: 290, top: 700, bottom: 736 },
+      { width: 220, height: 220 },
+      { width: 1280, height: 820 },
+      "right"
+    );
+    expect(nearBottom.side).toBe("right");
+    expect(nearBottom.topOffset).toBeLessThan(-6);
+  });
+
+  it("FileDropOverlay 按 open 状态受控渲染并展示提示文字", () => {
+    act(() => {
+      root.render(<FileDropOverlay open={false} />);
+    });
+    expect(container.querySelector(".md-ui-file-drop-overlay")).toBeNull();
+
+    act(() => {
+      root.render(
+        <FileDropOverlay
+          open
+          fileHint="示例文档.md"
+        />
+      );
+    });
+    const overlay = container.querySelector(".md-ui-file-drop-overlay");
+    expect(overlay).not.toBeNull();
+    expect(overlay?.textContent).toContain("松开鼠标以打开 Markdown 文档");
+    expect(overlay?.textContent).toContain("示例文档.md");
   });
 });

@@ -1,6 +1,65 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode
+} from "react";
 import { IconChevronRight } from "./Icons";
 import { Kbd } from "./Kbd";
+
+export interface SubmenuPlacementRect {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+export interface SubmenuPlacementResult {
+  side: "left" | "right";
+  topOffset: number;
+}
+
+/**
+ * 根据宿主菜单项矩形、二级菜单自身宽高与视窗可用距离，自适应选择左右展开方向与纵向修正偏移，
+ * 避免二级菜单在靠近屏幕左/右/底边缘时溢出可视区域。
+ */
+export function resolveSubmenuPlacement(
+  hostRect: SubmenuPlacementRect,
+  submenuSize: { width: number; height: number },
+  viewportSize: { width: number; height: number },
+  preferredSide: "left" | "right",
+  gap = 6,
+  margin = 12
+): SubmenuPlacementResult {
+  const spaceRight = viewportSize.width - hostRect.right - gap - margin;
+  const spaceLeft = hostRect.left - gap - margin;
+
+  let side: "left" | "right" = preferredSide;
+  if (preferredSide === "right") {
+    if (spaceRight < submenuSize.width && spaceLeft > spaceRight) {
+      side = "left";
+    }
+  } else if (spaceLeft < submenuSize.width && spaceRight > spaceLeft) {
+    side = "right";
+  }
+
+  let topOffset = -6;
+  const maxBottom = viewportSize.height - margin;
+  const projectedBottom = hostRect.top + topOffset + submenuSize.height;
+  if (projectedBottom > maxBottom) {
+    topOffset -= projectedBottom - maxBottom;
+  }
+  const minTopOffset = margin - hostRect.top;
+  if (topOffset < minTopOffset) {
+    topOffset = minTopOffset;
+  }
+
+  return {
+    side,
+    topOffset: Math.round(topOffset)
+  };
+}
 
 export type MenuEntry =
   | {
@@ -67,7 +126,43 @@ export function PopoverMenu({
   const [activeSubmenuId, setActiveSubmenuId] = useState<string | undefined>(
     undefined
   );
+  const preferredSubmenuSide: "left" | "right" =
+    align === "left" ? "right" : "left";
+  const [submenuPlacement, setSubmenuPlacement] = useState<SubmenuPlacementResult>({
+    side: preferredSubmenuSide,
+    topOffset: -6
+  });
   const containerRef = useRef<HTMLDivElement>(null);
+  const submenuHostRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const submenuRef = useRef<HTMLDivElement | null>(null);
+
+  useLayoutEffect(() => {
+    if (!open || !activeSubmenuId) {
+      setSubmenuPlacement({ side: preferredSubmenuSide, topOffset: -6 });
+      return;
+    }
+    const hostEl = submenuHostRefs.current[activeSubmenuId];
+    const submenuEl = submenuRef.current;
+    if (!hostEl || !submenuEl) {
+      return;
+    }
+    const hostRect = hostEl.getBoundingClientRect();
+    const submenuRect = submenuEl.getBoundingClientRect();
+    const fallbackWidth = Math.max(submenuRect.width, submenuEl.offsetWidth, 210);
+    const fallbackHeight = Math.max(
+      submenuRect.height,
+      submenuEl.offsetHeight,
+      120
+    );
+    setSubmenuPlacement(
+      resolveSubmenuPlacement(
+        hostRect,
+        { width: fallbackWidth, height: fallbackHeight },
+        { width: window.innerWidth, height: window.innerHeight },
+        preferredSubmenuSide
+      )
+    );
+  }, [activeSubmenuId, open, preferredSubmenuSide]);
 
   const updateOpen = (next: boolean) => {
     setOpen(next);
@@ -145,6 +240,9 @@ export function PopoverMenu({
               return (
                 <div
                   key={entry.id}
+                  ref={(node) => {
+                    submenuHostRefs.current[entry.id] = node;
+                  }}
                   className="md-ui-menu__submenu-host"
                   onPointerEnter={() => setActiveSubmenuId(entry.id)}
                   onPointerLeave={() => setActiveSubmenuId(undefined)}
@@ -169,7 +267,9 @@ export function PopoverMenu({
                   </button>
                   {submenuOpen ? (
                     <div
-                      className="md-ui-menu__submenu"
+                      ref={submenuRef}
+                      className={`md-ui-menu__submenu md-ui-menu__submenu--${submenuPlacement.side}`}
+                      style={{ top: `${submenuPlacement.topOffset}px` }}
                       role="menu"
                       aria-label={entry.label}
                     >

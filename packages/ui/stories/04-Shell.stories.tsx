@@ -6,13 +6,17 @@ import {
   DocumentActionDialog,
   ExportSettingsDrawer,
   ExportToast,
+  FileDropOverlay,
   HostPlatformProvider,
   MarkdownToolbar,
   PreviewStage,
+  PrintDialog,
   defaultUiExportSettings,
   type ExportToastState,
   type HostPlatform,
   type PreviewMode,
+  type PrintPageThumbnail,
+  type PrintPrinterInfo,
   type UiExportSettings,
   type UiTheme
 } from "../src";
@@ -422,6 +426,167 @@ export const DialogsAndToastsMatrix: StoryObj = {
             onCancel={() => setDialogMode("none")}
           />
         ) : null}
+      </div>
+    );
+  }
+};
+
+function makeDemoThumbnailSvg(pageNumber: number, title: string): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="210" height="297" viewBox="0 0 210 297">
+    <rect width="210" height="297" fill="#ffffff"/>
+    <rect x="20" y="22" width="110" height="10" rx="2" fill="#21343b" opacity="0.86"/>
+    <text x="20" y="18" font-size="7" fill="#707575">墨呈 · 第 ${pageNumber} 页 · ${title}</text>
+    <rect x="20" y="44" width="170" height="5" rx="2" fill="#d0ccc2"/>
+    <rect x="20" y="55" width="154" height="5" rx="2" fill="#d0ccc2"/>
+    <rect x="20" y="66" width="164" height="5" rx="2" fill="#d0ccc2"/>
+    <rect x="20" y="84" width="170" height="52" rx="4" fill="#f3efe5" stroke="#ded8ca"/>
+    <rect x="28" y="96" width="84" height="6" rx="2" fill="#355e6a" opacity="0.5"/>
+    <rect x="28" y="108" width="142" height="5" rx="2" fill="#c7c2b6"/>
+    <rect x="28" y="118" width="128" height="5" rx="2" fill="#c7c2b6"/>
+    <rect x="20" y="152" width="170" height="5" rx="2" fill="#d0ccc2"/>
+    <rect x="20" y="164" width="162" height="5" rx="2" fill="#d0ccc2"/>
+    <rect x="20" y="176" width="140" height="5" rx="2" fill="#d0ccc2"/>
+    <rect x="20" y="198" width="170" height="44" rx="4" fill="#edf2f2" stroke="#ced9db"/>
+    <circle cx="52" cy="220" r="12" fill="#21343b" opacity="0.28"/>
+    <rect x="74" y="212" width="98" height="5" rx="2" fill="#7e9499"/>
+    <rect x="74" y="223" width="76" height="5" rx="2" fill="#9fb0b3"/>
+  </svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+const demoPrintThumbnails: PrintPageThumbnail[] = [
+  { pageNumber: 1, imageUrl: makeDemoThumbnailSvg(1, "基础排版与概览") },
+  { pageNumber: 2, imageUrl: makeDemoThumbnailSvg(2, "表格与数学公式") },
+  { pageNumber: 3, imageUrl: makeDemoThumbnailSvg(3, "Mermaid 架构图") },
+  { pageNumber: 4, imageUrl: makeDemoThumbnailSvg(4, "ECharts 统计图表") }
+];
+
+const demoPrinters: PrintPrinterInfo[] = [
+  {
+    name: "HP_LaserJet_M404dn_Office",
+    displayName: "HP LaserJet Pro M404dn · 行政区 3F",
+    isDefault: true,
+    statusLabel: "就绪"
+  },
+  {
+    name: "Canon_iR_ADV_C3525",
+    displayName: "Canon iR-ADV C3525 · 彩色复合机",
+    isDefault: false,
+    statusLabel: "空闲"
+  }
+];
+
+export const PrintDialogShowcase: StoryObj = {
+  name: "打印对话框（Desktop 有/无打印机 & Web 态）",
+  render: () => {
+    const [preset, setPreset] = useState<
+      "desktop-ready" | "desktop-empty" | "loading" | "web"
+    >("desktop-ready");
+    const [open, setOpen] = useState(true);
+    const [lastSubmitted, setLastSubmitted] = useState("尚未提交");
+
+    return (
+      <div style={{ minHeight: "720px", padding: "20px" }}>
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: "10px",
+            marginBottom: "14px"
+          }}
+        >
+          <Button
+            variant={preset === "desktop-ready" ? "primary" : "secondary"}
+            size="sm"
+            onClick={() => {
+              setPreset("desktop-ready");
+              setOpen(true);
+            }}
+          >
+            Desktop（已连接打印机）
+          </Button>
+          <Button
+            variant={preset === "desktop-empty" ? "primary" : "secondary"}
+            size="sm"
+            onClick={() => {
+              setPreset("desktop-empty");
+              setOpen(true);
+            }}
+          >
+            Desktop（无系统打印机）
+          </Button>
+          <Button
+            variant={preset === "loading" ? "primary" : "secondary"}
+            size="sm"
+            onClick={() => {
+              setPreset("loading");
+              setOpen(true);
+            }}
+          >
+            缩略图渲染骨架态
+          </Button>
+          <Button
+            variant={preset === "web" ? "primary" : "secondary"}
+            size="sm"
+            onClick={() => {
+              setPreset("web");
+              setOpen(true);
+            }}
+          >
+            Web 浏览器预览态
+          </Button>
+          <span style={{ fontSize: "12px", color: "var(--md-ui-fg-secondary)" }}>
+            最近动作：{lastSubmitted}
+          </span>
+        </div>
+
+        <PrintDialog
+          open={open}
+          mode={preset === "web" ? "web" : "desktop"}
+          documentName="示例文档 · 徽墨黛青同构白皮书.md"
+          layoutSummary={{
+            paperFormat: "A4",
+            orientation: "portrait",
+            themeName: "Slate 素简",
+            totalPages: demoPrintThumbnails.length
+          }}
+          thumbnails={
+            preset === "loading"
+              ? demoPrintThumbnails.map((item) => ({
+                  pageNumber: item.pageNumber,
+                  loading: true
+                }))
+              : demoPrintThumbnails
+          }
+          thumbnailsLoading={preset === "loading"}
+          printers={preset === "desktop-empty" ? [] : demoPrinters}
+          onRefreshPrinters={() => setLastSubmitted("已刷新系统打印机清单")}
+          onOpenLayoutSettings={() => setLastSubmitted("跳转至导出与排版设置抽屉")}
+          onSaveAsPdf={() => setLastSubmitted("已触发「另存为 PDF」兜底导出")}
+          onSubmit={(options) => {
+            setLastSubmitted(
+              `提交打印：设备=${options.deviceName || "Web系统打印"}，份数=${options.copies}，模式=${options.pageRangeMode}`
+            );
+            setOpen(false);
+          }}
+          onClose={() => setOpen(false)}
+        />
+      </div>
+    );
+  }
+};
+
+export const FileDropOverlayShowcase: StoryObj = {
+  name: "全局文件拖拽打开遮罩",
+  render: () => {
+    const [open, setOpen] = useState(true);
+    return (
+      <div style={{ minHeight: "520px", padding: "24px" }}>
+        <Button variant="primary" size="sm" onClick={() => setOpen((v) => !v)}>
+          {open ? "隐藏拖拽遮罩" : "展示拖拽遮罩"}
+        </Button>
+        <FileDropOverlay open={open} fileHint="释放即可替换并预览当前文档" />
       </div>
     );
   }

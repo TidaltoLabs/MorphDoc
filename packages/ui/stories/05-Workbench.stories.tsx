@@ -6,12 +6,16 @@ import {
   ExportToast,
   HostPlatformProvider,
   MarkdownToolbar,
+  PrintDialog,
   WorkspaceShell,
   defaultUiExportSettings,
   type ExportToastState,
   type HostPlatform,
   type LogoVariant,
   type PreviewMode,
+  type PrintJobOptions,
+  type PrintPageThumbnail,
+  type PrintPrinterInfo,
   type UiEffectsMode,
   type UiExportSettings,
   type UiTheme
@@ -89,6 +93,42 @@ interface InteractiveWorkbenchProps {
   globalEffects?: UiEffectsMode | undefined;
 }
 
+const PAPER_MM: Record<string, [number, number]> = {
+  A3: [297, 420],
+  A4: [210, 297],
+  A5: [148, 210],
+  Letter: [215.9, 279.4],
+  Legal: [215.9, 355.6]
+};
+
+function resolveStoryPaperWidthPx(
+  format: string,
+  orientation: "portrait" | "landscape"
+): number {
+  const [shortSide, longSide] = PAPER_MM[format] ?? PAPER_MM.A4!;
+  const widthMm = orientation === "landscape" ? longSide : shortSide;
+  return Math.round((widthMm * 96) / 25.4);
+}
+
+const workbenchDemoPrinters: PrintPrinterInfo[] = [
+  {
+    name: "HP_LaserJet_M404dn_Office",
+    displayName: "HP LaserJet Pro M404dn · 行政区 3F",
+    isDefault: true,
+    statusLabel: "就绪"
+  }
+];
+
+function createWorkbenchPrintThumbnails(): PrintPageThumbnail[] {
+  return [1, 2, 3].map((page) => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="210" height="297" viewBox="0 0 210 297"><rect width="210" height="297" fill="#ffffff"/><rect x="20" y="24" width="118" height="10" rx="2" fill="#21343b"/><rect x="20" y="44" width="170" height="6" rx="2" fill="#d8d4ca"/><rect x="20" y="58" width="150" height="6" rx="2" fill="#d8d4ca"/><rect x="20" y="72" width="162" height="6" rx="2" fill="#d8d4ca"/><text x="20" y="276" font-size="9" fill="#6b7280">第 ${page} 页</text></svg>`;
+    return {
+      pageNumber: page,
+      imageUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+    };
+  });
+}
+
 function InteractiveWorkbench({
   initialEditorOpen = false,
   initialUnsaved = false,
@@ -101,6 +141,7 @@ function InteractiveWorkbench({
   const [docName, setDocName] = useState("AI时代沉浸预览工作台.md");
   const [unsaved, setUnsaved] = useState(initialUnsaved);
   const [editorOpen, setEditorOpen] = useState(initialEditorOpen);
+  const [editorWidthRatio, setEditorWidthRatio] = useState(0.42);
   const [previewMode, setPreviewMode] = useState<PreviewMode>(
     initialStageState === "ready" ? "quick" : "precise"
   );
@@ -111,6 +152,8 @@ function InteractiveWorkbench({
   const [page, setPage] = useState(1);
   const [zoom, setZoom] = useState(100);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [printDialogOpen, setPrintDialogOpen] = useState(false);
+  const [hasSystemPrinters, setHasSystemPrinters] = useState(true);
   const [exportSettings, setExportSettings] =
     useState<UiExportSettings>(defaultExportSettings);
   const [dialogType, setDialogType] = useState<"unsaved" | "new-location" | null>(
@@ -124,6 +167,11 @@ function InteractiveWorkbench({
   const [logoVariant, setLogoVariant] = useState<LogoVariant>("mark");
   const [toolbarHint, setToolbarHint] = useState<string | undefined>(undefined);
   const [inspectorControlsOpen, setInspectorControlsOpen] = useState(false);
+  const [fileDropDemoOpen, setFileDropDemoOpen] = useState(false);
+  const workbenchPrintThumbnails = useMemo(
+    () => createWorkbenchPrintThumbnails(),
+    []
+  );
 
   const previewHtmlParagraphs = useMemo(
     () =>
@@ -150,23 +198,28 @@ function InteractiveWorkbench({
   };
 
   const triggerDirectPrint = () => {
+    setPrintDialogOpen(true);
+  };
+
+  const handlePrintSubmit = (printOptions: PrintJobOptions) => {
     if (printing) {
       return;
     }
     setPrinting(true);
     setToast({
       status: "progress",
-      title: "正在通过 PDF 分页引擎准备打印",
-      detail: `${docName} · 正在等待公式与图表完成分页…`
+      title: "正在通过 PDF 分页引擎投递打印",
+      detail: `${docName} · ${printOptions.copies} 份`
     });
     window.setTimeout(() => {
       setPrinting(false);
+      setPrintDialogOpen(false);
       setToast({
         status: "success",
-        title: "已拉起系统打印对话框",
-        detail: "分页结果与 PDF 导出保持 100% 一致（无临时文件落地）"
+        title: "已投递至打印队列",
+        detail: `${printOptions.deviceName || "系统打印面板"} · ${printOptions.copies} 份`
       });
-    }, 1000);
+    }, 900);
   };
 
   const docActions = {
@@ -225,6 +278,10 @@ function InteractiveWorkbench({
         <WorkspaceShell
           editorOpen={editorOpen}
           onEditorOpenChange={setEditorOpen}
+          editorWidthRatio={editorWidthRatio}
+          onEditorWidthRatioChange={setEditorWidthRatio}
+          fileDropActive={fileDropDemoOpen}
+          fileDropHint="Storybook 拖拽打开演示态"
           documentActions={docActions}
           tutorials={[
             { id: "quickstart", name: "5 分钟上手墨呈" },
@@ -341,6 +398,10 @@ function InteractiveWorkbench({
             onPageChange: setPage,
             zoomPercent: zoom,
             onZoomChange: setZoom,
+            paperWidthPx: resolveStoryPaperWidthPx(
+              exportSettings.paperFormat,
+              exportSettings.orientation
+            ),
             stageState: initialError ? "error" : stageState,
             errorMessage: initialError,
             onRequestPreciseGenerate: () => {
@@ -461,6 +522,31 @@ function InteractiveWorkbench({
                 onReset={() => setExportSettings(defaultExportSettings)}
                 onClose={() => setSettingsOpen(false)}
               />
+              <PrintDialog
+                open={printDialogOpen}
+                mode={(localPlatform ?? "macos") === "web" ? "web" : "desktop"}
+                documentName={docName}
+                layoutSummary={{
+                  paperFormat: exportSettings.paperFormat,
+                  orientation: exportSettings.orientation,
+                  themeName: themeId,
+                  totalPages: workbenchPrintThumbnails.length
+                }}
+                thumbnails={workbenchPrintThumbnails}
+                printers={hasSystemPrinters ? workbenchDemoPrinters : []}
+                printing={printing}
+                onRefreshPrinters={() => setHasSystemPrinters((prev) => !prev)}
+                onOpenLayoutSettings={() => {
+                  setPrintDialogOpen(false);
+                  setSettingsOpen(true);
+                }}
+                onSaveAsPdf={() => {
+                  setPrintDialogOpen(false);
+                  triggerExport("PDF");
+                }}
+                onSubmit={handlePrintSubmit}
+                onClose={() => setPrintDialogOpen(false)}
+              />
               {dialogType === "new-location" ? (
                 <DocumentActionDialog
                   type="new-location"
@@ -561,6 +647,13 @@ function InteractiveWorkbench({
                 onClick={() => setDialogType("unsaved")}
               >
                 未保存弹窗
+              </button>
+              <button
+                type="button"
+                className="md-ui-chip"
+                onClick={() => setFileDropDemoOpen((prev) => !prev)}
+              >
+                {fileDropDemoOpen ? "关闭拖拽遮罩" : "演示文件拖拽遮罩"}
               </button>
               <button
                 type="button"

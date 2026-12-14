@@ -11,7 +11,14 @@ export { Dialog, type DialogProps } from "./Dialog";
 export { Drawer, type DrawerProps } from "./Drawer";
 export * from "./Icons";
 export { Kbd, type KbdProps } from "./Kbd";
-export { PopoverMenu, type MenuEntry, type PopoverMenuProps } from "./Menu";
+export {
+  PopoverMenu,
+  resolveSubmenuPlacement,
+  type MenuEntry,
+  type PopoverMenuProps,
+  type SubmenuPlacementRect,
+  type SubmenuPlacementResult
+} from "./Menu";
 export {
   SegmentedControl,
   type SegmentedControlProps,

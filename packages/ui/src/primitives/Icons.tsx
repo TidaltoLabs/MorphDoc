@@ -288,3 +288,34 @@ export function IconCheck(props: IconProps) {
     </BaseIcon>
   );
 }
+
+/** 刷新图标。 */
+export function IconRefresh(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M13.2 4.5V7.8H9.9" />
+      <path d="M13 7.6A5.2 5.2 0 1 0 12.1 11.5" />
+    </BaseIcon>
+  );
+}
+
+/** 文本选择光标箭头图标。 */
+export function IconCursorSelect(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M4.2 2.4v10.2l2.6-2.5 2.1 3.7 1.6-.8-2.1-3.7h3.6L4.2 2.4Z" />
+    </BaseIcon>
+  );
+}
+
+/** 手型抓握平移图标。 */
+export function IconHand(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M5.5 8.5V4.2a.9.9 0 0 1 1.8 0v3.3" />
+      <path d="M7.3 7.5V3.1a.9.9 0 0 1 1.8 0v4.4" />
+      <path d="M9.1 7.6V3.9a.9.9 0 0 1 1.8 0v4.6" />
+      <path d="M10.9 8.5V5.7a.9.9 0 0 1 1.7 0v4.1a4.2 4.2 0 0 1-4.2 4.2H7.6a3.9 3.9 0 0 1-3.5-2.2L2.8 9.2a.95.95 0 0 1 1.6-1l1.1 1.5V8.5Z" />
+    </BaseIcon>
+  );
+}

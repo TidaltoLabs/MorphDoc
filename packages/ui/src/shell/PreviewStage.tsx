@@ -1,8 +1,11 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
+  type PointerEvent,
   type ReactNode,
   type RefObject
 } from "react";
@@ -12,6 +15,8 @@ import {
   IconButton,
   IconChevronLeft,
   IconChevronRight,
+  IconCursorSelect,
+  IconHand,
   IconMinus,
   IconPlus,
   IconSliders,
@@ -23,6 +28,32 @@ import {
 
 /** 预览模式：快速分页 / 精确 Chromium PDF / 连续长页。 */
 export type PreviewMode = "quick" | "precise" | "continuous";
+
+/** 预览交互工具：选择工具（文本选择/点击链接）或手型工具（拖拽平移画布）。 */
+export type PreviewToolMode = "select" | "hand";
+
+/**
+ * 计算让纸张保持居中（或按既定中心偏移量保持相对居中）的横向滚动位置。
+ * @param scrollWidth 滚动容器总内容宽度
+ * @param clientWidth 滚动容器可视区域宽度
+ * @param centerOffset 用户偏离中线的像素偏移（默认 0 即纸张中线严格对齐视窗中线）
+ */
+export function computeCenteredScrollLeft(
+  scrollWidth: number,
+  clientWidth: number,
+  centerOffset = 0
+): number {
+  if (
+    !Number.isFinite(scrollWidth) ||
+    !Number.isFinite(clientWidth) ||
+    scrollWidth <= clientWidth
+  ) {
+    return 0;
+  }
+  const maxScrollLeft = scrollWidth - clientWidth;
+  const target = maxScrollLeft / 2 + (Number.isFinite(centerOffset) ? centerOffset : 0);
+  return Math.max(0, Math.min(maxScrollLeft, Math.round(target)));
+}
 
 export interface PreviewThemeOption {
   id: string;
@@ -66,10 +97,37 @@ export interface PreviewStageProps {
   onScroll?: (() => void) | undefined;
   /** 可选：跳过内建固定宽度纸张与二次 scale，由调用方直接渲染自控尺寸纸张内容 */
   rawContent?: boolean | undefined;
+  /** 可选：演示纸张物理像素宽度（96dpi 下默认 A4 794px；仅 rawContent=false 时生效，绝不随容器缩小） */
+  paperWidthPx?: number | undefined;
   /** 可选：外部（如 iframe 内手势）触发缩放 HUD 亮起的递增版本号 */
   zoomHudTrigger?: number | undefined;
+  /** 可选：预览区交互工具（select 选择工具 / hand 手型工具，默认 select） */
+  toolMode?: PreviewToolMode | undefined;
+  /** 可选：交互工具切换回调 */
+  onToolModeChange?: ((mode: PreviewToolMode) => void) | undefined;
   /** 纸张内容插槽（真实业务中为 iframe / PrecisePdfPreview） */
   children?: ReactNode | undefined;
+}
+
+/** PreviewFloatingBar 扩展交互工具状态。 */
+interface PreviewFloatingBarProps
+  extends Pick<
+    PreviewStageProps,
+    | "previewMode"
+    | "onPreviewModeChange"
+    | "preciseBusy"
+    | "themeId"
+    | "themeGroups"
+    | "onThemeChange"
+    | "currentPage"
+    | "totalPages"
+    | "onPageChange"
+    | "zoomPercent"
+    | "onZoomChange"
+    | "onOpenSettings"
+  > {
+  toolMode: PreviewToolMode;
+  onToolModeChange: (mode: PreviewToolMode) => void;
 }
 
 const zoomPresets = [50, 75, 90, 100, 125, 150, 200];
@@ -90,22 +148,10 @@ export function PreviewFloatingBar({
   onPageChange,
   zoomPercent,
   onZoomChange,
+  toolMode,
+  onToolModeChange,
   onOpenSettings
-}: Pick<
-  PreviewStageProps,
-  | "previewMode"
-  | "onPreviewModeChange"
-  | "preciseBusy"
-  | "themeId"
-  | "themeGroups"
-  | "onThemeChange"
-  | "currentPage"
-  | "totalPages"
-  | "onPageChange"
-  | "zoomPercent"
-  | "onZoomChange"
-  | "onOpenSettings"
->) {
+}: PreviewFloatingBarProps) {
   const [draftPage, setDraftPage] = useState(String(currentPage));
 
   useEffect(() => {
@@ -265,6 +311,36 @@ export function PreviewFloatingBar({
         </button>
       </div>
 
+      <span className="md-ui-studio-dock__divider" aria-hidden="true" />
+
+      {/* 选择工具 / 手型工具切换 */}
+      <div
+        className="md-ui-studio-dock__tool-group"
+        role="group"
+        aria-label="预览交互工具"
+      >
+        <button
+          type="button"
+          className={`md-ui-studio-dock__tool-btn${toolMode === "select" ? " is-active" : ""}`}
+          aria-label="选择工具"
+          aria-pressed={toolMode === "select"}
+          title="选择工具：划选文本与点击链接"
+          onClick={() => onToolModeChange("select")}
+        >
+          <IconCursorSelect size={13} />
+        </button>
+        <button
+          type="button"
+          className={`md-ui-studio-dock__tool-btn${toolMode === "hand" ? " is-active" : ""}`}
+          aria-label="手型工具"
+          aria-pressed={toolMode === "hand"}
+          title="手型工具：按住左键拖拽平移画布"
+          onClick={() => onToolModeChange("hand")}
+        >
+          <IconHand size={13} />
+        </button>
+      </div>
+
       {onOpenSettings ? (
         <>
           <span className="md-ui-studio-dock__divider" aria-hidden="true" />
@@ -281,9 +357,9 @@ export function PreviewFloatingBar({
 
 /**
  * 画卷居正案几预览舞台：
- * - 无顶部二级栏遮挡，让纸张在各种屏幕尺寸下居于视野正中央；
- * - 原生支持触摸板双指捏合（Ctrl+Wheel）与 Ctrl/⌘ + 鼠标滚轮直控缩放；
- * - 缩放瞬间浮现自动淡出的液态玻璃百分比水滴徽章。
+ * - 无顶部二级栏遮挡，纸张始终维持设定物理尺寸（缩窄视窗仅触发横向滚动，且保持纸张中线对齐视窗中线）；
+ * - 提供与 PDF 阅读器一致的「选择工具 / 手型工具」双态切换：选择工具专注正文选词与点击，手型工具支持全局拖拽平移；
+ * - 原生支持触摸板双指捏合（Ctrl+Wheel）与 Ctrl/⌘ + 鼠标滚轮直控缩放。
  */
 export function PreviewStage({
   documentTitle,
@@ -305,7 +381,10 @@ export function PreviewStage({
   scrollContainerRef,
   onScroll,
   rawContent = false,
+  paperWidthPx = 794,
   zoomHudTrigger,
+  toolMode,
+  onToolModeChange,
   children
 }: PreviewStageProps) {
   const internalScrollRef = useRef<HTMLDivElement | null>(null);
@@ -313,7 +392,31 @@ export function PreviewStage({
   const zoomRef = useRef(zoomPercent);
   const onZoomChangeRef = useRef(onZoomChange);
   const hudTimerRef = useRef<number | null>(null);
+  const centerOffsetRef = useRef(0);
+  const lastSizeRef = useRef({ clientWidth: 0, scrollWidth: 0 });
+  const programmaticScrollRef = useRef(false);
+  const panSessionRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    startScrollLeft: number;
+    startScrollTop: number;
+  } | null>(null);
   const [gestureZoomActive, setGestureZoomActive] = useState(false);
+  const [internalToolMode, setInternalToolMode] =
+    useState<PreviewToolMode>("select");
+  const [panning, setPanning] = useState(false);
+
+  const effectiveToolMode = toolMode ?? internalToolMode;
+  const handleToolModeChange = useCallback(
+    (nextMode: PreviewToolMode) => {
+      if (toolMode === undefined) {
+        setInternalToolMode(nextMode);
+      }
+      onToolModeChange?.(nextMode);
+    },
+    [onToolModeChange, toolMode]
+  );
 
   externalScrollRef.current = scrollContainerRef;
   zoomRef.current = zoomPercent;
@@ -393,6 +496,118 @@ export function PreviewStage({
     };
   }, [flashZoomHud]);
 
+  const syncCenteredScroll = useCallback(() => {
+    const node = internalScrollRef.current;
+    if (!node) {
+      return;
+    }
+    const { scrollWidth, clientWidth } = node;
+    lastSizeRef.current = { clientWidth, scrollWidth };
+    if (scrollWidth <= clientWidth) {
+      centerOffsetRef.current = 0;
+      return;
+    }
+    const targetLeft = computeCenteredScrollLeft(
+      scrollWidth,
+      clientWidth,
+      centerOffsetRef.current
+    );
+    if (Math.abs(node.scrollLeft - targetLeft) > 1) {
+      programmaticScrollRef.current = true;
+      node.scrollLeft = targetLeft;
+      window.requestAnimationFrame(() => {
+        programmaticScrollRef.current = false;
+      });
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    syncCenteredScroll();
+  }, [paperWidthPx, previewMode, rawContent, stageState, syncCenteredScroll, zoomPercent]);
+
+  useEffect(() => {
+    const node = internalScrollRef.current;
+    if (!node || typeof ResizeObserver === "undefined") {
+      return;
+    }
+    const observer = new ResizeObserver(() => {
+      syncCenteredScroll();
+    });
+    observer.observe(node);
+    const firstChild = node.firstElementChild;
+    if (firstChild) {
+      observer.observe(firstChild);
+    }
+    return () => observer.disconnect();
+  }, [syncCenteredScroll, rawContent, stageState]);
+
+  const handleContainerScroll = useCallback(() => {
+    const node = internalScrollRef.current;
+    if (node && !programmaticScrollRef.current) {
+      const { clientWidth, scrollWidth, scrollLeft } = node;
+      if (scrollWidth <= clientWidth) {
+        centerOffsetRef.current = 0;
+        lastSizeRef.current = { clientWidth, scrollWidth };
+      } else if (
+        clientWidth === lastSizeRef.current.clientWidth &&
+        scrollWidth === lastSizeRef.current.scrollWidth
+      ) {
+        // 仅当容器尺寸未变化时，记录用户主动横向拖动产生的中心偏移
+        centerOffsetRef.current = scrollLeft - (scrollWidth - clientWidth) / 2;
+      } else {
+        // 容器尺寸/纸张宽度刚变化时，优先按原中心偏移校准纸张中线对齐
+        syncCenteredScroll();
+      }
+    }
+    onScroll?.();
+  }, [onScroll, syncCenteredScroll]);
+
+  const handleScrollPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    const node = internalScrollRef.current;
+    if (!node || effectiveToolMode !== "hand" || event.button !== 0) {
+      return;
+    }
+    panSessionRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startScrollLeft: node.scrollLeft,
+      startScrollTop: node.scrollTop
+    };
+    setPanning(true);
+    node.setPointerCapture?.(event.pointerId);
+    event.preventDefault();
+  };
+
+  const handleScrollPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const session = panSessionRef.current;
+    const node = internalScrollRef.current;
+    if (!session || !node || session.pointerId !== event.pointerId) {
+      return;
+    }
+    const nextScrollLeft = session.startScrollLeft - (event.clientX - session.startX);
+    node.scrollLeft = nextScrollLeft;
+    node.scrollTop = session.startScrollTop - (event.clientY - session.startY);
+    if (node.scrollWidth > node.clientWidth) {
+      centerOffsetRef.current =
+        node.scrollLeft - (node.scrollWidth - node.clientWidth) / 2;
+    }
+  };
+
+  const handleScrollPointerEnd = (event: PointerEvent<HTMLDivElement>) => {
+    const session = panSessionRef.current;
+    if (!session || session.pointerId !== event.pointerId) {
+      return;
+    }
+    panSessionRef.current = null;
+    setPanning(false);
+    internalScrollRef.current?.releasePointerCapture?.(event.pointerId);
+  };
+
+  const scale = zoomPercent / 100;
+  const naturalPaperWidth = Math.max(320, Math.round(paperWidthPx));
+  const scaledPaperWidth = naturalPaperWidth * scale;
+
   return (
     <section
       className="md-ui-preview-stage"
@@ -409,8 +624,19 @@ export function PreviewStage({
 
         <div
           ref={setScrollNode}
-          className="md-ui-preview-stage__scroll"
-          onScroll={onScroll}
+          className={[
+            "md-ui-preview-stage__scroll",
+            effectiveToolMode === "hand" ? "is-hand-tool" : "is-select-tool",
+            panning ? "is-panning" : ""
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          data-tool-mode={effectiveToolMode}
+          onScroll={handleContainerScroll}
+          onPointerDown={handleScrollPointerDown}
+          onPointerMove={handleScrollPointerMove}
+          onPointerUp={handleScrollPointerEnd}
+          onPointerCancel={handleScrollPointerEnd}
         >
           {stageState === "loading-precise" ? (
             <div className="md-ui-stage-empty">
@@ -439,19 +665,30 @@ export function PreviewStage({
             children
           ) : (
             <div
-              className={[
-                "md-ui-paper-sheet",
-                previewMode === "continuous" ? "is-continuous" : "",
-                gestureZoomActive ? "is-gesture-zooming" : ""
-              ]
-                .filter(Boolean)
-                .join(" ")}
+              className="md-ui-paper-sheet-frame"
               style={{
-                transform: `scale(${zoomPercent / 100})`,
-                transformOrigin: "top center"
+                width: `${scaledPaperWidth}px`,
+                minWidth: `${scaledPaperWidth}px`
               }}
             >
-              {children}
+              <div
+                className={[
+                  "md-ui-paper-sheet",
+                  previewMode === "continuous" ? "is-continuous" : "",
+                  gestureZoomActive ? "is-gesture-zooming" : ""
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+                style={
+                  {
+                    "--md-ui-paper-width": `${naturalPaperWidth}px`,
+                    transform: `scale(${scale})`,
+                    transformOrigin: "top left"
+                  } as CSSProperties
+                }
+              >
+                {children}
+              </div>
             </div>
           )}
         </div>
@@ -469,6 +706,8 @@ export function PreviewStage({
             onPageChange={onPageChange}
             zoomPercent={zoomPercent}
             onZoomChange={onZoomChange}
+            toolMode={effectiveToolMode}
+            onToolModeChange={handleToolModeChange}
             onOpenSettings={onOpenSettings}
           />
         </div>

@@ -25,6 +25,10 @@ export {
   type ExportToastState
 } from "./ExportToast";
 export {
+  FileDropOverlay,
+  type FileDropOverlayProps
+} from "./FileDropOverlay";
+export {
   LiquidRail,
   buildLiquidRailPath,
   buildLiquidSatelliteBeads,
@@ -46,12 +50,30 @@ export {
 export {
   PreviewFloatingBar,
   PreviewStage,
+  computeCenteredScrollLeft,
   type PreviewMode,
   type PreviewStageProps,
   type PreviewThemeGroup,
-  type PreviewThemeOption
+  type PreviewThemeOption,
+  type PreviewToolMode
 } from "./PreviewStage";
 export {
+  PrintDialog,
+  buildPrintPageRanges,
+  createDefaultPrintJobOptions,
+  formatSelectedPagesSummary,
+  type PrintColorMode,
+  type PrintDialogProps,
+  type PrintDuplexMode,
+  type PrintJobOptions,
+  type PrintLayoutSummary,
+  type PrintPageRangeMode,
+  type PrintPageThumbnail,
+  type PrintPrinterInfo,
+  type ZeroBasedPageRange
+} from "./PrintDialog";
+export {
   WorkspaceShell,
+  clampEditorPaneWidth,
   type WorkspaceShellProps
 } from "./WorkspaceShell";
