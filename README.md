@@ -1,7 +1,8 @@
 <div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="brand/logo/transparent/logo-dark-2048.png"/>
-    <img src="brand/logo/transparent/logo-light-2048.png" alt="墨呈 MorphDoc Logo" width="188"/>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo/transparent/logo-dark-2048.png">
+    <source media="(prefers-color-scheme: light)" srcset="brand/logo/transparent/logo-light-2048.png">
+    <img src="brand/logo/transparent/logo-light-2048.png" alt="墨呈 MorphDoc Logo" width="188">
   </picture>
 
   # 墨呈 · MorphDoc
@@ -24,8 +25,9 @@
 
 <div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/workbench-dark.png"/>
-    <img src="docs/assets/screenshots/workbench-light.png" alt="墨呈 MorphDoc 同构工作台" width="100%"/>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/workbench-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/screenshots/workbench-light.png">
+    <img src="docs/assets/screenshots/workbench-light.png" alt="墨呈 MorphDoc 同构工作台" width="100%">
   </picture>
 </div>
 
