@@ -2,7 +2,9 @@ export type DocumentShortcut =
   | "new"
   | "save"
   | "save-as"
-  | "close";
+  | "close"
+  | "toggle-editor"
+  | "print";
 
 export interface DocumentShortcutEvent {
   key: string;
@@ -33,6 +35,10 @@ export function getDocumentShortcut(
   }
 
   switch (key) {
+    case "e":
+      return "toggle-editor";
+    case "p":
+      return "print";
     case "s":
       return "save";
     case "n":

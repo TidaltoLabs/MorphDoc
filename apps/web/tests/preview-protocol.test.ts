@@ -177,6 +177,20 @@ describe("分页预览协议", () => {
     ).toBe(false);
     expect(
       isPagedPreviewFrameMessage({
+        scope: PAGED_PREVIEW_MESSAGE_SCOPE,
+        type: "zoom-wheel",
+        deltaY: -12
+      })
+    ).toBe(true);
+    expect(
+      isPagedPreviewFrameMessage({
+        scope: PAGED_PREVIEW_MESSAGE_SCOPE,
+        type: "zoom-wheel",
+        deltaY: Number.NaN
+      })
+    ).toBe(false);
+    expect(
+      isPagedPreviewFrameMessage({
         scope: "other",
         type: "ready"
       })

@@ -30,6 +30,13 @@ declare global {
     mermaidErrors: string[];
   }
 
+  interface DesktopDirectPrintResult {
+    printed: boolean;
+    pageCount: number;
+    echartsErrors: string[];
+    mermaidErrors: string[];
+  }
+
   type DesktopDocxExportOutcome =
     | {
         ok: true;
@@ -46,6 +53,7 @@ declare global {
       };
 
   interface DesktopApplicationBridge {
+    platform?: "darwin" | "win32" | "linux";
     openMarkdown(): Promise<
       | {
           markdown: string;
@@ -67,6 +75,11 @@ declare global {
     startNewMarkdown(): Promise<void>;
     createNewWindow(): Promise<void>;
     resolveWindowClose(close: boolean): Promise<void>;
+    windowMinimize?(): Promise<void>;
+    windowToggleMaximize?(): Promise<boolean>;
+    windowClose?(): Promise<void>;
+    isWindowMaximized?(): Promise<boolean>;
+    onWindowMaximizedChange?(listener: (maximized: boolean) => void): () => void;
     onWindowCloseRequested(listener: () => void): () => void;
     setDocumentDirty(dirty: boolean): Promise<void>;
     openDocumentLink(href: string): Promise<void>;
@@ -102,6 +115,9 @@ declare global {
     }>;
     getThemeCss(themeId: string): Promise<string>;
     generatePdf(payload: PagedDocumentPayload): Promise<DesktopPdfResult>;
+    printDocument?(
+      payload: PagedDocumentPayload
+    ): Promise<DesktopDirectPrintResult>;
     savePdf(fileName: string, pdf: Uint8Array): Promise<boolean>;
     getDocxCapability(): Promise<DocxCapability>;
     exportDocx(

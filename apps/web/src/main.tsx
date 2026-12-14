@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import "@tidaltolabs/morphdoc-ui/styles.css";
 import { App } from "./App";
 import { APP_WINDOW_TITLE } from "./app-brand";
 import { APP_VERSION_LABEL } from "./app-version";

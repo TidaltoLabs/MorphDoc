@@ -52,6 +52,11 @@ export type PagedPreviewFrameMessage =
       type: "error";
       requestId: number;
       message: string;
+    }
+  | {
+      scope: typeof PAGED_PREVIEW_MESSAGE_SCOPE;
+      type: "zoom-wheel";
+      deltaY: number;
     };
 
 /** 构造发往预览 iframe 的渲染请求消息 */
@@ -100,7 +105,7 @@ export function isPagedPreviewFrameMessage(
   const candidate = value as Partial<PagedPreviewFrameMessage>;
   if (
     candidate.scope !== PAGED_PREVIEW_MESSAGE_SCOPE ||
-    !["ready", "link", "rendering", "rendered", "error"].includes(
+    !["ready", "link", "rendering", "rendered", "error", "zoom-wheel"].includes(
       candidate.type ?? ""
     )
   ) {
@@ -109,6 +114,13 @@ export function isPagedPreviewFrameMessage(
 
   if (candidate.type === "ready") {
     return true;
+  }
+
+  if (candidate.type === "zoom-wheel") {
+    return (
+      typeof candidate.deltaY === "number" &&
+      Number.isFinite(candidate.deltaY)
+    );
   }
 
   if (candidate.type === "link") {
