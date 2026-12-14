@@ -22,12 +22,13 @@ COPY apps/server/package.json apps/server/package.json
 COPY apps/web/package.json apps/web/package.json
 COPY packages/application/package.json packages/application/package.json
 COPY packages/document-visual-diff/package.json packages/document-visual-diff/package.json
+COPY packages/ui/package.json packages/ui/package.json
 RUN pnpm install --frozen-lockfile
 
 COPY tsconfig.base.json product.json ./
 COPY apps ./apps
 COPY packages ./packages
-COPY logos ./logos
+COPY brand ./brand
 COPY samples ./samples
 RUN pnpm --filter @tidaltolabs/morphdoc-web run build \
     && pnpm --filter @tidaltolabs/morphdoc-web-server run build
@@ -51,6 +52,7 @@ COPY apps/server/package.json apps/server/package.json
 COPY apps/web/package.json apps/web/package.json
 COPY packages/application/package.json packages/application/package.json
 COPY packages/document-visual-diff/package.json packages/document-visual-diff/package.json
+COPY packages/ui/package.json packages/ui/package.json
 RUN pnpm install --frozen-lockfile --prod --filter @tidaltolabs/morphdoc-web-server...
 # pnpm 的 workspace 包各自持有 node_modules，其符号链接使用相对路径指向根的 .pnpm 存储。
 # 运行层只复制根 node_modules 会使这些链接断开（服务报 Cannot find package fastify）。

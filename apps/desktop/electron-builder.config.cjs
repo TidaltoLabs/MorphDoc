@@ -16,11 +16,11 @@ const pandocRuntime = require(
 
 const windowsIcon = path.resolve(
   __dirname,
-  "../../logos/desktop/windows/app.ico"
+  "../../brand/logo/desktop/windows/app.ico"
 );
 const macIcon = path.resolve(
   __dirname,
-  "../../logos/desktop/macos/app.icns"
+  "../../brand/logo/desktop/macos/app.icns"
 );
 const nsisInclude = process.env.MORPHDOC_NSIS_INCLUDE?.trim() ||
   "build/installer.nsh";

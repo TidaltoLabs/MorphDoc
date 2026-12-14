@@ -28,3 +28,4 @@ output/
 e2e/__screenshots__/**/*-darwin.png
 e2e/__screenshots__/**/*-win32.png
 _refs/
+storybook-static/
