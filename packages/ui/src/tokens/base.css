@@ -1,0 +1,113 @@
+/* ============================================================================
+ * 外壳基础样式复位（仅在 .md-ui-root 内生效）
+ * ============================================================================ */
+
+.md-ui-root {
+  color: var(--md-ui-fg-primary);
+  background-color: var(--md-ui-bg-canvas);
+  font-family: var(--md-ui-font-sans);
+  font-size: var(--md-ui-text-md);
+  line-height: var(--md-ui-leading-normal);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+.md-ui-root *,
+.md-ui-root *::before,
+.md-ui-root *::after {
+  box-sizing: border-box;
+}
+
+:where(.md-ui-root) :where(button, input, select, textarea) {
+  font: inherit;
+  color: inherit;
+}
+
+.md-ui-root :focus-visible {
+  outline: none;
+  box-shadow: var(--md-ui-focus-ring);
+}
+
+.md-ui-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.md-ui-tabular {
+  font-family: var(--md-ui-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.md-ui-root ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.md-ui-root ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.md-ui-root ::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-color: var(--md-ui-border-default);
+  background-clip: content-box;
+}
+
+.md-ui-root ::-webkit-scrollbar-thumb:hover {
+  background-color: var(--md-ui-border-strong);
+}
+
+/* 品牌水墨标志深浅底自适应显隐控制 */
+.md-ui-logo-mark {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  user-select: none;
+}
+
+.md-ui-logo-mark__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.md-ui-logo-mark__img--dark {
+  display: none;
+}
+
+.md-ui-root[data-md-theme="dark"]
+  .md-ui-logo-mark[data-logo-surface="auto"]
+  .md-ui-logo-mark__img--light {
+  display: none;
+}
+
+.md-ui-root[data-md-theme="dark"]
+  .md-ui-logo-mark[data-logo-surface="auto"]
+  .md-ui-logo-mark__img--dark {
+  display: block;
+}
+
+.md-ui-logo-mark[data-logo-surface="dark"] .md-ui-logo-mark__img--light {
+  display: none;
+}
+
+.md-ui-logo-mark[data-logo-surface="dark"] .md-ui-logo-mark__img--dark {
+  display: block;
+}
+
+.md-ui-logo-mark[data-logo-tone="mono"] .md-ui-logo-mark__img {
+  filter: grayscale(1) contrast(1.12);
+  opacity: 0.88;
+}

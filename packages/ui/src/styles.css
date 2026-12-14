@@ -1,0 +1,9 @@
+/* ============================================================================
+ * 墨呈同构 UI 设计系统统一样式入口
+ * 严格限定作用域于 .md-ui-root，绝不干扰 preview-frame 内的 #write 正文排版。
+ * ============================================================================ */
+
+@import "./tokens/tokens.css";
+@import "./tokens/base.css";
+@import "./primitives/primitives.css";
+@import "./shell/shell.css";

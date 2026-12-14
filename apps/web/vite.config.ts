@@ -24,7 +24,7 @@ const productBrand = JSON.parse(
 export default defineConfig({
   plugins: [react()],
   publicDir: fileURLToPath(
-    new URL("../../logos/web", import.meta.url)
+    new URL("../../brand/logo/web", import.meta.url)
   ),
   define: {
     __APP_VERSION__: JSON.stringify(rootPackage.version),

@@ -98,7 +98,8 @@ function getApplicationIcon() {
   const projectRoot = path.resolve(currentDirectory, "../../..");
   return path.join(
     projectRoot,
-    "logos",
+    "brand",
+    "logo",
     "desktop",
     process.platform === "darwin" ? "macos" : "windows",
     process.platform === "darwin" ? "app.icns" : "app.ico"

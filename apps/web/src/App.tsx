@@ -17,14 +17,36 @@ import {
   type ExportConfig
 } from "@tidaltolabs/markdown-document/config";
 import type { DocxCapability } from "@tidaltolabs/markdown-docx/config";
-import { ExportSettingsDrawer } from "./ExportSettingsDrawer";
-import { PreviewPageControl } from "./PreviewPageControl";
-import { PreviewZoomControl } from "./PreviewZoomControl";
+import {
+  DocumentActionDialog,
+  ExportSettingsDrawer,
+  ExportToast,
+  HostPlatformProvider,
+  MarkdownToolbar,
+  PrintDialog,
+  WorkspaceShell,
+  buildPrintPageRanges,
+  type ExportToastState,
+  type HostPlatform,
+  type PreviewMode,
+  type PreviewThemeGroup,
+  type PrintJobOptions,
+  type PrintPageThumbnail,
+  type PrintPrinterInfo,
+  type TitlebarExportCommand,
+  type TitlebarSampleGroup,
+  type UiEffectsMode,
+  type UiTheme
+} from "@tidaltolabs/morphdoc-ui";
 import {
   loadExportConfig,
   resetExportConfig,
   saveExportConfig
 } from "./export-settings";
+import {
+  applyUiSettingsToExportConfig,
+  exportConfigToUiSettings
+} from "./export-settings-adapter";
 import {
   createPagedPreviewRenderRequest,
   isPagedPreviewFrameMessage,
@@ -43,16 +65,27 @@ import {
   type CachedPdfExport,
   type PdfExportRequest
 } from "./pdf-export";
-import { APP_VERSION_LABEL } from "./app-version";
+import { executeWebDirectPrint } from "./direct-print";
+import { renderPdfBlobThumbnails } from "./pdf-thumbnails";
 import {
-  APP_DISPLAY_NAME,
-  APP_SLOGAN
-} from "./app-brand";
+  cleanDesktopIpcError,
+  formatUnsupportedDropDetail,
+  hasDraggedFiles,
+  pickDroppedMarkdownFile
+} from "./file-drop";
 import { getSyncedScrollTop } from "./scroll-sync";
 import {
   loadPreviewZoom,
   savePreviewZoom
 } from "./preview-zoom";
+import {
+  loadEditorWidthRatio,
+  loadUiEffects,
+  loadUiTheme,
+  saveEditorWidthRatio,
+  saveUiEffects,
+  saveUiTheme
+} from "./ui-preferences";
 import { useMarkdownRender } from "./use-markdown-render";
 import {
   createMarkdownFileName,
@@ -71,7 +104,6 @@ import {
   builtinTutorials,
   type BuiltinTutorial
 } from "./builtin-tutorials";
-import { DocumentActionDialog } from "./DocumentActionDialog";
 import { getDocumentShortcut } from "./document-shortcuts";
 import {
   applyThemeDefaults,
@@ -81,7 +113,11 @@ import {
   MarkdownEditor,
   type MarkdownEditorHandle
 } from "./MarkdownEditor";
-import { MarkdownToolbar } from "./MarkdownToolbar";
+import {
+  getMarkdownEditorCommand,
+  executeMarkdownEditorCommand,
+  insertMarkdownTable
+} from "./markdown-editor-commands";
 import {
   createDocxDiagnosticsMessage,
   downloadDocx,
@@ -89,25 +125,21 @@ import {
   requestDesktopDocxExport,
   requestDocxExport
 } from "./docx-export";
-import {
-  ExportMenu,
-  type ExportCommand
-} from "./ExportMenu";
-import {
-  ExportToast,
-  type ExportToastState
-} from "./ExportToast";
 
 const PrecisePdfPreview = lazy(async () => {
   const module = await import("./PrecisePdfPreview");
   return { default: module.PrecisePdfPreview };
 });
 
-type PreviewMode = "quick" | "precise" | "continuous";
 type DocumentKind = "sample" | "new" | "file";
 type PendingDocumentAction =
   | {
       type: "new-current";
+    }
+  | {
+      type: "open-dropped";
+      file: File;
+      desktopPath?: string | undefined;
     }
   | {
       type: "close";
@@ -121,6 +153,7 @@ type DocumentDialogState =
       type: "unsaved";
       action: PendingDocumentAction;
     };
+
 const noImageResources: never[] = [];
 const startsWithBlankMarkdown =
   Boolean(window.morphDocDesktop) &&
@@ -131,29 +164,81 @@ const initialDocumentKind: DocumentKind = startsWithBlankMarkdown
   ? "new"
   : "sample";
 
+const toolbarCommandIds = [
+  "undo",
+  "redo",
+  "bold",
+  "italic",
+  "strikethrough",
+  "inline-code",
+  "code-block",
+  "quote",
+  "unordered-list",
+  "ordered-list",
+  "task-list",
+  "table",
+  "horizontal-rule"
+] as const;
+
+function resolveInitialHostPlatform(): HostPlatform {
+  const bridge = window.morphDocDesktop;
+  if (!bridge) {
+    return "web";
+  }
+  if (bridge.platform === "darwin") {
+    return "macos";
+  }
+  if (bridge.platform === "win32") {
+    return "windows";
+  }
+  if (bridge.platform === "linux") {
+    return "web";
+  }
+  const userAgent =
+    typeof navigator !== "undefined" ? navigator.userAgent : "";
+  if (/Macintosh|Mac OS X/i.test(userAgent)) {
+    return "macos";
+  }
+  if (/Windows/i.test(userAgent)) {
+    return "windows";
+  }
+  return "web";
+}
+
+function clampZoomPercent(current: number, deltaY: number): number {
+  const isFinePinch = Math.abs(deltaY) < 25;
+  const delta = isFinePinch ? -deltaY * 1.25 : deltaY < 0 ? 10 : -10;
+  const rawNext = Math.max(50, Math.min(200, Math.round(current + delta)));
+  return rawNext === current
+    ? Math.max(50, Math.min(200, current + (delta > 0 ? 1 : -1)))
+    : rawNext;
+}
+
 export function App() {
+  const hostPlatform = useMemo(resolveInitialHostPlatform, []);
   const [markdown, setMarkdown] = useState(initialMarkdown);
-  const [editorDocumentVersion, setEditorDocumentVersion] =
-    useState(0);
-  const [editorView, setEditorView] = useState<EditorView | null>(
-    null
-  );
+  const [editorDocumentVersion, setEditorDocumentVersion] = useState(0);
+  const [editorView, setEditorView] = useState<EditorView | null>(null);
+  const [editorOpen, setEditorOpen] = useState(startsWithBlankMarkdown);
+  const [editorWidthRatio, setEditorWidthRatio] =
+    useState<number>(loadEditorWidthRatio);
+  const [windowMaximized, setWindowMaximized] = useState(false);
+  const [uiTheme, setUiTheme] = useState<UiTheme>(loadUiTheme);
+  const [uiEffects, setUiEffects] = useState<UiEffectsMode>(loadUiEffects);
   const [fileName, setFileName] = useState(initialFileName);
   const [documentKind, setDocumentKind] =
     useState<DocumentKind>(initialDocumentKind);
   const [savedMarkdown, setSavedMarkdown] = useState(initialMarkdown);
   const [exportConfig, setExportConfig] =
     useState<ExportConfig>(loadExportConfig);
+  const [echartsThemes, setEchartsThemes] = useState<
+    Array<{ id: string; label: string }>
+  >([]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [documentDialog, setDocumentDialog] =
     useState<DocumentDialogState>();
   const [documentActionBusy, setDocumentActionBusy] = useState(false);
-  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
-  const [moreSubmenuOpen, setMoreSubmenuOpen] = useState<
-    "tutorials" | "samples" | undefined
-  >();
   const [themeRefreshKey, setThemeRefreshKey] = useState(0);
-  const [sourcePanelCollapsed, setSourcePanelCollapsed] = useState(false);
   const [status, setStatus] = useState("正在准备预览…");
   const [appError, setAppError] = useState("");
   const [echartsError, setEChartsError] = useState("");
@@ -162,14 +247,28 @@ export function App() {
   const [pdfError, setPdfError] = useState("");
   const [exportingPdf, setExportingPdf] = useState(false);
   const [exportingDocx, setExportingDocx] = useState(false);
+  const [printing, setPrinting] = useState(false);
+  const [printDialogOpen, setPrintDialogOpen] = useState(false);
+  const [printPrinters, setPrintPrinters] = useState<PrintPrinterInfo[]>([]);
+  const [printersLoading, setPrintersLoading] = useState(false);
+  const [printThumbnails, setPrintThumbnails] = useState<PrintPageThumbnail[]>(
+    []
+  );
+  const [printThumbnailsLoading, setPrintThumbnailsLoading] = useState(false);
+  const [printDialogError, setPrintDialogError] = useState("");
+  const [fileDropActive, setFileDropActive] = useState(false);
+  const [fileDropHint, setFileDropHint] = useState<string | undefined>(
+    undefined
+  );
   const [docxCapability, setDocxCapability] =
     useState<DocxCapability>();
   const [docxCapabilityError, setDocxCapabilityError] = useState("");
-  const [exportToast, setExportToast] =
-    useState<ExportToastState>();
-  const [previewMode, setPreviewMode] =
-    useState<PreviewMode>("quick");
+  const [exportToast, setExportToast] = useState<ExportToastState | null>(
+    null
+  );
+  const [previewMode, setPreviewMode] = useState<PreviewMode>("quick");
   const [previewZoom, setPreviewZoom] = useState(loadPreviewZoom);
+  const [zoomHudTrigger, setZoomHudTrigger] = useState(0);
   const [pdfCache, setPdfCache] = useState<CachedPdfExport>();
   const [previewFrameReady, setPreviewFrameReady] = useState(false);
   const [quickPreviewContentHeight, setQuickPreviewContentHeight] =
@@ -178,9 +277,9 @@ export function App() {
     current: 0,
     total: 0
   });
+
   const editorRef = useRef<MarkdownEditorHandle>(null);
   const markdownFileInputRef = useRef<HTMLInputElement>(null);
-  const moreMenuRef = useRef<HTMLDivElement>(null);
   const previewScrollRef = useRef<HTMLDivElement>(null);
   const previewFrameRef = useRef<HTMLIFrameElement>(null);
   const previewRequestIdRef = useRef(0);
@@ -193,9 +292,16 @@ export function App() {
   const documentDirty = markdown !== savedMarkdown;
   const documentDirtyRef = useRef(documentDirty);
   const themeRefreshTargetRef = useRef<number | undefined>(undefined);
+  const printHandlerRef = useRef<() => Promise<void>>(async () => undefined);
+  const printThumbnailAbortRef = useRef<AbortController | null>(null);
+  const dragDepthRef = useRef(0);
+  const dropHandlerRef = useRef<
+    (files: FileList | null | undefined) => Promise<void>
+  >(async () => undefined);
   documentDirtyRef.current = documentDirty;
+
   const dismissExportToast = useCallback(
-    () => setExportToast(undefined),
+    () => setExportToast(null),
     []
   );
 
@@ -203,6 +309,111 @@ export function App() {
     setMarkdown(content);
     setEditorDocumentVersion((version) => version + 1);
   }
+
+  useEffect(() => {
+    saveUiTheme(uiTheme);
+  }, [uiTheme]);
+
+  useEffect(() => {
+    saveUiEffects(uiEffects);
+  }, [uiEffects]);
+
+  useEffect(() => {
+    const resetDragState = () => {
+      dragDepthRef.current = 0;
+      setFileDropActive(false);
+      setFileDropHint(undefined);
+    };
+
+    const handleDragEnter = (event: DragEvent) => {
+      if (!hasDraggedFiles(event.dataTransfer)) {
+        return;
+      }
+      event.preventDefault();
+      dragDepthRef.current += 1;
+      setFileDropActive(true);
+      const itemCount = event.dataTransfer?.items?.length ?? 0;
+      setFileDropHint(
+        itemCount > 1
+          ? `检测到 ${itemCount} 个拖入项目，将打开第一个 .md / .markdown 文件`
+          : undefined
+      );
+    };
+
+    const handleDragOver = (event: DragEvent) => {
+      if (!hasDraggedFiles(event.dataTransfer)) {
+        return;
+      }
+      event.preventDefault();
+      if (event.dataTransfer) {
+        event.dataTransfer.dropEffect = "copy";
+      }
+      if (!fileDropActive) {
+        setFileDropActive(true);
+      }
+    };
+
+    const handleDragLeave = (event: DragEvent) => {
+      if (dragDepthRef.current <= 0) {
+        return;
+      }
+      dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+      if (
+        dragDepthRef.current === 0 ||
+        (event.clientX <= 0 && event.clientY <= 0)
+      ) {
+        resetDragState();
+      }
+    };
+
+    const handleDrop = (event: DragEvent) => {
+      if (!hasDraggedFiles(event.dataTransfer)) {
+        resetDragState();
+        return;
+      }
+      event.preventDefault();
+      const files = event.dataTransfer?.files;
+      resetDragState();
+      void dropHandlerRef.current(files);
+    };
+
+    window.addEventListener("dragenter", handleDragEnter);
+    window.addEventListener("dragover", handleDragOver);
+    window.addEventListener("dragleave", handleDragLeave);
+    window.addEventListener("drop", handleDrop);
+    window.addEventListener("blur", resetDragState);
+    return () => {
+      window.removeEventListener("dragenter", handleDragEnter);
+      window.removeEventListener("dragover", handleDragOver);
+      window.removeEventListener("dragleave", handleDragLeave);
+      window.removeEventListener("drop", handleDrop);
+      window.removeEventListener("blur", resetDragState);
+    };
+  }, [fileDropActive]);
+
+  useEffect(() => {
+    let active = true;
+    void import("@tidaltolabs/markdown-echarts").then(
+      ({ listThemes }) => {
+        if (!active) {
+          return;
+        }
+        setEchartsThemes(
+          listThemes()
+            .filter(({ name }) => name !== "document")
+            .map(({ name, label }) => ({ id: name, label }))
+        );
+      },
+      () => {
+        if (active) {
+          setEchartsThemes([]);
+        }
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const bridge = window.morphDocDesktop;
@@ -310,6 +521,26 @@ export function App() {
   }, [documentDialog, documentDirty]);
 
   useEffect(() => {
+    const bridge = window.morphDocDesktop;
+    if (!bridge || hostPlatform !== "windows") {
+      return;
+    }
+    let active = true;
+    void bridge.isWindowMaximized?.().then((maximized) => {
+      if (active) {
+        setWindowMaximized(maximized);
+      }
+    }).catch(() => undefined);
+    const removeListener = bridge.onWindowMaximizedChange?.((maximized) => {
+      setWindowMaximized(maximized);
+    });
+    return () => {
+      active = false;
+      removeListener?.();
+    };
+  }, [hostPlatform]);
+
+  useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const shortcut = getDocumentShortcut(
         event,
@@ -322,7 +553,17 @@ export function App() {
       if (documentDialog) {
         return;
       }
-      if (shortcut === "save") {
+      if (shortcut === "toggle-editor") {
+        setEditorOpen((open) => {
+          const nextOpen = !open;
+          if (nextOpen) {
+            window.requestAnimationFrame(() => editorRef.current?.focus());
+          }
+          return nextOpen;
+        });
+      } else if (shortcut === "print") {
+        void printHandlerRef.current();
+      } else if (shortcut === "save") {
         void handleSaveMarkdown();
       } else if (shortcut === "save-as") {
         void handleSaveMarkdownAs();
@@ -335,33 +576,6 @@ export function App() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [documentDialog, documentDirty, fileName, markdown]);
-
-  useEffect(() => {
-    if (!moreMenuOpen) {
-      return;
-    }
-    const handlePointerDown = (event: PointerEvent) => {
-      if (!(event.target instanceof Node)) {
-        return;
-      }
-      if (!moreMenuRef.current?.contains(event.target)) {
-        setMoreMenuOpen(false);
-        setMoreSubmenuOpen(undefined);
-      }
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setMoreMenuOpen(false);
-        setMoreSubmenuOpen(undefined);
-      }
-    };
-    window.addEventListener("pointerdown", handlePointerDown);
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("pointerdown", handlePointerDown);
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [moreMenuOpen]);
 
   const handleThemesLoaded = useCallback(
     (availableThemes: ThemeSummary[], loadedRefreshKey: number) => {
@@ -387,10 +601,12 @@ export function App() {
     },
     []
   );
+
   const handleRenderStart = useCallback(() => {
     setEChartsError("");
     setMermaidError("");
   }, []);
+
   const { error: renderError, result } = useMarkdownRender(
     markdown,
     "zh-CN",
@@ -409,6 +625,7 @@ export function App() {
     handleThemesLoaded,
     themeRefreshKey
   );
+
   const error =
     renderError ||
     themeError ||
@@ -423,6 +640,19 @@ export function App() {
     () => groupThemesByCategory(themes),
     [themes]
   );
+  const previewThemeGroups = useMemo<PreviewThemeGroup[]>(
+    () =>
+      themeGroups.map((group) => ({
+        category: group.category,
+        label: group.label,
+        themes: group.themes.map((theme) => ({
+          id: theme.id,
+          name: theme.name,
+          source: theme.source
+        }))
+      })),
+    [themeGroups]
+  );
   const sampleThemeGroups = useMemo(
     () =>
       groupThemesByCategory(
@@ -430,6 +660,19 @@ export function App() {
       ),
     [themes]
   );
+  const titlebarSampleGroups = useMemo<TitlebarSampleGroup[]>(
+    () =>
+      sampleThemeGroups.map((group) => ({
+        id: group.category,
+        label: group.label,
+        items: group.themes.map((theme) => ({
+          id: theme.id,
+          name: theme.name
+        }))
+      })),
+    [sampleThemeGroups]
+  );
+
   const effectiveFileName =
     documentKind === "new" || !fileName
       ? createMarkdownFileName(markdown)
@@ -493,6 +736,65 @@ export function App() {
   pdfRequestKeyRef.current = pdfCacheKey;
 
   useEffect(() => {
+    if (!printDialogOpen) {
+      printThumbnailAbortRef.current?.abort();
+      printThumbnailAbortRef.current = null;
+      return;
+    }
+    const controller = new AbortController();
+    printThumbnailAbortRef.current = controller;
+    setPrintThumbnailsLoading(true);
+    const requestedKey = pdfCacheKey;
+
+    void (async () => {
+      try {
+        const resolved = await getOrRequestPdfExport(
+          pdfRequest,
+          pdfCache,
+          previewPayload && window.morphDocDesktop
+            ? () => requestDesktopPdfExport(previewPayload)
+            : undefined
+        );
+        if (
+          controller.signal.aborted ||
+          pdfRequestKeyRef.current !== requestedKey
+        ) {
+          return;
+        }
+        setPdfCache(resolved);
+        const thumbs = await renderPdfBlobThumbnails(resolved.result.blob, {
+          fallbackPageCount:
+            resolved.result.pageCount ?? previewPagination.total ?? 1,
+          signal: controller.signal
+        });
+        if (!controller.signal.aborted) {
+          setPrintThumbnails(thumbs);
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          const fallbackCount = Math.max(
+            1,
+            pdfCache?.result.pageCount ?? previewPagination.total ?? 1
+          );
+          setPrintThumbnails(
+            Array.from({ length: fallbackCount }, (_, index) => ({
+              pageNumber: index + 1
+            }))
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setPrintThumbnailsLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      controller.abort();
+    };
+  }, [pdfCacheKey, printDialogOpen]);
+
+  useEffect(() => {
     try {
       saveExportConfig(exportConfig);
       setAppError("");
@@ -539,6 +841,13 @@ export function App() {
 
       if (event.data.type === "link") {
         handlePagedPreviewLink(event.data.href);
+        return;
+      }
+
+      if (event.data.type === "zoom-wheel") {
+        const deltaY = event.data.deltaY;
+        setPreviewZoom((current) => clampZoomPercent(current, deltaY));
+        setZoomHudTrigger((trigger) => trigger + 1);
         return;
       }
 
@@ -631,9 +940,7 @@ export function App() {
       createPagedPreviewRenderRequest(
         previewRequestIdRef.current,
         previewPayload,
-        previewMode === "continuous"
-          ? "continuous"
-          : "paged"
+        previewMode === "continuous" ? "continuous" : "paged"
       ),
       window.location.origin
     );
@@ -714,13 +1021,10 @@ export function App() {
         : scrollElement.getBoundingClientRect().top;
     const frameRect = frame.getBoundingClientRect();
     const frameScale =
-      frame.offsetWidth > 0
-        ? frameRect.width / frame.offsetWidth
-        : 1;
+      frame.offsetWidth > 0 ? frameRect.width / frame.offsetWidth : 1;
     const targetTop = getPreviewPageScrollTop(
       scrollElement.scrollTop,
-      frameRect.top +
-        target.getBoundingClientRect().top * frameScale,
+      frameRect.top + target.getBoundingClientRect().top * frameScale,
       scrollerViewportTop
     );
     scrollElement.scrollTo({ top: Math.max(0, targetTop) });
@@ -799,8 +1103,7 @@ export function App() {
     const current = getNearestPageNumber(viewportCenter, pages);
 
     setPreviewPagination((pagination) =>
-      pagination.current === current &&
-      pagination.total === pages.length
+      pagination.current === current && pagination.total === pages.length
         ? pagination
         : {
             current,
@@ -821,9 +1124,7 @@ export function App() {
     const viewportCenter =
       scrollElement.scrollTop + scrollElement.clientHeight / 2;
     const pages = Array.from(
-      scrollElement.querySelectorAll<HTMLElement>(
-        ".precise-pdf-page"
-      )
+      scrollElement.querySelectorAll<HTMLElement>(".precise-pdf-page")
     ).map((page) => {
       const rect = page.getBoundingClientRect();
       return {
@@ -842,8 +1143,7 @@ export function App() {
     const current = getNearestPageNumber(viewportCenter, pages);
 
     setPreviewPagination((pagination) =>
-      pagination.current === current &&
-      pagination.total === pages.length
+      pagination.current === current && pagination.total === pages.length
         ? pagination
         : {
             current,
@@ -888,8 +1188,7 @@ export function App() {
           previewFrameRef.current?.getBoundingClientRect().top ?? 0;
         targetTop = getPreviewPageScrollTop(
           scrollElement.scrollTop,
-          frameViewportTop +
-            page.getBoundingClientRect().top * previewScale,
+          frameViewportTop + page.getBoundingClientRect().top * previewScale,
           scrollerViewportTop
         );
       }
@@ -973,8 +1272,6 @@ export function App() {
   }
 
   function requestNewMarkdown() {
-    setMoreMenuOpen(false);
-    setMoreSubmenuOpen(undefined);
     if (window.morphDocDesktop) {
       setDocumentDialog({ type: "new-location" });
       return;
@@ -1002,6 +1299,7 @@ export function App() {
       setFileName("");
       setDocumentKind("new");
       setSavedMarkdown("");
+      setEditorOpen(true);
       setStatus("新建文档尚未保存，可直接编辑或导出 PDF");
       window.requestAnimationFrame(() => editorRef.current?.focus());
     } catch (reason) {
@@ -1050,12 +1348,93 @@ export function App() {
     void bridge.resolveWindowClose(true);
   }
 
+  async function openDroppedFileNow(file: File, desktopPath?: string) {
+    try {
+      setAppError("");
+      if (desktopPath && window.morphDocDesktop?.openDroppedMarkdown) {
+        const result = await window.morphDocDesktop.openDroppedMarkdown(
+          desktopPath
+        );
+        if (result.focusedExistingWindow) {
+          setStatus(`已切换至「${file.name}」所在窗口`);
+          return;
+        }
+        replaceMarkdownDocument(result.document.markdown);
+        setFileName(result.document.fileName);
+        setDocumentKind("file");
+        setSavedMarkdown(result.document.markdown);
+        setStatus("Markdown 与同目录图片素材已载入");
+        return;
+      }
+
+      const content = await file.text();
+      replaceMarkdownDocument(content);
+      setFileName(file.name);
+      setDocumentKind("file");
+      setSavedMarkdown(content);
+      setStatus(
+        window.morphDocDesktop
+          ? `已载入 ${file.name}`
+          : "Markdown 已载入；Web 端不读取本地相对图片"
+      );
+    } catch (reason) {
+      const message = cleanDesktopIpcError(reason, "无法打开拖入的 Markdown 文件");
+      setAppError(message);
+      setExportToast({
+        status: "error",
+        title: "打开文件失败",
+        detail: message
+      });
+    }
+  }
+
+  async function handleDroppedFiles(files: FileList | null | undefined) {
+    const picked = pickDroppedMarkdownFile(files);
+    if (!picked.file) {
+      setExportToast({
+        status: "error",
+        title: "不支持的文件格式",
+        detail: formatUnsupportedDropDetail(picked.rejectedNames)
+      });
+      return;
+    }
+
+    let desktopPath: string | undefined;
+    if (window.morphDocDesktop?.getPathForFile) {
+      try {
+        const resolved = window.morphDocDesktop.getPathForFile(picked.file);
+        desktopPath = resolved?.trim() || undefined;
+      } catch {
+        desktopPath = undefined;
+      }
+    }
+
+    if (documentDirty) {
+      setDocumentDialog({
+        type: "unsaved",
+        action: {
+          type: "open-dropped",
+          file: picked.file,
+          desktopPath
+        }
+      });
+      return;
+    }
+
+    await openDroppedFileNow(picked.file, desktopPath);
+  }
+  dropHandlerRef.current = handleDroppedFiles;
+
   async function completePendingDocumentAction(
     action: PendingDocumentAction
   ) {
     setDocumentDialog(undefined);
     if (action.type === "new-current") {
       await createMarkdownInCurrentWindow();
+      return;
+    }
+    if (action.type === "open-dropped") {
+      await openDroppedFileNow(action.file, action.desktopPath);
       return;
     }
     await window.morphDocDesktop?.resolveWindowClose(true);
@@ -1095,14 +1474,17 @@ export function App() {
     }
   }
 
-  async function handleOpenThemeSample(theme: ThemeSummary) {
+  async function handleOpenThemeSampleById(nextThemeId: string) {
+    const theme = themes.find((item) => item.id === nextThemeId);
+    if (!theme) {
+      setAppError(`找不到主题：${nextThemeId}`);
+      return;
+    }
     const sample = getBuiltinThemeSample(theme.id);
     if (!sample) {
       setAppError(`找不到“${theme.name}”的内置示例`);
       return;
     }
-    setMoreMenuOpen(false);
-    setMoreSubmenuOpen(undefined);
     if (!confirmDiscardChanges()) {
       return;
     }
@@ -1129,7 +1511,6 @@ export function App() {
       setStatus(
         `已打开“${theme.name}”主题示例，可编辑后另存为 Markdown`
       );
-      window.requestAnimationFrame(() => editorRef.current?.focus());
     } catch (reason) {
       setAppError(
         reason instanceof Error ? reason.message : "无法打开主题示例"
@@ -1137,7 +1518,14 @@ export function App() {
     }
   }
 
-  async function handleOpenTutorial(tutorial: BuiltinTutorial) {
+  async function handleOpenTutorialById(tutorialId: string) {
+    const tutorial: BuiltinTutorial | undefined = builtinTutorials.find(
+      (item) => item.id === tutorialId
+    );
+    if (!tutorial) {
+      setAppError(`找不到内置教程：${tutorialId}`);
+      return;
+    }
     const theme = themes.find(
       (availableTheme) => availableTheme.id === tutorial.themeId
     );
@@ -1145,8 +1533,6 @@ export function App() {
       setAppError(`找不到教程需要的主题：${tutorial.themeId}`);
       return;
     }
-    setMoreMenuOpen(false);
-    setMoreSubmenuOpen(undefined);
     if (!confirmDiscardChanges()) {
       return;
     }
@@ -1170,10 +1556,7 @@ export function App() {
           theme
         )
       );
-      setStatus(
-        `已打开“${tutorial.name}”，可编辑后另存为 Markdown`
-      );
-      window.requestAnimationFrame(() => editorRef.current?.focus());
+      setStatus(`已打开“${tutorial.name}”，可编辑后另存为 Markdown`);
     } catch (reason) {
       setAppError(
         reason instanceof Error ? reason.message : "无法打开内置教程"
@@ -1193,9 +1576,7 @@ export function App() {
           : await bridge.saveMarkdown(suggestedName, markdown);
         if (!saved) {
           setStatus(
-            forceSaveAs
-              ? "已取消 Markdown 另存为"
-              : "已取消 Markdown 保存"
+            forceSaveAs ? "已取消 Markdown 另存为" : "已取消 Markdown 保存"
           );
           return false;
         }
@@ -1225,20 +1606,14 @@ export function App() {
   }
 
   async function handleSaveMarkdown() {
-    setMoreMenuOpen(false);
-    setMoreSubmenuOpen(undefined);
     return saveMarkdown();
   }
 
   async function handleSaveMarkdownAs() {
-    setMoreMenuOpen(false);
-    setMoreSubmenuOpen(undefined);
     return saveMarkdown(true);
   }
 
   async function handleOpenThemeDirectory() {
-    setMoreMenuOpen(false);
-    setMoreSubmenuOpen(undefined);
     try {
       setAppError("");
       const themeDirectory =
@@ -1256,8 +1631,6 @@ export function App() {
   }
 
   async function handleRefreshThemes() {
-    setMoreMenuOpen(false);
-    setMoreSubmenuOpen(undefined);
     try {
       setAppError("");
       await window.morphDocDesktop?.refreshThemes();
@@ -1283,9 +1656,9 @@ export function App() {
     setPdfError("");
     if (download) {
       setExportToast({
-        kind: "progress",
+        status: "progress",
         title: "正在生成 PDF",
-        message: "正在渲染页面、图表和字体，请稍候"
+        detail: "正在渲染页面、图表和字体，请稍候"
       });
     } else {
       setStatus("正在生成精确预览…");
@@ -1302,9 +1675,9 @@ export function App() {
       if (pdfRequestKeyRef.current !== requestedKey) {
         if (download) {
           setExportToast({
-            kind: "error",
+            status: "error",
             title: "PDF 导出已停止",
-            message: "文档已更新，请重新导出"
+            detail: "文档已更新，请重新导出"
           });
         } else {
           setStatus("文档已更新，已丢弃过期 PDF");
@@ -1316,14 +1689,12 @@ export function App() {
       if (download) {
         const saved = await downloadPdf(exported.blob, exported.fileName);
         if (!saved) {
-          setExportToast(undefined);
+          setExportToast(null);
           return;
         }
       }
       const pageDescription =
-        exported.pageCount === undefined
-          ? ""
-          : `（${exported.pageCount} 页）`;
+        exported.pageCount === undefined ? "" : `（${exported.pageCount} 页）`;
       const mermaidDescription =
         exported.mermaidErrorCount > 0
           ? `，${exported.mermaidErrorCount} 个 Mermaid 图表渲染失败`
@@ -1332,18 +1703,16 @@ export function App() {
         exported.echartsErrorCount > 0
           ? `，${exported.echartsErrorCount} 个 ECharts 图表渲染失败`
           : "";
-      const resultMessage =
-        `${download ? "PDF 已导出" : "精确预览已生成"}${pageDescription}${echartsDescription}${mermaidDescription}`;
+      const resultMessage = `${
+        download ? "PDF 已导出" : "精确预览已生成"
+      }${pageDescription}${echartsDescription}${mermaidDescription}`;
       if (download) {
         setExportToast({
-          kind: "success",
+          status: "success",
           title: `PDF 已导出${pageDescription}`,
-          message:
+          detail:
             echartsDescription || mermaidDescription
-              ? `${echartsDescription}${mermaidDescription}`.replace(
-                  /^，/u,
-                  ""
-                )
+              ? `${echartsDescription}${mermaidDescription}`.replace(/^，/u, "")
               : "文件已保存"
         });
       } else {
@@ -1354,9 +1723,9 @@ export function App() {
         reason instanceof Error ? reason.message : "PDF 导出失败";
       if (download) {
         setExportToast({
-          kind: "error",
+          status: "error",
           title: "PDF 导出失败",
-          message
+          detail: message
         });
       } else {
         setPdfError(message);
@@ -1368,17 +1737,14 @@ export function App() {
   }
 
   async function generateDocx() {
-    if (
-      exportingDocx ||
-      docxCapability?.status !== "available"
-    ) {
+    if (exportingDocx || docxCapability?.status !== "available") {
       return;
     }
     setExportingDocx(true);
     setExportToast({
-      kind: "progress",
+      status: "progress",
       title: "正在生成 DOCX",
-      message: "正在转换样式并将图片和图表渲染为 PNG"
+      detail: "正在转换样式并将图片和图表渲染为 PNG"
     });
     try {
       const request = {
@@ -1392,7 +1758,7 @@ export function App() {
       if (window.morphDocDesktop) {
         const result = await requestDesktopDocxExport(request);
         if (!result.saved) {
-          setExportToast(undefined);
+          setExportToast(null);
           return;
         }
         diagnostics = result;
@@ -1402,21 +1768,183 @@ export function App() {
         diagnostics = result;
       }
       setExportToast({
-        kind: "success",
+        status: "success",
         title: "DOCX 已导出",
-        message: createDocxDiagnosticsMessage(diagnostics)
+        detail: createDocxDiagnosticsMessage(diagnostics)
       });
     } catch (reason) {
       setExportToast({
-        kind: "error",
+        status: "error",
         title: "DOCX 导出失败",
-        message:
-          reason instanceof Error
-            ? reason.message
-            : "DOCX 导出失败"
+        detail: reason instanceof Error ? reason.message : "DOCX 导出失败"
       });
     } finally {
       setExportingDocx(false);
+    }
+  }
+
+  const refreshDesktopPrinters = useCallback(async () => {
+    const listPrinters = window.morphDocDesktop?.listPrinters;
+    if (!listPrinters) {
+      return;
+    }
+    setPrintersLoading(true);
+    try {
+      const printers = await listPrinters();
+      setPrintPrinters(printers);
+    } catch (reason) {
+      setPrintDialogError(
+        cleanDesktopIpcError(reason, "无法读取系统打印机列表")
+      );
+    } finally {
+      setPrintersLoading(false);
+    }
+  }, []);
+
+  async function openPrintDialog() {
+    if (exportBusy || !markdown.trim()) {
+      return;
+    }
+    setPrintDialogError("");
+    setPrintDialogOpen(true);
+    if (window.morphDocDesktop) {
+      void refreshDesktopPrinters();
+    }
+  }
+  printHandlerRef.current = openPrintDialog;
+
+  async function handleConfirmPrint(jobOptions: PrintJobOptions) {
+    if (exportBusy || !markdown.trim()) {
+      return;
+    }
+
+    const desktopPrintBridge = window.morphDocDesktop?.printDocument;
+    if (desktopPrintBridge) {
+      if (!previewPayload) {
+        setPrintDialogError("文档仍在渲染中，请稍候重试");
+        return;
+      }
+
+      const totalPages = Math.max(
+        1,
+        printThumbnails.length ||
+          pdfCache?.result.pageCount ||
+          previewPagination.total ||
+          1
+      );
+      const pageRanges = buildPrintPageRanges(jobOptions, totalPages);
+
+      setPrinting(true);
+      setPrintDialogError("");
+      setExportToast({
+        status: "progress",
+        title: "正在准备打印",
+        detail: "正在通过 PDF 分页引擎渲染页面与图表"
+      });
+      try {
+        const result = await desktopPrintBridge(previewPayload, {
+          ...(jobOptions.deviceName
+            ? { deviceName: jobOptions.deviceName }
+            : {}),
+          ...(pageRanges.length > 0 ? { pageRanges } : {}),
+          copies: jobOptions.copies,
+          collate: jobOptions.collate,
+          color: jobOptions.colorMode === "color",
+          duplexMode: jobOptions.duplexMode,
+          silent: Boolean(jobOptions.deviceName)
+        });
+        if (!result.printed) {
+          setExportToast(null);
+          setStatus("已取消打印");
+          setPrintDialogOpen(false);
+          return;
+        }
+        const errorHints = [
+          result.echartsErrors.length > 0
+            ? `${result.echartsErrors.length} 个 ECharts 图表渲染失败`
+            : "",
+          result.mermaidErrors.length > 0
+            ? `${result.mermaidErrors.length} 个 Mermaid 图表渲染失败`
+            : ""
+        ]
+          .filter(Boolean)
+          .join("，");
+        setPrintDialogOpen(false);
+        setExportToast({
+          status: "success",
+          title: `已投递打印作业（${result.pageCount} 页）`,
+          detail:
+            errorHints ||
+            (jobOptions.deviceName
+              ? `打印机 ${jobOptions.deviceName} · ${jobOptions.copies} 份`
+              : "已交由系统打印队列处理")
+        });
+      } catch (reason) {
+        const message = cleanDesktopIpcError(reason, "打印失败");
+        setPrintDialogError(message);
+        setExportToast({
+          status: "error",
+          title: "打印失败",
+          detail: message
+        });
+      } finally {
+        setPrinting(false);
+      }
+      return;
+    }
+
+    setPrinting(true);
+    setPrintDialogError("");
+    setExportToast({
+      status: "progress",
+      title: "正在准备打印",
+      detail: "正在通过固定版本 Chromium PDF 引擎排版分页"
+    });
+    const requestedKey = pdfCacheKey;
+    try {
+      const resolved = await getOrRequestPdfExport(pdfRequest, pdfCache);
+      if (pdfRequestKeyRef.current !== requestedKey) {
+        const stoppedMsg = "文档已更新，请重新触发打印";
+        setPrintDialogError(stoppedMsg);
+        setExportToast({
+          status: "error",
+          title: "打印已停止",
+          detail: stoppedMsg
+        });
+        return;
+      }
+      setPdfCache(resolved);
+      const outcome = await executeWebDirectPrint({
+        blob: resolved.result.blob,
+        previewFrameWindow: previewFrameRef.current?.contentWindow,
+        canFallbackToPreviewFrame:
+          previewMode === "quick" &&
+          previewFrameReady &&
+          Boolean(previewFrameRef.current?.contentWindow)
+      });
+      const pageDescription =
+        resolved.result.pageCount === undefined
+          ? ""
+          : `（${resolved.result.pageCount} 页）`;
+      setPrintDialogOpen(false);
+      setExportToast({
+        status: "success",
+        title: `已拉起系统打印${pageDescription}`,
+        detail:
+          outcome.method === "preview-frame-fallback"
+            ? "已回退至分页预览帧拉起打印"
+            : "直接由 PDF 分页引擎出纸，未写入临时文件"
+      });
+    } catch (reason) {
+      const message = cleanDesktopIpcError(reason, "打印失败");
+      setPrintDialogError(message);
+      setExportToast({
+        status: "error",
+        title: "打印失败",
+        detail: message
+      });
+    } finally {
+      setPrinting(false);
     }
   }
 
@@ -1443,6 +1971,30 @@ export function App() {
     updatePreviewCurrentPage();
   }
 
+  function handleThemeSelect(nextThemeId: string) {
+    const nextTheme = themes.find((theme) => theme.id === nextThemeId);
+    if (nextTheme) {
+      setExportConfig((currentConfig) =>
+        selectTheme(currentConfig, nextTheme)
+      );
+    }
+  }
+
+  const disabledToolbarCommands = useMemo(() => {
+    const resultMap: Record<string, boolean> = {};
+    for (const commandId of toolbarCommandIds) {
+      const command = getMarkdownEditorCommand(commandId);
+      if (
+        command &&
+        editorView &&
+        command.isEnabled?.({ view: editorView }) === false
+      ) {
+        resultMap[commandId] = true;
+      }
+    }
+    return resultMap;
+  }, [editorView, markdown]);
+
   const docxDisabledReason = !markdown.trim()
     ? "文档内容为空"
     : docxCapabilityError
@@ -1452,8 +2004,12 @@ export function App() {
         : docxCapability.status === "available"
           ? undefined
           : docxCapability.message;
-  const exportBusy = exportingPdf || exportingDocx;
-  const exportCommands: ExportCommand[] = [
+  const exportBusy = exportingPdf || exportingDocx || printing;
+  const printDisabled =
+    exportBusy ||
+    !markdown.trim() ||
+    (Boolean(window.morphDocDesktop?.printDocument) && !previewPayload);
+  const exportCommands: TitlebarExportCommand[] = [
     {
       id: "pdf",
       label: "PDF",
@@ -1472,258 +2028,122 @@ export function App() {
       label: "DOCX",
       description: "保留样式，可在 Word 与 WPS 中编辑",
       disabled: exportBusy || Boolean(docxDisabledReason),
-      disabledReason: exportBusy
-        ? "已有导出任务正在进行"
-        : docxDisabledReason,
+      disabledReason: exportBusy ? "已有导出任务正在进行" : docxDisabledReason,
       busy: exportingDocx,
       onSelect: generateDocx
     }
   ];
 
-  return (
-    <main className="workspace">
-      {exportToast ? (
-        <ExportToast
-          toast={exportToast}
-          onDismiss={dismissExportToast}
-        />
-      ) : null}
-      <header className="topbar">
-        <div className="topbar-primary">
-          <div className="topbar-brand">
-            <p className="eyebrow">{APP_SLOGAN}</p>
-            <div className="topbar-brand-title">
-              <h1>{APP_DISPLAY_NAME}</h1>
-              <span className="app-version">{APP_VERSION_LABEL}</span>
-            </div>
-          </div>
-          <div className="document-summary">
-            <span className="panel-kicker">源文件</span>
-            <div className="document-name-row">
-              <strong title={documentDisplayName}>
-                {documentDisplayName}
-              </strong>
-              {showUnsavedState ? (
-                <span className="unsaved-badge">未保存</span>
-              ) : null}
-            </div>
-            <span
-              className={`render-status${error ? " is-error" : ""}`}
-              aria-live="polite"
-              title={error || status}
-            >
-              {error || status}
-            </span>
-          </div>
-        </div>
-        <div className="topbar-actions">
-          <button type="button" onClick={handleOpenMarkdown}>
-            打开 Markdown
-          </button>
-          <div className="more-menu" ref={moreMenuRef}>
-            <button
-              type="button"
-              aria-controls="document-actions-menu"
-              aria-expanded={moreMenuOpen}
-              aria-haspopup="menu"
-              onClick={() => {
-                setMoreMenuOpen((open) => !open);
-                setMoreSubmenuOpen(undefined);
-              }}
-            >
-              更多 ▾
-            </button>
-            {moreMenuOpen ? (
-              <div
-                id="document-actions-menu"
-                className="more-menu-popover"
-                role="menu"
-              >
-                <button
-                  type="button"
-                  className="menu-command"
-                  role="menuitem"
-                  onClick={requestNewMarkdown}
-                >
-                  <span>新建文件</span>
-                  {window.morphDocDesktop ? <kbd>Ctrl+N</kbd> : null}
-                </button>
-                <button
-                  type="button"
-                  className="menu-command"
-                  role="menuitem"
-                  onClick={() => void handleSaveMarkdown()}
-                >
-                  <span>保存文件</span>
-                  <kbd>Ctrl+S</kbd>
-                </button>
-                {window.morphDocDesktop ? (
-                  <button
-                    type="button"
-                    className="menu-command"
-                    role="menuitem"
-                    onClick={() => void handleSaveMarkdownAs()}
-                  >
-                    <span>另存为文件</span>
-                    <kbd>Ctrl+Shift+S</kbd>
-                  </button>
-                ) : null}
-                <div className="menu-separator" role="separator" />
-                <div
-                  className="more-menu-submenu-item"
-                  onPointerEnter={() =>
-                    setMoreSubmenuOpen("tutorials")
-                  }
-                  onPointerLeave={() => setMoreSubmenuOpen(undefined)}
-                >
-                  <button
-                    type="button"
-                    className="submenu-trigger"
-                    role="menuitem"
-                    aria-controls="tutorials-menu"
-                    aria-expanded={moreSubmenuOpen === "tutorials"}
-                    aria-haspopup="menu"
-                    onFocus={() => setMoreSubmenuOpen("tutorials")}
-                    onClick={() => setMoreSubmenuOpen("tutorials")}
-                  >
-                    <span>使用教程</span>
-                    <span aria-hidden="true">›</span>
-                  </button>
-                  {moreSubmenuOpen === "tutorials" ? (
-                    <div
-                      id="tutorials-menu"
-                      className="more-menu-submenu"
-                      role="menu"
-                      aria-label="使用教程"
-                    >
-                      {builtinTutorials.map((tutorial) => (
-                        <button
-                          type="button"
-                          role="menuitem"
-                          key={tutorial.id}
-                          onClick={() =>
-                            void handleOpenTutorial(tutorial)
-                          }
-                        >
-                          {tutorial.name}
-                        </button>
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
-                <div
-                  className="more-menu-submenu-item"
-                  onPointerEnter={() => setMoreSubmenuOpen("samples")}
-                  onPointerLeave={() => setMoreSubmenuOpen(undefined)}
-                >
-                  <button
-                    type="button"
-                    className="submenu-trigger"
-                    role="menuitem"
-                    aria-controls="theme-samples-menu"
-                    aria-expanded={moreSubmenuOpen === "samples"}
-                    aria-haspopup="menu"
-                    onFocus={() => setMoreSubmenuOpen("samples")}
-                    onClick={() => setMoreSubmenuOpen("samples")}
-                  >
-                    <span>主题示例</span>
-                    <span aria-hidden="true">›</span>
-                  </button>
-                  {moreSubmenuOpen === "samples" ? (
-                    <div
-                      id="theme-samples-menu"
-                      className="more-menu-submenu"
-                      role="menu"
-                      aria-label="主题示例"
-                    >
-                      {sampleThemeGroups.map((group) => (
-                        <section
-                          className="sample-menu-group"
-                          key={group.category}
-                        >
-                          <span className="sample-menu-group-label">
-                            {group.label}
-                          </span>
-                          {group.themes.map((theme) => (
-                            <button
-                              type="button"
-                              role="menuitem"
-                              key={theme.id}
-                              onClick={() =>
-                                void handleOpenThemeSample(theme)
-                              }
-                            >
-                              {theme.name}
-                            </button>
-                          ))}
-                        </section>
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
-                {window.morphDocDesktop ? (
-                  <>
-                    <div className="menu-separator" role="separator" />
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => void handleOpenThemeDirectory()}
-                    >
-                      打开自定义主题目录
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => void handleRefreshThemes()}
-                    >
-                      刷新主题
-                    </button>
-                  </>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-          <input
-            ref={markdownFileInputRef}
-            hidden
-            type="file"
-            accept=".md,.markdown,text/markdown"
-            onChange={handleFileChange}
-          />
-          <button type="button" onClick={() => setSettingsOpen(true)}>
-            导出设置
-          </button>
-          <ExportMenu commands={exportCommands} />
-        </div>
-      </header>
+  const stageState =
+    previewMode === "precise"
+      ? exportingPdf && !cachedPdf
+        ? "loading-precise"
+        : !cachedPdf
+          ? "needs-precise"
+          : "ready"
+      : "ready";
 
-      <section
-        className={`editor-layout${
-          sourcePanelCollapsed ? " is-source-collapsed" : ""
-        }`}
+  return (
+    <HostPlatformProvider platform={hostPlatform}>
+      <div
+        className="md-ui-root"
+        data-md-theme={uiTheme}
+        data-md-platform={hostPlatform}
+        data-md-effects={uiEffects}
+        style={{ height: "100%" }}
       >
-        <aside className="editor-panel" aria-label="Markdown 编辑区">
-          <div
-            id="markdown-source-content"
-            className="source-panel-content"
-            hidden={sourcePanelCollapsed}
-          >
-            <div className="panel-heading">
-              <div>
-                <span className="panel-kicker">源文本</span>
-                <strong>Markdown 原文</strong>
-              </div>
-              <button
-                type="button"
-                className="source-panel-toggle"
-                aria-controls="markdown-source-content"
-                aria-expanded="true"
-                onClick={() => setSourcePanelCollapsed(true)}
-              >
-                收起
-              </button>
-            </div>
-            <MarkdownToolbar editorView={editorView} />
+        <input
+          ref={markdownFileInputRef}
+          hidden
+          type="file"
+          accept=".md,.markdown,text/markdown"
+          onChange={handleFileChange}
+        />
+
+        <WorkspaceShell
+          editorOpen={editorOpen}
+          onEditorOpenChange={(nextOpen) => {
+            setEditorOpen(nextOpen);
+            if (nextOpen) {
+              window.requestAnimationFrame(() => editorRef.current?.focus());
+            }
+          }}
+          editorWidthRatio={editorWidthRatio}
+          onEditorWidthRatioChange={(nextRatio) => {
+            setEditorWidthRatio(nextRatio);
+            saveEditorWidthRatio(nextRatio);
+          }}
+          fileDropActive={fileDropActive}
+          fileDropHint={fileDropHint}
+          uiTheme={uiTheme}
+          onToggleUiTheme={() =>
+            setUiTheme((current) => (current === "light" ? "dark" : "light"))
+          }
+          uiEffects={uiEffects}
+          onToggleUiEffects={() =>
+            setUiEffects((current) =>
+              current === "liquid" ? "reduced" : "liquid"
+            )
+          }
+          onOpenSettings={() => setSettingsOpen(true)}
+          documentActions={{
+            onOpenMarkdown: handleOpenMarkdown,
+            onNewMarkdown: requestNewMarkdown,
+            onSaveMarkdown: () => void handleSaveMarkdown(),
+            onSaveMarkdownAs: () => void handleSaveMarkdownAs(),
+            onOpenTutorial: (id) => void handleOpenTutorialById(id),
+            onOpenThemeSample: (id) => void handleOpenThemeSampleById(id),
+            onOpenThemeDirectory: () => void handleOpenThemeDirectory(),
+            onRefreshThemes: () => void handleRefreshThemes()
+          }}
+          tutorials={builtinTutorials.map((tutorial) => ({
+            id: tutorial.id,
+            name: tutorial.name
+          }))}
+          themeSampleGroups={titlebarSampleGroups}
+          titlebar={{
+            documentName: documentDisplayName,
+            unsaved: showUnsavedState,
+            statusText: error || status,
+            hasError: Boolean(error),
+            exportCommands,
+            onPrint: () => void openPrintDialog(),
+            printDisabled,
+            printing,
+            simulateWindowControls: false,
+            windowMaximized,
+            ...(hostPlatform === "windows" && window.morphDocDesktop
+              ? {
+                  onWindowMinimize: () =>
+                    void window.morphDocDesktop?.windowMinimize?.(),
+                  onWindowToggleMaximize: () =>
+                    void window.morphDocDesktop
+                      ?.windowToggleMaximize?.()
+                      .then((maximized) => setWindowMaximized(maximized)),
+                  onWindowClose: () =>
+                    void window.morphDocDesktop?.windowClose?.()
+                }
+              : {})
+          }}
+          editorToolbar={
+            <MarkdownToolbar
+              enabled={Boolean(editorView)}
+              disabledCommands={disabledToolbarCommands}
+              onCommand={(commandId) => {
+                if (editorView) {
+                  executeMarkdownEditorCommand(commandId, {
+                    view: editorView
+                  });
+                }
+              }}
+              onInsertTable={(columns, rows) => {
+                if (editorView) {
+                  insertMarkdownTable(editorView, columns, rows);
+                }
+              }}
+            />
+          }
+          editorContent={
             <MarkdownEditor
               ref={editorRef}
               value={markdown}
@@ -1732,214 +2152,173 @@ export function App() {
               onEditorReady={setEditorView}
               onScroll={() => synchronizeScroll("editor")}
             />
-          </div>
-          {sourcePanelCollapsed ? (
-            <button
-              type="button"
-              className="source-panel-restore"
-              aria-controls="markdown-source-content"
-              aria-expanded="false"
-              onClick={() => {
-                setSourcePanelCollapsed(false);
-                window.requestAnimationFrame(() =>
-                  editorRef.current?.focus()
-                );
-              }}
-            >
-              展开源文本
-            </button>
-          ) : null}
-        </aside>
-
-        <section className="preview-panel" aria-label="文档预览">
-          <div className="panel-heading">
-            <div>
-              <span className="panel-kicker">实时预览</span>
-              <strong>{result?.metadata.title || "未命名文档"}</strong>
-            </div>
-            <span className="preview-heading-actions">
-              <span
-                className="preview-mode-control"
-                role="group"
-                aria-label="预览模式"
-              >
-                <button
-                  type="button"
-                  className={
-                    previewMode === "quick" ? "is-active" : ""
-                  }
-                  aria-pressed={previewMode === "quick"}
-                  onClick={() => handlePreviewModeChange("quick")}
+          }
+          preview={{
+            documentTitle: result?.metadata.title || "未命名文档",
+            previewMode,
+            onPreviewModeChange: handlePreviewModeChange,
+            preciseBusy: exportingPdf,
+            themeId,
+            themeGroups: previewThemeGroups,
+            onThemeChange: handleThemeSelect,
+            currentPage: previewPagination.current,
+            totalPages: previewPagination.total,
+            onPageChange: handlePreviewPageChange,
+            zoomPercent: previewZoom,
+            onZoomChange: setPreviewZoom,
+            stageState,
+            rawContent: true,
+            scrollContainerRef: previewScrollRef,
+            onScroll: handlePreviewScroll,
+            zoomHudTrigger,
+            onRequestPreciseGenerate: () => void generatePdf(false),
+            children:
+              previewMode !== "precise" ? (
+                <div
+                  className={`paper${
+                    previewMode === "continuous" ? " continuous-paper" : ""
+                  }`}
+                  style={paperStyle}
                 >
-                  快速
-                </button>
-                <button
-                  type="button"
-                  className={
-                    previewMode === "precise" ? "is-active" : ""
-                  }
-                  aria-pressed={previewMode === "precise"}
-                  disabled={exportingPdf}
-                  onClick={() => handlePreviewModeChange("precise")}
-                >
-                  精确
-                </button>
-                <button
-                  type="button"
-                  className={
-                    previewMode === "continuous" ? "is-active" : ""
-                  }
-                  aria-pressed={previewMode === "continuous"}
-                  onClick={() =>
-                    handlePreviewModeChange("continuous")
-                  }
-                >
-                  连续
-                </button>
-              </span>
-              <label className="theme-control">
-                <span className="sr-only">预览主题</span>
-                <select
-                  aria-label="预览主题"
-                  value={themeId}
-                  onChange={(event) => {
-                    const nextTheme = themes.find(
-                      (theme) => theme.id === event.target.value
-                    );
-                    if (nextTheme) {
-                      setExportConfig((currentConfig) =>
-                        selectTheme(currentConfig, nextTheme)
-                      );
-                    }
-                  }}
-                >
-                  {themes.length === 0 ? (
-                    <option value={themeId}>正在加载主题…</option>
+                  {previewPayload ? (
+                    <iframe
+                      ref={previewFrameRef}
+                      className="preview-frame"
+                      scrolling="no"
+                      style={previewFrameStyle}
+                      title="文档内容预览"
+                      sandbox="allow-same-origin allow-scripts allow-modals"
+                      src="/preview-frame.html"
+                    />
                   ) : (
-                    themeGroups.map((group) => (
-                      <optgroup
-                        key={group.category}
-                        label={group.label}
-                      >
-                        {group.themes.map((theme) => (
-                          <option key={theme.id} value={theme.id}>
-                            {theme.name}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))
+                    <div className="preview-loading">
+                      正在生成文档预览…
+                    </div>
                   )}
-                </select>
-                {selectedTheme?.source === "local" ? (
-                  <span className="local-theme-mark">本地</span>
-                ) : null}
-              </label>
-            </span>
-          </div>
-          <div className="preview-toolbar">
-            {previewPagination.total > 0 ? (
-              <PreviewPageControl
-                current={previewPagination.current}
-                total={previewPagination.total}
-                onNavigate={handlePreviewPageChange}
-              />
-            ) : (
-              <span />
-            )}
-            <PreviewZoomControl
-              value={previewZoom}
-              onChange={setPreviewZoom}
-            />
-          </div>
-          <div
-            ref={previewScrollRef}
-            className="preview-scroll"
-            onScroll={handlePreviewScroll}
-          >
-            {previewMode !== "precise" ? (
-              <div
-                className={`paper${
-                  previewMode === "continuous"
-                    ? " continuous-paper"
-                    : ""
-                }`}
-                style={paperStyle}
-              >
-                {previewPayload ? (
-                  <iframe
-                    ref={previewFrameRef}
-                    className="preview-frame"
-                    scrolling="no"
-                    style={previewFrameStyle}
-                    title="文档内容预览"
-                    sandbox="allow-same-origin allow-scripts"
-                    src="/preview-frame.html"
-                  />
-                ) : (
-                  <div className="preview-loading">
-                    正在生成文档预览…
-                  </div>
-                )}
-              </div>
-            ) : exportingPdf && !cachedPdf ? (
-              <div className="precise-pdf-status">
-                正在使用固定版本 Chromium 生成精确预览…
-              </div>
-            ) : cachedPdf ? (
-              <Suspense
-                fallback={
-                  <div className="precise-pdf-status">
-                    正在加载 PDF 查看器…
-                  </div>
-                }
-              >
-                <PrecisePdfPreview
-                  blob={cachedPdf.blob}
-                  zoomPercent={previewZoom}
-                  onExternalLink={handlePagedPreviewLink}
-                  onNavigateToPage={handlePreviewPageChange}
-                  onPageCount={handlePrecisePageCount}
-                />
-              </Suspense>
-            ) : (
-              <div className="precise-pdf-status">
-                <span>当前内容尚未生成精确预览</span>
-                <button
-                  type="button"
-                  onClick={() => void generatePdf(false)}
+                </div>
+              ) : cachedPdf ? (
+                <Suspense
+                  fallback={
+                    <div className="precise-pdf-status">
+                      正在加载 PDF 查看器…
+                    </div>
+                  }
                 >
-                  生成精确预览
-                </button>
-              </div>
-            )}
-          </div>
-        </section>
-      </section>
-      {settingsOpen ? (
-        <ExportSettingsDrawer
-          config={exportConfig}
-          theme={selectedTheme}
-          onChange={setExportConfig}
-          onClose={() => setSettingsOpen(false)}
-          onReset={() => setExportConfig(resetExportConfig())}
+                  <PrecisePdfPreview
+                    blob={cachedPdf.blob}
+                    zoomPercent={previewZoom}
+                    onExternalLink={handlePagedPreviewLink}
+                    onNavigateToPage={handlePreviewPageChange}
+                    onPageCount={handlePrecisePageCount}
+                  />
+                </Suspense>
+              ) : null
+          }}
+          overlays={
+            <>
+              <ExportToast
+                toast={exportToast}
+                onDismiss={dismissExportToast}
+              />
+              <ExportSettingsDrawer
+                open={settingsOpen}
+                value={exportConfigToUiSettings(exportConfig)}
+                themeName={selectedTheme?.name ?? exportConfig.themeId}
+                themeHasPageDefaults={Boolean(selectedTheme?.pageDefaults)}
+                echartsThemes={echartsThemes}
+                onChange={(nextUiSettings) =>
+                  setExportConfig((currentConfig) =>
+                    applyUiSettingsToExportConfig(currentConfig, nextUiSettings)
+                  )
+                }
+                onReset={() => setExportConfig(resetExportConfig())}
+                onResetMarginsToTheme={() =>
+                  setExportConfig((currentConfig) =>
+                    applyThemeDefaults(
+                      {
+                        ...currentConfig,
+                        paper: {
+                          ...currentConfig.paper,
+                          marginMode: "theme"
+                        }
+                      },
+                      selectedTheme
+                    )
+                  )
+                }
+                onResetDecorationsToTheme={() =>
+                  setExportConfig((currentConfig) =>
+                    applyThemeDefaults(
+                      {
+                        ...currentConfig,
+                        pageDecorationsMode: "theme"
+                      },
+                      selectedTheme
+                    )
+                  )
+                }
+                onClose={() => setSettingsOpen(false)}
+              />
+              <PrintDialog
+                open={printDialogOpen}
+                mode={window.morphDocDesktop ? "desktop" : "web"}
+                documentName={documentDisplayName}
+                layoutSummary={{
+                  paperFormat: exportConfig.paper.format,
+                  orientation: exportConfig.paper.orientation,
+                  themeName: selectedTheme?.name ?? exportConfig.themeId,
+                  totalPages: Math.max(
+                    1,
+                    printThumbnails.length ||
+                      pdfCache?.result.pageCount ||
+                      previewPagination.total ||
+                      1
+                  )
+                }}
+                thumbnails={printThumbnails}
+                thumbnailsLoading={printThumbnailsLoading}
+                printers={printPrinters}
+                printersLoading={printersLoading}
+                onRefreshPrinters={
+                  window.morphDocDesktop
+                    ? () => void refreshDesktopPrinters()
+                    : undefined
+                }
+                printing={printing}
+                errorMessage={printDialogError || undefined}
+                onOpenLayoutSettings={() => {
+                  setPrintDialogOpen(false);
+                  setSettingsOpen(true);
+                }}
+                onSaveAsPdf={() => {
+                  setPrintDialogOpen(false);
+                  void generatePdf(true);
+                }}
+                onSubmit={(jobOptions) => void handleConfirmPrint(jobOptions)}
+                onClose={() => setPrintDialogOpen(false)}
+              />
+              {documentDialog?.type === "new-location" ? (
+                <DocumentActionDialog
+                  open
+                  type="new-location"
+                  onCurrentWindow={requestCurrentWindowNew}
+                  onNewWindow={() => void createMarkdownInNewWindow()}
+                  onCancel={cancelDocumentDialog}
+                />
+              ) : documentDialog?.type === "unsaved" ? (
+                <DocumentActionDialog
+                  open
+                  type="unsaved"
+                  busy={documentActionBusy}
+                  onSave={() => void saveBeforePendingDocumentAction()}
+                  onDiscard={discardPendingDocumentChanges}
+                  onCancel={cancelDocumentDialog}
+                />
+              ) : null}
+            </>
+          }
         />
-      ) : null}
-      {documentDialog?.type === "new-location" ? (
-        <DocumentActionDialog
-          type="new-location"
-          onCurrentWindow={requestCurrentWindowNew}
-          onNewWindow={() => void createMarkdownInNewWindow()}
-          onCancel={cancelDocumentDialog}
-        />
-      ) : documentDialog?.type === "unsaved" ? (
-        <DocumentActionDialog
-          type="unsaved"
-          busy={documentActionBusy}
-          onSave={() => void saveBeforePendingDocumentAction()}
-          onDiscard={discardPendingDocumentChanges}
-          onCancel={cancelDocumentDialog}
-        />
-      ) : null}
-    </main>
+      </div>
+    </HostPlatformProvider>
   );
 }

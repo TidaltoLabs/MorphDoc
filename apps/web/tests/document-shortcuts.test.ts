@@ -18,7 +18,9 @@ function shortcutEvent(
 }
 
 describe("文档快捷键", () => {
-  it("在桌面端识别新建、保存、另存为和关闭", () => {
+  it("在桌面端识别新建、保存、另存为、关闭、切换编辑区与打印", () => {
+    expect(getDocumentShortcut(shortcutEvent("e"), true)).toBe("toggle-editor");
+    expect(getDocumentShortcut(shortcutEvent("p"), true)).toBe("print");
     expect(getDocumentShortcut(shortcutEvent("n"), true)).toBe("new");
     expect(getDocumentShortcut(shortcutEvent("S"), true)).toBe("save");
     expect(
@@ -36,7 +38,9 @@ describe("文档快捷键", () => {
     ).toBe("save");
   });
 
-  it("Web 端只接管保存", () => {
+  it("Web 端接管保存、打印与切换编辑区", () => {
+    expect(getDocumentShortcut(shortcutEvent("e"), false)).toBe("toggle-editor");
+    expect(getDocumentShortcut(shortcutEvent("p"), false)).toBe("print");
     expect(getDocumentShortcut(shortcutEvent("n"), false)).toBeUndefined();
     expect(getDocumentShortcut(shortcutEvent("w"), false)).toBeUndefined();
     expect(getDocumentShortcut(shortcutEvent("s"), false)).toBe("save");

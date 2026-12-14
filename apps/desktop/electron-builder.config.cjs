@@ -16,11 +16,11 @@ const pandocRuntime = require(
 
 const windowsIcon = path.resolve(
   __dirname,
-  "../../logos/desktop/windows/app.ico"
+  "../../brand/logo/desktop/windows/app.ico"
 );
 const macIcon = path.resolve(
   __dirname,
-  "../../logos/desktop/macos/app.icns"
+  "../../brand/logo/desktop/macos/app.icns"
 );
 const nsisInclude = process.env.MORPHDOC_NSIS_INCLUDE?.trim() ||
   "build/installer.nsh";
@@ -130,8 +130,10 @@ module.exports = {
     extendInfo: {
       CFBundleDocumentTypes: [
         {
-          CFBundleTypeName: "Markdown",
+          CFBundleTypeName: "Markdown 文档",
           CFBundleTypeRole: "Editor",
+          CFBundleTypeExtensions: ["md", "markdown"],
+          CFBundleTypeIconFile: "app.icns",
           LSHandlerRank: "Alternate",
           LSItemContentTypes: ["net.daringfireball.markdown"]
         }
@@ -139,7 +141,7 @@ module.exports = {
       UTImportedTypeDeclarations: [
         {
           UTTypeIdentifier: "net.daringfireball.markdown",
-          UTTypeDescription: "Markdown",
+          UTTypeDescription: "Markdown 文档",
           UTTypeConformsTo: ["public.plain-text"],
           UTTypeTagSpecification: {
             "public.filename-extension": ["md", "markdown"],
@@ -174,5 +176,10 @@ module.exports = {
   dmg: {
     title: brand.displayName,
     artifactName: `${brand.artifactPrefix}-${version}-\${arch}.\${ext}`
+  },
+  linux: {
+    category: "Office",
+    mimeTypes: ["text/markdown"],
+    executableName: brand.executableName
   }
 };

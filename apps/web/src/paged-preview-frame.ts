@@ -214,6 +214,25 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
     });
 });
 
+document.addEventListener(
+  "wheel",
+  (event) => {
+    if (!event.ctrlKey && !event.metaKey) {
+      return;
+    }
+    event.preventDefault();
+    if (event.deltaY === 0 || !Number.isFinite(event.deltaY)) {
+      return;
+    }
+    post({
+      scope: PAGED_PREVIEW_MESSAGE_SCOPE,
+      type: "zoom-wheel",
+      deltaY: event.deltaY
+    });
+  },
+  { passive: false }
+);
+
 post({
   scope: PAGED_PREVIEW_MESSAGE_SCOPE,
   type: "ready"

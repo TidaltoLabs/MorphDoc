@@ -1,11 +1,13 @@
 {
   "name": "morphdoc",
-  "version": "0.8.0-beta.2",
+  "version": "0.8.0-beta.3",
   "private": true,
   "license": "Apache-2.0",
   "description": "面向结构化 Markdown 的主题化文档创作与发布工具",
   "packageManager": "pnpm@11.5.0",
   "scripts": {
+    "storybook": "pnpm --filter @tidaltolabs/morphdoc-ui run storybook",
+    "build:storybook": "pnpm --filter @tidaltolabs/morphdoc-ui run build:storybook",
     "ci:local": "node scripts/ci-local.mjs",
     "version:set": "node scripts/version.mjs set",
     "version:check": "node scripts/version.mjs check",
@@ -43,8 +45,8 @@
     "theme:import-typora": "node scripts/import-typora-theme.mjs",
     "verify:docx-http": "pnpm run build:web-runtime && pnpm --filter @tidaltolabs/morphdoc-web-server run build && pnpm --filter @tidaltolabs/morphdoc-web-server run verify:docx-http",
     "clean:docx-gate-output": "node scripts/clean-docx-gate-output.mjs",
-    "test": "pnpm run version:check && pnpm run test:version && pnpm run test:release-stage && pnpm run test:deploy-tools && pnpm run test:coverage-tools && pnpm run test:docx-layout-visual-matrix-cases && pnpm run test:docx-real-world-corpus && pnpm run test:docx-release-gate-suites && pnpm --filter @tidaltolabs/morphdoc-document-visual-diff run test && pnpm --filter @tidaltolabs/morphdoc-application run test && pnpm --filter @tidaltolabs/morphdoc-application run build && pnpm --filter @tidaltolabs/morphdoc-web run test && pnpm --filter @tidaltolabs/morphdoc-web-server run test && pnpm --filter @tidaltolabs/morphdoc-desktop run test",
-    "typecheck": "pnpm --filter @tidaltolabs/morphdoc-document-visual-diff run typecheck && pnpm --filter @tidaltolabs/morphdoc-application run typecheck && pnpm --filter @tidaltolabs/morphdoc-application run build && pnpm --filter @tidaltolabs/morphdoc-web run typecheck && pnpm --filter @tidaltolabs/morphdoc-web-server run typecheck && pnpm --filter @tidaltolabs/morphdoc-desktop run typecheck && pnpm run typecheck:e2e"
+    "test": "pnpm run version:check && pnpm run test:version && pnpm run test:release-stage && pnpm run test:deploy-tools && pnpm run test:coverage-tools && pnpm run test:docx-layout-visual-matrix-cases && pnpm run test:docx-real-world-corpus && pnpm run test:docx-release-gate-suites && pnpm --filter @tidaltolabs/morphdoc-document-visual-diff run test && pnpm --filter @tidaltolabs/morphdoc-application run test && pnpm --filter @tidaltolabs/morphdoc-application run build && pnpm --filter @tidaltolabs/morphdoc-ui run test && pnpm --filter @tidaltolabs/morphdoc-web run test && pnpm --filter @tidaltolabs/morphdoc-web-server run test && pnpm --filter @tidaltolabs/morphdoc-desktop run test",
+    "typecheck": "pnpm --filter @tidaltolabs/morphdoc-document-visual-diff run typecheck && pnpm --filter @tidaltolabs/morphdoc-application run typecheck && pnpm --filter @tidaltolabs/morphdoc-application run build && pnpm --filter @tidaltolabs/morphdoc-ui run typecheck && pnpm --filter @tidaltolabs/morphdoc-web run typecheck && pnpm --filter @tidaltolabs/morphdoc-web-server run typecheck && pnpm --filter @tidaltolabs/morphdoc-desktop run typecheck && pnpm run typecheck:e2e"
   },
   "engines": {
     "node": ">=22"

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { expect, test, type FrameLocator, type Page } from "@playwright/test";
+import { expect, test, type FrameLocator, type Locator, type Page } from "@playwright/test";
 
 /** 预览帧向父页面发送的渲染事件，由 addInitScript 注入的监听器记录。 */
 declare global {
@@ -56,6 +56,20 @@ async function waitForPreviewSettled(page: Page, previouslyRendered: number): Pr
 
 function previewFrame(page: Page): FrameLocator {
   return page.frameLocator('iframe[title="文档内容预览"]');
+}
+
+async function selectCustomOption(
+  page: Page,
+  scope: Page | Locator,
+  ariaLabel: string,
+  optionValue: string
+): Promise<void> {
+  const trigger = scope.getByRole("combobox", { name: ariaLabel, exact: true });
+  await trigger.click();
+  const listbox = page.getByRole("listbox", { name: ariaLabel, exact: true });
+  const option = listbox.locator(`[role="option"][data-option-value="${optionValue}"]`);
+  await option.scrollIntoViewIfNeeded();
+  await option.click();
 }
 
 /** 打开应用、等待默认示例渲染完成，再载入指定夹具并等待其渲染稳定。 */
@@ -306,22 +320,26 @@ test("导出设置驱动分页和连续预览切换 ECharts SVG 与 PNG", async 
   await openFixture(page, "diagrams.md");
   const frame = previewFrame(page);
   await expect(frame.locator('.md-echarts img[src^="data:image/svg+xml"]')).toHaveCount(1);
-  const settingsButton = page.getByRole("button", { name: "导出设置", exact: true });
-  const settings = page.getByRole("dialog", { name: "导出设置" });
-  const output = settings.getByLabel("ECharts 输出格式");
+  const settingsButton = page.getByRole("button", { name: "打开排版与导出设置", exact: true });
+  const settings = page.getByRole("dialog", { name: "导出与排版设置" });
+  const outputGroup = settings.getByRole("group", { name: "ECharts 输出格式" });
+  const svgButton = outputGroup.getByRole("button", { name: "矢量 SVG", exact: true });
+  const pngButton = outputGroup.getByRole("button", { name: "高清 PNG", exact: true });
   const png = frame.locator('.md-echarts img[src^="data:image/png"]');
   await settingsButton.click();
-  await expect(output).toHaveValue("svg");
-  await output.selectOption("png");
+  await settings.getByRole("button", { name: "图表与渲染", exact: true }).click();
+  await expect(svgButton).toHaveAttribute("aria-pressed", "true");
+  await pngButton.click();
   await expect(png).toHaveCount(1);
   await expect.poll(() => png.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
-  await settings.getByRole("button", { name: "关闭导出设置" }).click();
+  await settings.getByRole("button", { name: "关闭", exact: true }).click();
 
   await page.getByRole("button", { name: "连续", exact: true }).click();
   await expect(frame.locator(".pagedjs_page")).toHaveCount(0);
   await expect(png).toHaveCount(1);
   await settingsButton.click();
-  await output.selectOption("svg");
+  await settings.getByRole("button", { name: "图表与渲染", exact: true }).click();
+  await svgButton.click();
   await expect(frame.locator(".md-echarts-host svg")).toHaveCount(1);
   await expect(png).toHaveCount(0);
 });
@@ -330,10 +348,10 @@ test("ECharts 默认主题在分页和连续预览生效，围栏指定亮色优
   await openFixture(page, resolve(__dirname, "../../samples/themes/slate.md"));
   const frame = previewFrame(page);
   const charts = frame.locator(".md-echarts-host");
-  const settings = page.getByRole("dialog", { name: "导出设置" });
-  const settingsButton = page.getByRole("button", { name: "导出设置", exact: true });
-  const theme = settings.getByLabel("ECharts 默认主题");
-  const close = settings.getByRole("button", { name: "关闭导出设置" });
+  const settings = page.getByRole("dialog", { name: "导出与排版设置" });
+  const settingsButton = page.getByRole("button", { name: "打开排版与导出设置", exact: true });
+  const themeTrigger = settings.getByRole("combobox", { name: "ECharts 默认主题", exact: true });
+  const close = settings.getByRole("button", { name: "关闭", exact: true });
 
   async function expectEditorialCharts(expected: boolean[]) {
     await expect.poll(() => charts.evaluateAll((hosts) => hosts.map((host) => {
@@ -346,17 +364,76 @@ test("ECharts 默认主题在分页和连续预览生效，围栏指定亮色优
 
   await expect(frame.locator('.md-echarts img[src^="data:image/svg+xml"]')).toHaveCount(3);
   await settingsButton.click();
-  await expect(theme).toHaveValue("light");
+  await settings.getByRole("button", { name: "图表与渲染", exact: true }).click();
+  await expect(themeTrigger).toHaveAttribute("data-select-value", "light");
   await expectEditorialCharts([false, false, false]);
-  await theme.selectOption("editorial");
+  await selectCustomOption(page, settings, "ECharts 默认主题", "editorial");
   await expectEditorialCharts([true, true, false]);
   await close.click();
   await page.getByRole("button", { name: "连续", exact: true }).click();
   await expect(charts.locator("svg")).toHaveCount(3);
   await expectEditorialCharts([true, true, false]);
   await settingsButton.click();
-  await theme.selectOption("light");
+  await settings.getByRole("button", { name: "图表与渲染", exact: true }).click();
+  await selectCustomOption(page, settings, "ECharts 默认主题", "light");
   await expectEditorialCharts([false, false, false]);
+});
+
+test("同构工作台预览优先布局、主题/特效持久化与直连打印", async ({ page }) => {
+  const errors = collectErrors(page);
+  await openFixture(page, "gfm-basic.md");
+
+  const uiRoot = page.locator(".md-ui-root");
+  const editorPane = page.locator(".md-ui-editor-pane");
+  await expect(editorPane).toHaveAttribute("data-editor-open", "false");
+
+  // 展开并收起源码编辑区
+  await page.getByRole("button", { name: "编辑", exact: true }).click();
+  await expect(editorPane).toHaveAttribute("data-editor-open", "true");
+  await page.getByRole("button", { name: "收起编辑", exact: true }).click();
+  await expect(editorPane).toHaveAttribute("data-editor-open", "false");
+
+  // 切换端砚深色与省电降级态并验证刷新后持久化恢复
+  await page.getByRole("button", { name: "切换至端砚深色", exact: true }).click();
+  await expect(uiRoot).toHaveAttribute("data-md-theme", "dark");
+  const initialEffects = await uiRoot.getAttribute("data-md-effects");
+  const effectsToggleName =
+    initialEffects === "liquid" ? "关闭液态玻璃特效" : "开启液态玻璃特效";
+  await page.getByRole("button", { name: effectsToggleName, exact: true }).click();
+  const expectedEffects = initialEffects === "liquid" ? "reduced" : "liquid";
+  await expect(uiRoot).toHaveAttribute("data-md-effects", expectedEffects);
+
+  await page.reload();
+  await waitForPreviewSettled(page, 0);
+  await expect(uiRoot).toHaveAttribute("data-md-theme", "dark");
+  await expect(uiRoot).toHaveAttribute("data-md-effects", expectedEffects);
+
+  // 切换底部悬浮指挥条的选择工具 / 手型工具模式
+  const handToolBtn = page.getByRole("button", { name: "手型工具", exact: true });
+  const selectToolBtn = page.getByRole("button", { name: "选择工具", exact: true });
+  await handToolBtn.click();
+  await expect(handToolBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".md-ui-preview-stage__scroll")).toHaveClass(/is-hand-tool/);
+  await selectToolBtn.click();
+  await expect(selectToolBtn).toHaveAttribute("aria-pressed", "true");
+
+  // 点击直连打印按钮打开 PrintDialog，验证经过固定版本 Chromium /api/pdf 生成分页缩略图后可拉起系统打印
+  const pdfResponsePromise = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/pdf") &&
+      response.request().method() === "POST"
+  );
+  await page.getByRole("button", { name: "打印", exact: true }).click();
+  const printDialog = page.locator(".md-ui-print-dialog");
+  await expect(printDialog).toBeVisible();
+  await expect(printDialog).toContainText("当前排版摘要");
+  const pdfResponse = await pdfResponsePromise;
+  expect(pdfResponse.status()).toBe(200);
+  expect(pdfResponse.headers()["content-type"]).toContain("application/pdf");
+
+  await printDialog.getByRole("button", { name: "调用系统打印" }).click();
+  await expect(page.locator(".md-ui-toast")).toContainText("已拉起系统打印");
+  expect(errors).toEqual([]);
 });
 
 test("恶意输入不会在页面或预览帧中执行脚本", async ({ page }) => {
@@ -394,7 +471,7 @@ test.describe("表格分页接缝", () => {
   async function openSeamFixture(page: Page, themeId: string): Promise<void> {
     await openFixture(page, "table-chart-seam.md");
     const renderedBeforeThemeChange = await renderedCount(page);
-    await page.getByLabel("预览主题").selectOption(themeId);
+    await selectCustomOption(page, page, "预览主题", themeId);
     await waitForPreviewSettled(page, renderedBeforeThemeChange);
   }
 

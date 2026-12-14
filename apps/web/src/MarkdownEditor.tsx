@@ -36,17 +36,17 @@ interface MarkdownEditorProps {
 const editorTheme = EditorView.theme({
   "&": {
     height: "100%",
-    backgroundColor: "#f6f7f5",
-    color: "#26312d",
+    backgroundColor: "var(--md-ui-bg-editor, #fcfaf5)",
+    color: "var(--md-ui-fg-primary, #1c2022)",
     fontSize: "0.86rem"
   },
   "&.cm-focused": {
     outline: "none",
-    boxShadow: "inset 3px 0 #74a88f"
+    boxShadow: "inset 3px 0 var(--md-ui-accent-primary, #21343b)"
   },
   ".cm-scroller": {
     fontFamily:
-      '"Cascadia Code", "SFMono-Regular", Consolas, monospace',
+      'var(--md-ui-font-mono, "Cascadia Code", "SFMono-Regular", Consolas, monospace)',
     lineHeight: "1.72",
     tabSize: "2",
     overflow: "auto"
@@ -60,14 +60,17 @@ const editorTheme = EditorView.theme({
   },
   ".cm-gutters": {
     border: "0",
-    backgroundColor: "#eef1ef",
-    color: "#8a9690"
+    backgroundColor: "var(--md-ui-bg-subtle, #ede9e0)",
+    color: "var(--md-ui-fg-muted, #8a8b87)"
   },
   ".cm-activeLine, .cm-activeLineGutter": {
-    backgroundColor: "rgb(116 168 143 / 9%)"
+    backgroundColor: "var(--md-ui-accent-primary-soft, rgb(33 52 59 / 10%))"
+  },
+  ".cm-cursor, .cm-dropCursor": {
+    borderLeftColor: "var(--md-ui-fg-primary, #1c2022)"
   },
   ".cm-selectionBackground, &.cm-focused .cm-selectionBackground": {
-    backgroundColor: "rgb(89 135 113 / 24%)"
+    backgroundColor: "var(--md-ui-bg-active, rgb(33 52 59 / 18%))"
   }
 });
 
@@ -102,7 +105,7 @@ export const MarkdownEditor = forwardRef<
     []
   );
   const extensions = useMemo(
-    () => [markdown(), keymap.of(shortcutBindings)],
+    () => [markdown(), EditorView.lineWrapping, keymap.of(shortcutBindings)],
     [shortcutBindings]
   );
 

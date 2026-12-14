@@ -33,11 +33,14 @@ import {
   DESKTOP_GENERATE_PDF,
   DESKTOP_GET_DOCX_CAPABILITY,
   DESKTOP_GET_THEME_CSS,
+  DESKTOP_LIST_PRINTERS,
   DESKTOP_LIST_THEMES,
   DESKTOP_MARKDOWN_OPENED,
   DESKTOP_OPEN_DOCUMENT_LINK,
+  DESKTOP_OPEN_DROPPED_MARKDOWN,
   DESKTOP_OPEN_MARKDOWN,
   DESKTOP_OPEN_THEME_DIRECTORY,
+  DESKTOP_PRINT_DOCUMENT,
   DESKTOP_REFRESH_THEMES,
   DESKTOP_RENDER_MARKDOWN,
   DESKTOP_RESOLVE_WINDOW_CLOSE,
@@ -47,7 +50,12 @@ import {
   DESKTOP_EXPORT_DOCX,
   DESKTOP_SET_DOCUMENT_DIRTY,
   DESKTOP_START_NEW_MARKDOWN,
-  DESKTOP_WINDOW_CLOSE_REQUESTED
+  DESKTOP_WINDOW_CLOSE,
+  DESKTOP_WINDOW_CLOSE_REQUESTED,
+  DESKTOP_WINDOW_IS_MAXIMIZED,
+  DESKTOP_WINDOW_MAXIMIZED_CHANGED,
+  DESKTOP_WINDOW_MINIMIZE,
+  DESKTOP_WINDOW_TOGGLE_MAXIMIZE
 } from "./channels.js";
 import {
   toDesktopDocxExportFailure,
@@ -59,7 +67,10 @@ import {
   parseMarkdownRenderRequest,
   parseThemeId
 } from "./application-contract.js";
-import { ElectronPdfGenerator } from "./electron-pdf-generator.js";
+import {
+  ElectronPdfGenerator,
+  type ElectronDirectPrintOptions
+} from "./electron-pdf-generator.js";
 import { resolveDesktopDocumentLinkAction } from "./desktop-document-link.js";
 import {
   isMarkdownFilePath,
@@ -75,12 +86,81 @@ import {
   type WindowState
 } from "./window-state.js";
 import { getWindowCloseDecision } from "./window-close-policy.js";
+import {
+  getIntegratedTitlebarWindowOptions,
+  toggleWindowMaximize
+} from "./window-chrome.js";
 import { SaveLocationStore } from "./save-location-state.js";
 
 const DEFAULT_WINDOW_SIZE = { width: 1440, height: 960 };
 const MINIMUM_WINDOW_SIZE = { width: 1024, height: 720 };
 const CASCADE_OFFSET = 32;
 const FOCUS_CHECK_SUPPRESSION_MS = 800;
+
+/** 校验并清洗前端传入的桌面端打印作业参数。 */
+function parseDesktopPrintOptions(
+  unsafeOptions: unknown
+): ElectronDirectPrintOptions | undefined {
+  if (unsafeOptions === undefined || unsafeOptions === null) {
+    return undefined;
+  }
+  if (typeof unsafeOptions !== "object") {
+    throw new Error("打印作业参数无效");
+  }
+  const candidate = unsafeOptions as Record<string, unknown>;
+  const options: ElectronDirectPrintOptions = {};
+
+  if (typeof candidate.deviceName === "string") {
+    const trimmed = candidate.deviceName.trim();
+    if (trimmed.length > 260) {
+      throw new Error("打印机名称过长");
+    }
+    if (trimmed) {
+      options.deviceName = trimmed;
+    }
+  }
+  if (
+    typeof candidate.copies === "number" &&
+    Number.isFinite(candidate.copies)
+  ) {
+    options.copies = Math.max(1, Math.min(99, Math.round(candidate.copies)));
+  }
+  if (typeof candidate.collate === "boolean") {
+    options.collate = candidate.collate;
+  }
+  if (typeof candidate.color === "boolean") {
+    options.color = candidate.color;
+  }
+  if (typeof candidate.silent === "boolean") {
+    options.silent = candidate.silent;
+  }
+  if (
+    candidate.duplexMode === "simplex" ||
+    candidate.duplexMode === "longEdge" ||
+    candidate.duplexMode === "shortEdge"
+  ) {
+    options.duplexMode = candidate.duplexMode;
+  }
+  if (Array.isArray(candidate.pageRanges)) {
+    const validRanges: Array<{ from: number; to: number }> = [];
+    for (const item of candidate.pageRanges) {
+      if (
+        typeof item === "object" &&
+        item !== null &&
+        typeof (item as { from?: unknown }).from === "number" &&
+        typeof (item as { to?: unknown }).to === "number"
+      ) {
+        const from = Math.max(0, Math.floor((item as { from: number }).from));
+        const to = Math.max(from, Math.floor((item as { to: number }).to));
+        validRanges.push({ from, to });
+      }
+    }
+    if (validRanges.length > 0) {
+      options.pageRanges = validRanges;
+    }
+  }
+  return options;
+}
 
 type MarkdownOpenReason = "open" | "reload" | "replace";
 
@@ -245,6 +325,8 @@ export class DesktopApplicationController {
         initialBounds.height
       ),
       autoHideMenuBar: true,
+      backgroundColor: "#f4f1ea",
+      ...getIntegratedTitlebarWindowOptions(process.platform),
       show: false,
       webPreferences: {
         contextIsolation: true,
@@ -382,6 +464,8 @@ export class DesktopApplicationController {
 
   #lockDownWindow(window: BrowserWindow) {
     window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    // 禁止 Chromium 原生捏合视觉缩放放大外层工作台，由 PreviewStage 独占双指缩放
+    void window.webContents.setVisualZoomLevelLimits(1, 1);
     window.webContents.on("will-navigate", (event, targetUrl) => {
       if (new URL(targetUrl).origin !== this.#applicationOrigin) {
         event.preventDefault();
@@ -399,6 +483,16 @@ export class DesktopApplicationController {
     const webContentsId = window.webContents.id;
     window.on("focus", () => {
       void this.#checkForExternalChange(session);
+    });
+    window.on("maximize", () => {
+      if (!window.isDestroyed() && !window.webContents.isDestroyed()) {
+        window.webContents.send(DESKTOP_WINDOW_MAXIMIZED_CHANGED, true);
+      }
+    });
+    window.on("unmaximize", () => {
+      if (!window.isDestroyed() && !window.webContents.isDestroyed()) {
+        window.webContents.send(DESKTOP_WINDOW_MAXIMIZED_CHANGED, false);
+      }
     });
     window.on("close", (event) => {
       const decision = getWindowCloseDecision(session);
@@ -670,6 +764,39 @@ export class DesktopApplicationController {
       return snapshot.document;
     });
 
+    ipcMain.handle(
+      DESKTOP_OPEN_DROPPED_MARKDOWN,
+      async (event, unsafeFilePath: unknown) => {
+        const session = this.#getSession(event);
+        if (
+          typeof unsafeFilePath !== "string" ||
+          unsafeFilePath.trim().length === 0 ||
+          unsafeFilePath.length > 4_096
+        ) {
+          throw new Error("拖入的文件路径无效");
+        }
+        const normalizedPath = unsafeFilePath.trim();
+        if (!isMarkdownFilePath(normalizedPath)) {
+          throw new Error("仅支持拖入打开 .md 或 .markdown 文档");
+        }
+        const snapshot = await readMarkdownFileSnapshot(
+          normalizedPath,
+          MAXIMUM_MARKDOWN_LENGTH
+        );
+        const existing = this.#findDocumentSession(snapshot.documentKey);
+        if (existing && existing !== session) {
+          focusWindow(existing.window);
+          return { focusedExistingWindow: true as const };
+        }
+        this.#commitSnapshot(session, snapshot);
+        await this.#recordSuccessfulFile(snapshot.filePath);
+        return {
+          focusedExistingWindow: false as const,
+          document: snapshot.document
+        };
+      }
+    );
+
     ipcMain.handle(DESKTOP_CONSUME_PENDING_MARKDOWN, async (event) => {
       const session = this.#getSession(event);
       const pending = session.pendingOpenedMarkdown;
@@ -711,6 +838,30 @@ export class DesktopApplicationController {
         }
       }
     );
+
+    ipcMain.handle(DESKTOP_WINDOW_MINIMIZE, async (event) => {
+      const session = this.#getSession(event);
+      if (!session.window.isDestroyed()) {
+        session.window.minimize();
+      }
+    });
+
+    ipcMain.handle(DESKTOP_WINDOW_TOGGLE_MAXIMIZE, async (event) => {
+      const session = this.#getSession(event);
+      return toggleWindowMaximize(session.window);
+    });
+
+    ipcMain.handle(DESKTOP_WINDOW_CLOSE, async (event) => {
+      const session = this.#getSession(event);
+      if (!session.window.isDestroyed()) {
+        session.window.close();
+      }
+    });
+
+    ipcMain.handle(DESKTOP_WINDOW_IS_MAXIMIZED, async (event) => {
+      const session = this.#getSession(event);
+      return !session.window.isDestroyed() && session.window.isMaximized();
+    });
 
     ipcMain.handle(
       DESKTOP_SET_DOCUMENT_DIRTY,
@@ -897,6 +1048,32 @@ export class DesktopApplicationController {
           echartsErrors: result.echartsErrors,
           mermaidErrors: result.mermaidErrors
         };
+      }
+    );
+
+    ipcMain.handle(DESKTOP_LIST_PRINTERS, async (event) => {
+      const session = this.#getSession(event);
+      const printers = await session.window.webContents.getPrintersAsync();
+      return printers.map((printer, index) => ({
+        name: printer.name,
+        displayName: printer.displayName || printer.name,
+        isDefault:
+          Boolean((printer as { isDefault?: unknown }).isDefault) ||
+          index === 0,
+        description: printer.description || undefined,
+        statusLabel:
+          (printer as { status?: unknown }).status === 0 ? "就绪" : undefined
+      }));
+    });
+
+    ipcMain.handle(
+      DESKTOP_PRINT_DOCUMENT,
+      async (event, unsafePayload: unknown, unsafeOptions?: unknown) => {
+        this.#getSession(event);
+        return this.#pdfGenerator.print(
+          parsePagedDocumentPayload(unsafePayload),
+          parseDesktopPrintOptions(unsafeOptions)
+        );
       }
     );
 
