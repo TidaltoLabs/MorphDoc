@@ -1,8 +1,8 @@
 ---
 title: A2 · 同构产品外壳与直连打印架构
 type: architecture
-status: draft-v1
-updated: 2026-12-14
+status: draft-v2
+updated: 2026-12-15
 ---
 
 # A2 · 同构产品外壳与直连打印架构

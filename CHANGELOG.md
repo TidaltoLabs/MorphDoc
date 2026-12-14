@@ -9,6 +9,23 @@ GitHub Release 页面正文的基础；构建产物、校验和及详细验收�
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-15
+
+### 新增
+
+- 建立 `brand/` 多端品牌视觉资产与「徽墨黛青」深浅双套设计令牌（宣纸素笺浅色 / 端砚松烟深色），打造 `@tidaltolabs/morphdoc-ui` 同构组件库及 Storybook 目视评审基准，并确立「Storybook 设计先行」工程规范。
+- 全面升级为「预览优先」同构工作台：支持 macOS `hiddenInset` / Windows `hidden` `42px` 跨端融合标题栏、湿润墨柱悬浮窄轨（`LiquidRail`）、一键切换液态水滴玻璃动效与省电降级态，并持久化明暗主题、动效模式及分栏比例。
+- 强化物理画布与编辑协同体验：支持拖拽调宽且守住右侧预览区 `>= 40%` 底线、CodeMirror 6 自动换行、固定物理纸张宽度与视窗中线居中对齐、选择/手型拖拽工具切换、`Ctrl/⌘ + 滚轮` 与捏合缩放，以及多级菜单视窗边界自适应收敛。
+- 新增 Web 与 Desktop 双端 PDF 分页引擎直连打印与 `PrintDialog` 打印预览弹窗（`Mod+P`）：左侧基于 `pdfjs-dist` 渲染分页缩略图并支持选页，右侧集成系统打印机枚举、份数/范围/色彩/双面设置、只读排版摘要及「另存为 PDF」兜底。
+- 完善全系统 `.md` / `.markdown` 文件关联登记，新增全局文件拖拽打开交互、`FileDropOverlay` 全局遮罩及非 Markdown 误拖错误 Toast 兜底。
+- 全面重写产品首页 `README.md`，接入自适应明暗「悬滴舒卷」LOGO、五组双主题/核心工作流实机高清截图、三端能力矩阵与 `R2` 全库一致性冻结基线审计。
+
+### 变更
+
+- 将全部内部渲染、字体包与导出底层模块剥离迁出至 `TidaltoLabs/markdown-kit` 与 `@tidaltolabs/morphdoc-server@0.5.0`，全仓收口为「公有生态底座 + 同构产品外壳」极简分层架构。
+- `@tidaltolabs/morphdoc-web-server`（`apps/server`）全面代理至 `@tidaltolabs/morphdoc-server@0.5.0`；`deploy/Dockerfile` 运行层直接继承双架构全功能基座 `ghcr.io/tidaltolabs/morphdoc-server:0.5.0-full`，Release 流水线切换为双架构镜像直接推送 `ghcr.io/tidaltolabs/morphdoc`（正式版同时发布 `:0.8.0` 与 `:latest`）。
+
+
 ## [0.8.0-beta.3] - 2026-12-15
 
 ### 新增

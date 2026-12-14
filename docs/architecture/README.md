@@ -2,7 +2,7 @@
 title: MorphDoc 架构索引
 type: index
 status: active
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 # MorphDoc 架构索引
@@ -12,7 +12,7 @@ updated: 2026-12-14
 | 编号与文档 | 回答什么问题 | 状态 |
 | --- | --- | --- |
 | [[A1-rendering-packages]] | 主题、分页、图表与 PDF/DOCX 通用包的依赖方向、媒体布局契约及部署模型（含第 14 节迁出 `markdown-kit` 后边界） | `draft-v8` |
-| [[A2-isomorphic-ui-shell]] | 品牌与 `@tidaltolabs/morphdoc-ui` 同构外壳边界、`.md-ui-root` 与 `#write` 隔离、跨端融合标题栏 IPC 与直连 PDF 引擎打印架构 | `draft-v1` |
+| [[A2-isomorphic-ui-shell]] | 品牌与 `@tidaltolabs/morphdoc-ui` 同构外壳边界、`.md-ui-root` 与 `#write` 隔离、跨端融合标题栏 IPC 与直连 PDF 引擎打印架构 | `draft-v2`（M03 冻结基线） |
 
 已有分页实现细节见 [分页适配层](../PAGINATION.md)，实时运行进度见 [PROGRESS](../PROGRESS.md)。
 

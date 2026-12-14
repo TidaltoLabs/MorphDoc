@@ -29,9 +29,7 @@ flowchart LR
 环境最低要求 Node.js 22（见 `package.json` 的 `engines`）；推荐使用 `.nvmrc` 指定的版本，CI 与容器固定使用它。pnpm 由 `package.json` 的 `packageManager`
 字段锁定（通过 Corepack 使用）。
 
-`@tidaltolabs/markdown-echarts` 由独立仓库发布到 npm。升级时同步修改
-`packages/renderer`、`packages/preview-engine` 和 `apps/web` 的版本声明，
-更新 `pnpm-lock.yaml`，并用冻结安装验证解析结果。
+底层渲染、图表与分页能力由独立开源生态总仓 [`TidaltoLabs/markdown-kit`](https://github.com/TidaltoLabs/markdown-kit) 统一发布至 npm。升级 `@tidaltolabs/markdown-document`、`@tidaltolabs/markdown-docx`、`@tidaltolabs/markdown-echarts` 或 `@tidaltolabs/morphdoc-server` 时，需同步更新根 `package.json` 及受影响 `apps/*` / `packages/*` 的版本声明，更新 `pnpm-lock.yaml`，并用 `--frozen-lockfile` 验证解析结果。
 
 提交前运行：
 
@@ -114,9 +112,7 @@ node scripts/stability.mjs --runs 10
 ### 4.3 Markdown 夹具与场景覆盖
 
 夹具位于 [`fixtures/markdown`](../fixtures/markdown/README.md)：手写的静态夹具由
-`manifest.json` 登记，压力文档与 CRLF、BOM、纯空白变体由确定性生成器在测试时产生。
-`packages/renderer/tests/fixture-matrix.test.ts` 对每个夹具及其编码变体断言特性识别、
-告警数、确定性与安全性，并要求每个渲染器特性至少被一个夹具覆盖。
+`manifest.json` 登记，压力文档与 CRLF、BOM、纯空白变体由确定性生成器产生；渲染端底层特性矩阵由 `@tidaltolabs/markdown-document` 守护，宿主端则通过 `e2e/tests/`（`preview.spec.ts`、`media-fit.spec.ts`、`content-conservation.spec.ts`）在真实 Chromium 中断言内容守恒、防 XSS 与图表渲染一致性。
 
 ### 4.4 缺陷必须伴随回归测试，覆盖率只升不降
 
