@@ -9,7 +9,10 @@ import {
   PDF_RUNTIME_READY,
   PDF_RUNTIME_RENDER
 } from "../src/channels.js";
-import { ElectronPdfGenerator } from "../src/electron-pdf-generator.js";
+import {
+  ElectronPdfGenerator,
+  normalizeElectronPrintError
+} from "../src/electron-pdf-generator.js";
 
 const state = vi.hoisted(() => ({
   calls: [] as string[],
@@ -208,5 +211,60 @@ describe("ElectronPdfGenerator 离屏 PDF 生成与直连打印", () => {
     await expect(generator.print(landscapePayload)).rejects.toThrow(
       "桌面 PDF 引擎已关闭"
     );
+  });
+
+  it("支持传入打印机设备、份数、页码范围、色彩与双面模式，并清洗无打印机错误文案", async () => {
+    const generator = new ElectronPdfGenerator({
+      renderUrl: "file:///preview-frame.html",
+      preloadPath: "pdf-preload.cjs"
+    });
+    const payload = {
+      exportConfig: { ...defaultExportConfig }
+    } as PagedDocumentPayload;
+
+    try {
+      await generator.print(payload, {
+        deviceName: "HP_LaserJet_M404dn",
+        copies: 3,
+        collate: true,
+        pageRanges: [{ from: 0, to: 1 }],
+        color: false,
+        duplexMode: "longEdge"
+      });
+      expect(state.lastPrintOptions).toEqual({
+        silent: true,
+        deviceName: "HP_LaserJet_M404dn",
+        copies: 3,
+        collate: true,
+        pageRanges: [{ from: 0, to: 1 }],
+        color: false,
+        duplexMode: "longEdge",
+        printBackground: true,
+        landscape: false,
+        pageSize: "A4",
+        margins: { marginType: "none" }
+      });
+
+      state.printOutcome = {
+        success: false,
+        failureReason: "No printers available on the network"
+      };
+      await expect(generator.print(payload)).rejects.toThrow(
+        "当前系统未检测到可用打印机"
+      );
+    } finally {
+      await generator.close();
+    }
+
+    expect(
+      normalizeElectronPrintError(
+        "Error invoking remote method 'morphdoc:desktop:print-document': Error: 桌面打印失败：No printers available on the network"
+      )
+    ).toContain("当前系统未检测到可用打印机");
+    expect(
+      normalizeElectronPrintError(
+        "Error invoking remote method 'morphdoc:desktop:print-document': Error: Invalid printer"
+      )
+    ).toContain("未找到所选打印机");
   });
 });

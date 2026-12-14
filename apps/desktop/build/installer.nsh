@@ -36,6 +36,14 @@
     "" \
     '"$INSTDIR\${MORPHDOC_EXECUTABLE}" "%1"'
   WriteRegStr SHCTX \
+    "Software\Classes\Applications\${MORPHDOC_EXECUTABLE}" \
+    "FriendlyAppName" \
+    "${MORPHDOC_DISPLAY_NAME}"
+  WriteRegStr SHCTX \
+    "Software\Classes\Applications\${MORPHDOC_EXECUTABLE}\DefaultIcon" \
+    "" \
+    '"$INSTDIR\${MORPHDOC_EXECUTABLE}",0'
+  WriteRegStr SHCTX \
     "Software\Classes\Applications\${MORPHDOC_EXECUTABLE}\SupportedTypes" \
     ".md" \
     ""

@@ -46,6 +46,10 @@ export const DESKTOP_GENERATE_PDF =
   "morphdoc:desktop:generate-pdf";
 export const DESKTOP_PRINT_DOCUMENT =
   "morphdoc:desktop:print-document";
+export const DESKTOP_LIST_PRINTERS =
+  "morphdoc:desktop:list-printers";
+export const DESKTOP_OPEN_DROPPED_MARKDOWN =
+  "morphdoc:desktop:open-dropped-markdown";
 export const DESKTOP_SAVE_PDF =
   "morphdoc:desktop:save-pdf";
 export const DESKTOP_GET_DOCX_CAPABILITY =

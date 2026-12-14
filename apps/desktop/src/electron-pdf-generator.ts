@@ -36,12 +36,51 @@ export interface ElectronPdfGenerationResult {
   };
 }
 
+/** 桌面端打印对话框提交给 PDF 分页引擎的作业参数（不含纸张与方向）。 */
+export interface ElectronDirectPrintOptions {
+  /** 目标打印机设备名（传入后按静默作业直接投递到该打印机） */
+  deviceName?: string | undefined;
+  /** 打印份数（1–99） */
+  copies?: number | undefined;
+  /** 是否逐份打印 */
+  collate?: boolean | undefined;
+  /** 0-based 页码闭区间清单；为空则打印全文 */
+  pageRanges?: Array<{ from: number; to: number }> | undefined;
+  /** 是否彩色打印（false 时为黑白灰度） */
+  color?: boolean | undefined;
+  /** 双面打印模式 */
+  duplexMode?: "simplex" | "longEdge" | "shortEdge" | undefined;
+  /** 显式覆盖是否静默投递（未传时：指定了 deviceName 则 true，否则 false） */
+  silent?: boolean | undefined;
+}
+
 /** 桌面端直连 PDF 分页引擎触发系统打印的返回值。 */
 export interface ElectronDirectPrintResult {
   printed: boolean;
   pageCount: number;
   echartsErrors: string[];
   mermaidErrors: string[];
+}
+
+/**
+ * 将 Electron 底层打印错误字符串归一化为清晰、可指导操作的中文提示。
+ */
+export function normalizeElectronPrintError(rawReason: string): string {
+  const cleaned = rawReason
+    .replace(/^Error invoking remote method ['"][^'"]+['"]:\s*(?:Error:\s*)?/iu, "")
+    .replace(/^桌面打印失败：/u, "")
+    .trim();
+
+  if (!cleaned) {
+    return "桌面打印失败：未知错误";
+  }
+  if (/no printers available/iu.test(cleaned)) {
+    return "当前系统未检测到可用打印机，请先在系统设置中添加打印机或使用「另存为 PDF」";
+  }
+  if (/invalid printer|printer not found/iu.test(cleaned)) {
+    return "未找到所选打印机，请刷新打印机列表后重试";
+  }
+  return `桌面打印失败：${cleaned}`;
 }
 
 export interface ElectronPdfGeneratorOptions {
@@ -113,18 +152,22 @@ export class ElectronPdfGenerator {
   }
 
   /**
-   * 复用 `target=pdf` 离屏分页会话等待图表/公式与字体就绪后直接调起系统打印对话框。
+   * 复用 `target=pdf` 离屏分页会话等待图表/公式与字体就绪后直接打印。
    * 不向磁盘输出临时 PDF 文件；用户主动取消返回 `{ printed: false }`。
    *
    * @param payload 分页文档渲染载荷
+   * @param options 来自 PrintDialog 的作业参数（设备、份数、页码范围、色彩与双面）
    * @returns 打印结果及分页/图表诊断摘要
    */
-  print(payload: PagedDocumentPayload): Promise<ElectronDirectPrintResult> {
+  print(
+    payload: PagedDocumentPayload,
+    options?: ElectronDirectPrintOptions
+  ): Promise<ElectronDirectPrintResult> {
     if (this.closed) {
       return Promise.reject(new Error("桌面 PDF 引擎已关闭"));
     }
 
-    const operation = this.queue.then(() => this.printNow(payload));
+    const operation = this.queue.then(() => this.printNow(payload, options));
     this.queue = operation.then(
       () => undefined,
       () => undefined
@@ -197,7 +240,8 @@ export class ElectronPdfGenerator {
   }
 
   private async printNow(
-    payload: PagedDocumentPayload
+    payload: PagedDocumentPayload,
+    options?: ElectronDirectPrintOptions
   ): Promise<ElectronDirectPrintResult> {
     const window = await this.getWindow();
     window.showInactive();
@@ -208,7 +252,7 @@ export class ElectronPdfGenerator {
       );
       await new Promise((resolve) => setTimeout(resolve, 50));
 
-      const printed = await this.invokeSystemPrint(window, payload);
+      const printed = await this.invokeSystemPrint(window, payload, options);
       return {
         printed,
         pageCount: result.pageCount,
@@ -224,7 +268,8 @@ export class ElectronPdfGenerator {
 
   private invokeSystemPrint(
     window: BrowserWindow,
-    payload: PagedDocumentPayload
+    payload: PagedDocumentPayload,
+    options?: ElectronDirectPrintOptions
   ): Promise<boolean> {
     return new Promise<boolean>((resolve, reject) => {
       let settled = false;
@@ -241,33 +286,54 @@ export class ElectronPdfGenerator {
       };
       window.once("closed", onClosed);
 
-      window.webContents.print(
-        {
-          silent: false,
-          printBackground: payload.exportConfig.print.background,
-          landscape: payload.exportConfig.paper.orientation === "landscape",
-          pageSize: payload.exportConfig.paper.format,
-          margins: { marginType: "none" }
-        },
-        (success, failureReason) => {
-          if (settled) {
-            return;
-          }
-          settled = true;
-          cleanup();
-          if (success) {
-            resolve(true);
-            return;
-          }
-          if (/cancel/iu.test(failureReason)) {
-            resolve(false);
-            return;
-          }
-          reject(
-            new Error(`桌面打印失败：${failureReason || "未知错误"}`)
-          );
+      const deviceName = options?.deviceName?.trim() || undefined;
+      const silent =
+        options?.silent !== undefined ? options.silent : Boolean(deviceName);
+      const printOptions: Electron.WebContentsPrintOptions = {
+        silent,
+        printBackground: payload.exportConfig.print.background,
+        landscape: payload.exportConfig.paper.orientation === "landscape",
+        pageSize: payload.exportConfig.paper.format,
+        margins: { marginType: "none" }
+      };
+      if (deviceName) {
+        printOptions.deviceName = deviceName;
+      }
+      if (
+        typeof options?.copies === "number" &&
+        Number.isFinite(options.copies)
+      ) {
+        printOptions.copies = Math.max(1, Math.min(99, Math.round(options.copies)));
+      }
+      if (typeof options?.collate === "boolean") {
+        printOptions.collate = options.collate;
+      }
+      if (options?.pageRanges && options.pageRanges.length > 0) {
+        printOptions.pageRanges = options.pageRanges;
+      }
+      if (typeof options?.color === "boolean") {
+        printOptions.color = options.color;
+      }
+      if (options?.duplexMode) {
+        printOptions.duplexMode = options.duplexMode;
+      }
+
+      window.webContents.print(printOptions, (success, failureReason) => {
+        if (settled) {
+          return;
         }
-      );
+        settled = true;
+        cleanup();
+        if (success) {
+          resolve(true);
+          return;
+        }
+        if (/cancel/iu.test(failureReason)) {
+          resolve(false);
+          return;
+        }
+        reject(new Error(normalizeElectronPrintError(failureReason)));
+      });
     });
   }
 

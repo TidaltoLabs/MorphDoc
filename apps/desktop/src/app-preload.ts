@@ -1,7 +1,8 @@
-import { contextBridge, ipcRenderer } from "electron";
+import { contextBridge, ipcRenderer, webUtils } from "electron";
 import type { PagedDocumentPayload } from "@tidaltolabs/markdown-document/config";
 import type { DocxExportRequestInput } from "@tidaltolabs/markdown-docx/config";
 import type { MarkdownRenderRequest } from "@tidaltolabs/morphdoc-application";
+import type { ElectronDirectPrintOptions } from "./electron-pdf-generator.js";
 import {
   DESKTOP_CONSUME_PENDING_MARKDOWN,
   DESKTOP_CREATE_NEW_WINDOW,
@@ -10,8 +11,10 @@ import {
   DESKTOP_GET_DOCX_CAPABILITY,
   DESKTOP_EXPORT_DOCX,
   DESKTOP_GENERATE_PDF,
+  DESKTOP_LIST_PRINTERS,
   DESKTOP_LIST_THEMES,
   DESKTOP_MARKDOWN_OPENED,
+  DESKTOP_OPEN_DROPPED_MARKDOWN,
   DESKTOP_OPEN_MARKDOWN,
   DESKTOP_OPEN_DOCUMENT_LINK,
   DESKTOP_OPEN_THEME_DIRECTORY,
@@ -36,6 +39,9 @@ import { resolveDesktopPlatform } from "./window-chrome.js";
 contextBridge.exposeInMainWorld("morphDocDesktop", {
   platform: resolveDesktopPlatform(process.platform),
   openMarkdown: () => ipcRenderer.invoke(DESKTOP_OPEN_MARKDOWN),
+  getPathForFile: (file: File) => webUtils.getPathForFile(file),
+  openDroppedMarkdown: (filePath: string) =>
+    ipcRenderer.invoke(DESKTOP_OPEN_DROPPED_MARKDOWN, filePath),
   consumePendingMarkdown: () =>
     ipcRenderer.invoke(DESKTOP_CONSUME_PENDING_MARKDOWN),
   discardPendingMarkdown: () =>
@@ -104,8 +110,11 @@ contextBridge.exposeInMainWorld("morphDocDesktop", {
     ipcRenderer.invoke(DESKTOP_GET_THEME_CSS, themeId),
   generatePdf: (payload: PagedDocumentPayload) =>
     ipcRenderer.invoke(DESKTOP_GENERATE_PDF, payload),
-  printDocument: (payload: PagedDocumentPayload) =>
-    ipcRenderer.invoke(DESKTOP_PRINT_DOCUMENT, payload),
+  listPrinters: () => ipcRenderer.invoke(DESKTOP_LIST_PRINTERS),
+  printDocument: (
+    payload: PagedDocumentPayload,
+    options?: ElectronDirectPrintOptions
+  ) => ipcRenderer.invoke(DESKTOP_PRINT_DOCUMENT, payload, options),
   savePdf: (fileName: string, pdf: Uint8Array) =>
     ipcRenderer.invoke(DESKTOP_SAVE_PDF, fileName, pdf),
   getDocxCapability: () =>

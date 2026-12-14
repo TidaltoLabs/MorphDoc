@@ -52,6 +52,24 @@ declare global {
         retryable: boolean;
       };
 
+  interface DesktopPrinterInfo {
+    name: string;
+    displayName: string;
+    isDefault?: boolean;
+    description?: string;
+    statusLabel?: string;
+  }
+
+  interface DesktopDirectPrintOptions {
+    deviceName?: string;
+    copies?: number;
+    collate?: boolean;
+    pageRanges?: Array<{ from: number; to: number }>;
+    color?: boolean;
+    duplexMode?: "simplex" | "longEdge" | "shortEdge";
+    silent?: boolean;
+  }
+
   interface DesktopApplicationBridge {
     platform?: "darwin" | "win32" | "linux";
     openMarkdown(): Promise<
@@ -60,6 +78,19 @@ declare global {
           fileName: string;
         }
       | undefined
+    >;
+    getPathForFile?(file: File): string;
+    openDroppedMarkdown?(filePath: string): Promise<
+      | {
+          focusedExistingWindow: true;
+        }
+      | {
+          focusedExistingWindow: false;
+          document: {
+            markdown: string;
+            fileName: string;
+          };
+        }
     >;
     consumePendingMarkdown(): Promise<
       | {
@@ -115,8 +146,10 @@ declare global {
     }>;
     getThemeCss(themeId: string): Promise<string>;
     generatePdf(payload: PagedDocumentPayload): Promise<DesktopPdfResult>;
+    listPrinters?(): Promise<DesktopPrinterInfo[]>;
     printDocument?(
-      payload: PagedDocumentPayload
+      payload: PagedDocumentPayload,
+      options?: DesktopDirectPrintOptions
     ): Promise<DesktopDirectPrintResult>;
     savePdf(fileName: string, pdf: Uint8Array): Promise<boolean>;
     getDocxCapability(): Promise<DocxCapability>;
