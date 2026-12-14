@@ -38,6 +38,7 @@ import {
   DESKTOP_OPEN_DOCUMENT_LINK,
   DESKTOP_OPEN_MARKDOWN,
   DESKTOP_OPEN_THEME_DIRECTORY,
+  DESKTOP_PRINT_DOCUMENT,
   DESKTOP_REFRESH_THEMES,
   DESKTOP_RENDER_MARKDOWN,
   DESKTOP_RESOLVE_WINDOW_CLOSE,
@@ -47,7 +48,12 @@ import {
   DESKTOP_EXPORT_DOCX,
   DESKTOP_SET_DOCUMENT_DIRTY,
   DESKTOP_START_NEW_MARKDOWN,
-  DESKTOP_WINDOW_CLOSE_REQUESTED
+  DESKTOP_WINDOW_CLOSE,
+  DESKTOP_WINDOW_CLOSE_REQUESTED,
+  DESKTOP_WINDOW_IS_MAXIMIZED,
+  DESKTOP_WINDOW_MAXIMIZED_CHANGED,
+  DESKTOP_WINDOW_MINIMIZE,
+  DESKTOP_WINDOW_TOGGLE_MAXIMIZE
 } from "./channels.js";
 import {
   toDesktopDocxExportFailure,
@@ -75,6 +81,10 @@ import {
   type WindowState
 } from "./window-state.js";
 import { getWindowCloseDecision } from "./window-close-policy.js";
+import {
+  getIntegratedTitlebarWindowOptions,
+  toggleWindowMaximize
+} from "./window-chrome.js";
 import { SaveLocationStore } from "./save-location-state.js";
 
 const DEFAULT_WINDOW_SIZE = { width: 1440, height: 960 };
@@ -245,6 +255,8 @@ export class DesktopApplicationController {
         initialBounds.height
       ),
       autoHideMenuBar: true,
+      backgroundColor: "#f4f1ea",
+      ...getIntegratedTitlebarWindowOptions(process.platform),
       show: false,
       webPreferences: {
         contextIsolation: true,
@@ -399,6 +411,16 @@ export class DesktopApplicationController {
     const webContentsId = window.webContents.id;
     window.on("focus", () => {
       void this.#checkForExternalChange(session);
+    });
+    window.on("maximize", () => {
+      if (!window.isDestroyed() && !window.webContents.isDestroyed()) {
+        window.webContents.send(DESKTOP_WINDOW_MAXIMIZED_CHANGED, true);
+      }
+    });
+    window.on("unmaximize", () => {
+      if (!window.isDestroyed() && !window.webContents.isDestroyed()) {
+        window.webContents.send(DESKTOP_WINDOW_MAXIMIZED_CHANGED, false);
+      }
     });
     window.on("close", (event) => {
       const decision = getWindowCloseDecision(session);
@@ -712,6 +734,30 @@ export class DesktopApplicationController {
       }
     );
 
+    ipcMain.handle(DESKTOP_WINDOW_MINIMIZE, async (event) => {
+      const session = this.#getSession(event);
+      if (!session.window.isDestroyed()) {
+        session.window.minimize();
+      }
+    });
+
+    ipcMain.handle(DESKTOP_WINDOW_TOGGLE_MAXIMIZE, async (event) => {
+      const session = this.#getSession(event);
+      return toggleWindowMaximize(session.window);
+    });
+
+    ipcMain.handle(DESKTOP_WINDOW_CLOSE, async (event) => {
+      const session = this.#getSession(event);
+      if (!session.window.isDestroyed()) {
+        session.window.close();
+      }
+    });
+
+    ipcMain.handle(DESKTOP_WINDOW_IS_MAXIMIZED, async (event) => {
+      const session = this.#getSession(event);
+      return !session.window.isDestroyed() && session.window.isMaximized();
+    });
+
     ipcMain.handle(
       DESKTOP_SET_DOCUMENT_DIRTY,
       async (event, unsafeDirty: unknown) => {
@@ -897,6 +943,16 @@ export class DesktopApplicationController {
           echartsErrors: result.echartsErrors,
           mermaidErrors: result.mermaidErrors
         };
+      }
+    );
+
+    ipcMain.handle(
+      DESKTOP_PRINT_DOCUMENT,
+      async (event, unsafePayload: unknown) => {
+        this.#getSession(event);
+        return this.#pdfGenerator.print(
+          parsePagedDocumentPayload(unsafePayload)
+        );
       }
     );
 

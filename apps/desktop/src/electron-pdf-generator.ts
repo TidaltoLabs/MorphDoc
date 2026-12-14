@@ -36,6 +36,14 @@ export interface ElectronPdfGenerationResult {
   };
 }
 
+/** 桌面端直连 PDF 分页引擎触发系统打印的返回值。 */
+export interface ElectronDirectPrintResult {
+  printed: boolean;
+  pageCount: number;
+  echartsErrors: string[];
+  mermaidErrors: string[];
+}
+
 export interface ElectronPdfGeneratorOptions {
   renderUrl: string;
   preloadPath: string;
@@ -97,6 +105,26 @@ export class ElectronPdfGenerator {
     }
 
     const operation = this.queue.then(() => this.generateNow(payload));
+    this.queue = operation.then(
+      () => undefined,
+      () => undefined
+    );
+    return operation;
+  }
+
+  /**
+   * 复用 `target=pdf` 离屏分页会话等待图表/公式与字体就绪后直接调起系统打印对话框。
+   * 不向磁盘输出临时 PDF 文件；用户主动取消返回 `{ printed: false }`。
+   *
+   * @param payload 分页文档渲染载荷
+   * @returns 打印结果及分页/图表诊断摘要
+   */
+  print(payload: PagedDocumentPayload): Promise<ElectronDirectPrintResult> {
+    if (this.closed) {
+      return Promise.reject(new Error("桌面 PDF 引擎已关闭"));
+    }
+
+    const operation = this.queue.then(() => this.printNow(payload));
     this.queue = operation.then(
       () => undefined,
       () => undefined
@@ -166,6 +194,81 @@ export class ElectronPdfGenerator {
         totalMs: performance.now() - startedAt
       }
     } satisfies ElectronPdfGenerationResult;
+  }
+
+  private async printNow(
+    payload: PagedDocumentPayload
+  ): Promise<ElectronDirectPrintResult> {
+    const window = await this.getWindow();
+    window.showInactive();
+    try {
+      const result = await this.requestRender(window, payload);
+      await window.webContents.executeJavaScript(
+        "new Promise((resolve) => setTimeout(resolve, 0))"
+      );
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      const printed = await this.invokeSystemPrint(window, payload);
+      return {
+        printed,
+        pageCount: result.pageCount,
+        echartsErrors: result.echartsErrors,
+        mermaidErrors: result.mermaidErrors
+      };
+    } finally {
+      if (!window.isDestroyed()) {
+        window.hide();
+      }
+    }
+  }
+
+  private invokeSystemPrint(
+    window: BrowserWindow,
+    payload: PagedDocumentPayload
+  ): Promise<boolean> {
+    return new Promise<boolean>((resolve, reject) => {
+      let settled = false;
+      const cleanup = () => {
+        window.removeListener("closed", onClosed);
+      };
+      const onClosed = () => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        cleanup();
+        reject(new Error("桌面 PDF 打印窗口已关闭"));
+      };
+      window.once("closed", onClosed);
+
+      window.webContents.print(
+        {
+          silent: false,
+          printBackground: payload.exportConfig.print.background,
+          landscape: payload.exportConfig.paper.orientation === "landscape",
+          pageSize: payload.exportConfig.paper.format,
+          margins: { marginType: "none" }
+        },
+        (success, failureReason) => {
+          if (settled) {
+            return;
+          }
+          settled = true;
+          cleanup();
+          if (success) {
+            resolve(true);
+            return;
+          }
+          if (/cancel/iu.test(failureReason)) {
+            resolve(false);
+            return;
+          }
+          reject(
+            new Error(`桌面打印失败：${failureReason || "未知错误"}`)
+          );
+        }
+      );
+    });
   }
 
   private async printWindow(window: BrowserWindow, plan: ElectronPdfPrintOptions) {

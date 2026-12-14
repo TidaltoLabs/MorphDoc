@@ -20,6 +20,16 @@ export const DESKTOP_WINDOW_CLOSE_REQUESTED =
   "morphdoc:desktop:window-close-requested";
 export const DESKTOP_RESOLVE_WINDOW_CLOSE =
   "morphdoc:desktop:resolve-window-close";
+export const DESKTOP_WINDOW_MINIMIZE =
+  "morphdoc:desktop:window-minimize";
+export const DESKTOP_WINDOW_TOGGLE_MAXIMIZE =
+  "morphdoc:desktop:window-toggle-maximize";
+export const DESKTOP_WINDOW_CLOSE =
+  "morphdoc:desktop:window-close";
+export const DESKTOP_WINDOW_IS_MAXIMIZED =
+  "morphdoc:desktop:window-is-maximized";
+export const DESKTOP_WINDOW_MAXIMIZED_CHANGED =
+  "morphdoc:desktop:window-maximized-changed";
 export const DESKTOP_SAVE_MARKDOWN =
   "morphdoc:desktop:save-markdown";
 export const DESKTOP_SAVE_MARKDOWN_AS =
@@ -34,6 +44,8 @@ export const DESKTOP_GET_THEME_CSS =
   "morphdoc:desktop:get-theme-css";
 export const DESKTOP_GENERATE_PDF =
   "morphdoc:desktop:generate-pdf";
+export const DESKTOP_PRINT_DOCUMENT =
+  "morphdoc:desktop:print-document";
 export const DESKTOP_SAVE_PDF =
   "morphdoc:desktop:save-pdf";
 export const DESKTOP_GET_DOCX_CAPABILITY =

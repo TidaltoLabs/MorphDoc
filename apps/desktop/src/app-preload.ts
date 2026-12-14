@@ -15,6 +15,7 @@ import {
   DESKTOP_OPEN_MARKDOWN,
   DESKTOP_OPEN_DOCUMENT_LINK,
   DESKTOP_OPEN_THEME_DIRECTORY,
+  DESKTOP_PRINT_DOCUMENT,
   DESKTOP_REFRESH_THEMES,
   DESKTOP_RENDER_MARKDOWN,
   DESKTOP_RESOLVE_WINDOW_CLOSE,
@@ -22,11 +23,18 @@ import {
   DESKTOP_SAVE_MARKDOWN_AS,
   DESKTOP_SET_DOCUMENT_DIRTY,
   DESKTOP_START_NEW_MARKDOWN,
+  DESKTOP_WINDOW_CLOSE,
   DESKTOP_WINDOW_CLOSE_REQUESTED,
+  DESKTOP_WINDOW_IS_MAXIMIZED,
+  DESKTOP_WINDOW_MAXIMIZED_CHANGED,
+  DESKTOP_WINDOW_MINIMIZE,
+  DESKTOP_WINDOW_TOGGLE_MAXIMIZE,
   DESKTOP_SAVE_PDF
 } from "./channels.js";
+import { resolveDesktopPlatform } from "./window-chrome.js";
 
 contextBridge.exposeInMainWorld("morphDocDesktop", {
+  platform: resolveDesktopPlatform(process.platform),
   openMarkdown: () => ipcRenderer.invoke(DESKTOP_OPEN_MARKDOWN),
   consumePendingMarkdown: () =>
     ipcRenderer.invoke(DESKTOP_CONSUME_PENDING_MARKDOWN),
@@ -49,6 +57,23 @@ contextBridge.exposeInMainWorld("morphDocDesktop", {
     ipcRenderer.invoke(DESKTOP_CREATE_NEW_WINDOW),
   resolveWindowClose: (close: boolean) =>
     ipcRenderer.invoke(DESKTOP_RESOLVE_WINDOW_CLOSE, close),
+  windowMinimize: () => ipcRenderer.invoke(DESKTOP_WINDOW_MINIMIZE),
+  windowToggleMaximize: () =>
+    ipcRenderer.invoke(DESKTOP_WINDOW_TOGGLE_MAXIMIZE),
+  windowClose: () => ipcRenderer.invoke(DESKTOP_WINDOW_CLOSE),
+  isWindowMaximized: () => ipcRenderer.invoke(DESKTOP_WINDOW_IS_MAXIMIZED),
+  onWindowMaximizedChange: (listener: (maximized: boolean) => void) => {
+    const handleMaximizedChange = (
+      _event: Electron.IpcRendererEvent,
+      maximized: boolean
+    ) => listener(maximized);
+    ipcRenderer.on(DESKTOP_WINDOW_MAXIMIZED_CHANGED, handleMaximizedChange);
+    return () =>
+      ipcRenderer.removeListener(
+        DESKTOP_WINDOW_MAXIMIZED_CHANGED,
+        handleMaximizedChange
+      );
+  },
   onWindowCloseRequested: (listener: () => void) => {
     const handleCloseRequested = () => listener();
     ipcRenderer.on(
@@ -79,6 +104,8 @@ contextBridge.exposeInMainWorld("morphDocDesktop", {
     ipcRenderer.invoke(DESKTOP_GET_THEME_CSS, themeId),
   generatePdf: (payload: PagedDocumentPayload) =>
     ipcRenderer.invoke(DESKTOP_GENERATE_PDF, payload),
+  printDocument: (payload: PagedDocumentPayload) =>
+    ipcRenderer.invoke(DESKTOP_PRINT_DOCUMENT, payload),
   savePdf: (fileName: string, pdf: Uint8Array) =>
     ipcRenderer.invoke(DESKTOP_SAVE_PDF, fileName, pdf),
   getDocxCapability: () =>
