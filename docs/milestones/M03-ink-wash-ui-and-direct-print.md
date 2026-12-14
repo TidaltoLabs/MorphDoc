@@ -1,8 +1,8 @@
 ---
 title: M03 · 徽墨黛青同构工作台与直连 PDF 引擎打印
 type: milestone
-status: in-progress
-updated: 2026-12-14
+status: completed
+updated: 2026-12-15
 version_range: 0.8.0-beta.3 → 0.8.0
 related:
   - "[[ROADMAP]]"
@@ -95,8 +95,8 @@ related:
 - [x] `pnpm run ci:local`（空白检查、依赖安装、全仓 `typecheck`、全仓 `test`、全端 `build`）全部通过。
 - [x] `pnpm run build:storybook` 与 `node scripts/version.mjs check` 通过，且全仓库 `logos/` 死链已清零。
 - [x] `pnpm run test:coverage`（覆盖率阈值按 [开发规约](../../AGENTS.md) 与 `scripts/coverage.mjs` 单向棘轮规则执行，包含 `@tidaltolabs/morphdoc-ui`、Web、Web-Server、Application 与 Desktop）全部达标。
-- [x] Playwright E2E（含混排文档预览与 PDF 一致性检验：`123 passed, 7 skipped`，仅余 7 条 Linux 视觉基线用例按平台跳过）已通过，且已完成 macOS `arm64` 本地打包客户端真机实测与 Docker 本地容器冒烟；待推标签验证远端 `v0.8.0-beta.3` 多平台 CI/Release 流水线。
-- [ ] 完成 `v0.8.0-beta.3` 远端构建验收、新版 `README.md` 截图采编与 `eng-audit` 全库一致性审查后，更新 [PROGRESS](../PROGRESS.md)、[CHANGELOG](../../CHANGELOG.md) 与 [[ROADMAP]] 打标发布 `v0.8.0`。
+- [x] Playwright E2E（含混排文档预览与 PDF 一致性检验：`123 passed, 7 skipped`，仅余 7 条 Linux 视觉基线用例按平台跳过）已通过，且已完成 macOS `arm64` 本地打包客户端真机实测与 Docker 本地容器冒烟；`v0.8.0-beta.3` PR #41 远端 9 项必需检查与跨平台 Release 流水线（`49333368276`）均已全绿通过。
+- [x] 完成 `v0.8.0-beta.3` 远端全架构构建验收、全新产品首页 `README.md` 与 5 张实机明暗截图采编及 `[[R2-isomorphic-ui-release-audit]]` 全库一致性审查与修复，已更新 [PROGRESS](../PROGRESS.md)、[CHANGELOG](../../CHANGELOG.md) 与 [[ROADMAP]] 并签发 `v0.8.0` 正式版。
 
 ## 八、风险与未决
 
@@ -121,6 +121,10 @@ related:
   - `document-visual-diff`：Lines `92.01%` / Statements `92.20%` / Functions `92.90%` / Branches `81.39%`
 - **端到端测试（`pnpm run test:e2e`，本地清除代理后直连 `127.0.0.1` 运行）**：`123 passed, 7 skipped`（7 条为既有的 Linux 容器视觉基线比对用例）。
 - **macOS `arm64` 打包真机实测（2026-12-15）**：`pnpm run desktop:package:mac:arm64` 成功产出 `MorphDoc.app`，Playwright `_electron` 实测确认 Preload 新增能力（打印机枚举、拖入打开）、二级菜单边界自动收敛、CodeMirror 自动换行、40% 分栏红线与 794px 固定纸张视窗中线居中对齐（`centerDeltaPx=0.15`）、选择/手型工具切换拖动、`Ctrl+滚轮` 缩放、`PrintDialog` 10 页真实 PDF 缩略图渲染与 0 打印机兜底、非 `.md` 文件拖入 Toast 报错与 `.md` 文件拖入打开全部通过。
-- **待补充远端与正式收口验收项**：
-  1. 签发 `v0.8.0-beta.3` 预发布标签，验证 Windows / macOS (`arm64` + `x64`) / GHCR (`amd64` + `arm64`) 远端 Release 全流水线；
-  2. 完成新版 `README.md` 明暗双主题截图、全库 `eng-audit` 一致性审查后签发 `v0.8.0` 正式版。
+- **远端 `v0.8.0-beta.3` 预发布与跨平台流水线验收（2026-12-15）**：
+  1. [PR #41](https://github.com/TidaltoLabs/MorphDoc/pull/41) 通过全部 9 项必需检查（`Whitespace Check`、`Actionlint`、`Type Check`、`Build`、Linux/macOS/Windows 三平台 `Test`、`Coverage`、`E2E (Linux)`）并 Squash 合并至 `main`；
+  2. 注释标签 `v0.8.0-beta.3` 触发 [Release 流水线 `49333368276`](https://github.com/TidaltoLabs/MorphDoc/actions/runs/49333368276)，成功完成 Windows（`Setup.exe`/`.zip`）、macOS `arm64` dmg、macOS `x64` dmg、`linux/amd64` 与 `linux/arm64` 容器无缓存构建及 `verify:docker-smoke` 冒烟、GHCR 双架构清单推送及 8 项发布资产归集（[v0.8.0-beta.3 Pre-release](https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.8.0-beta.3)）。
+- **正式版 `v0.8.0` 收口封箱（2026-12-15）**：
+  1. 从最新 `MorphDoc.app`（`1440×900`）采集 5 张实机高清截图落盘至 `docs/assets/screenshots/`（`workbench-light.png`、`workbench-dark.png`、`editor-split.png`、`print-dialog.png`、`export-settings.png`）并完成逐张目视审查，同步重写产品首页 [README.md](../../README.md)；
+  2. 完成全库文档一致性审查与修复，落盘 `[[R2-isomorphic-ui-release-audit]]`，全库零死链、零编号冲突、零版本泄漏，签署发布 [v0.8.0 正式版](../../docs/releases/v0.8.0.md)（架构基线由 `A1` + `A2` 共同冻结）。
+- **遗留说明**：桌面端 Windows/macOS 安装包仍未配置商业代码签名，继续在 `README.md` 与发行说明如实告知用户。

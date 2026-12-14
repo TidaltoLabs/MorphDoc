@@ -2,6 +2,12 @@
 
 最后更新：2026-12-15
 
+## v0.8.0 正式发布：极简公有底座与徽墨黛青同构工作台（2026-12-15）
+
+- **预发布闭环与跨平台验证**：`v0.8.0-beta.3` 已通过 [PR #41](https://github.com/TidaltoLabs/MorphDoc/pull/41) 全部 9 项必需检查与 [Release 流水线 `49333368276`](https://github.com/TidaltoLabs/MorphDoc/actions/runs/49333368276)，完成 Windows、macOS `arm64`/`x64` 与 Docker `amd64`/`arm64` 双架构镜像构建冒烟并发布至 [v0.8.0-beta.3 Release](https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.8.0-beta.3)。
+- **全新产品首页与明暗双主题画廊**：实机采集 `1440×900` 宣纸素笺浅色、端砚松烟深色、双栏编辑与中线锁定、PDF 分页引擎直连打印弹窗与导出设置抽屉 5 张高清截图并入库至 `docs/assets/screenshots/`，全面重写 `README.md`。
+- **全库一致性审查与 `M03` 正式封箱**：执行 `eng-audit` 全库审查与修复，落盘 [R2 审查报告](reviews/R2-isomorphic-ui-release-audit.md)（修正 `A1` 历史死链、`WORKFLOW.md` 旧包路径、同步架构状态与索引），冻结 `A1` + `A2` 基线，完成 [M03](milestones/M03-ink-wash-ui-and-direct-print.md) 正式验收与 [v0.8.0 正式版发行说明](releases/v0.8.0.md) 归档。
+
 ## v0.8.0-beta.3 预发布与 macOS 真机实测通过（2026-12-15）
 
 - **阶段 1（规范与治理建制）**：在 `AGENTS.md`（§5/§6.5/§7/§9）、`README.md`、决策记录 [D3](decisions/D3-storybook-first-ui-design-system.md)、架构规格 [A2](architecture/A2-isomorphic-ui-shell.md) 与里程碑 [M03](milestones/M03-ink-wash-ui-and-direct-print.md) 中确立「Storybook 设计先行」规范、`brand/` 图标与徽墨黛青双主题令牌以及跨端融合标题栏和直连打印契约。

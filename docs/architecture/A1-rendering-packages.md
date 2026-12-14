@@ -103,7 +103,7 @@ flowchart LR
 | Node 的 PDF 服务 | Playwright 引擎与请求级浏览器会话 | 载入同一浏览器分页入口，在该会话完成分页，再调用 `page.pdf()` |
 | Electron 主进程 | 隔离的渲染窗口及打印驱动 | 载入同一分页入口，收到就绪结果后调用 `webContents.printToPDF()` |
 
-DOM 与已渲染媒体留在运行它们的浏览器会话中。宿主跨进程传送可序列化的输入、配置和结果摘要。驱动负责会话、网络访问策略、超时和释放。预览和 PDF 共用页尺寸与页饰，打印阶段关闭原生重复页饰。DOCX 的媒体捕获与表格几何仍经 MorphDoc 的兼容入口调用，共享分页可同时服务这条通路。 [Web 导出](../../apps/server/src/pdf-engine.ts) · [桌面导出](../../apps/desktop/src/electron-pdf-generator.ts) · [DOCX 媒体捕获](../../packages/preview-engine/src/docx-media-runtime.ts)
+DOM 与已渲染媒体留在运行它们的浏览器会话中。宿主跨进程传送可序列化的输入、配置和结果摘要。驱动负责会话、网络访问策略、超时和释放。预览和 PDF 共用页尺寸与页饰，打印阶段关闭原生重复页饰。DOCX 的媒体捕获与表格几何仍经 MorphDoc 的兼容入口调用，共享分页可同时服务这条通路。 [桌面导出](../../apps/desktop/src/electron-pdf-generator.ts) · 原 `apps/server/src/pdf-engine.ts`（已迁入 `@tidaltolabs/morphdoc-server`）· 原 `packages/preview-engine/src/docx-media-runtime.ts`（已迁入 `@tidaltolabs/markdown-docx`）
 
 ## 四、内容块及渲染结果
 
@@ -124,7 +124,7 @@ DOM 与已渲染媒体留在运行它们的浏览器会话中。宿主跨进程�
 3. 一处媒体计算根据内容宽度、可用高度、图注和关联标题确定缩放。行内图片保留行内位置并遵守容器宽度。独立媒体的宽度上限取内容区与容器宽度的较小值，高度预算扣除图注和关联标题。优先使用已测得的显示尺寸，溢出时等比例缩小。
 4. 独立媒体连同图注和需要跟随的标题提交同页意图。分页引擎统一处理换页与回填，并校验每个源媒体块只出现一次。分页重试复用已就绪的视觉节点或静态图像。容器宽度、主题、扩展配置或输出目标变化时重新计算受影响的结果。
 
-现有图片和图表已共用部分尺寸函数。第一阶段将它们收敛为同一个入口，并保留普通行内图与独立图的现有语义。 [普通图片适配](../../packages/preview-engine/src/document-image-fit.ts) · [图表尺寸计算](../../packages/preview-engine/src/diagram-page-fit.ts)
+现有图片和图表已共用部分尺寸函数。第一阶段将它们收敛为同一个入口，并保留普通行内图与独立图的现有语义（原原型 `packages/preview-engine/src/document-image-fit.ts`、`packages/preview-engine/src/diagram-page-fit.ts` 已并入 `@tidaltolabs/markdown-document`）。
 
 ## 五、注册、加载与配置契约
 
@@ -140,7 +140,7 @@ Markdown 内容用语言名选择已注册模块。宿主通过本地注册项�
 
 **配置合并顺序**采用扩展默认值 → 宿主实例配置 → 该块获准覆盖的配置 → 宿主强制限制。页面宽高和目标属于共同上下文，Mermaid 的主题、布局、前置配置与 ECharts 的主题注册表、布局模式及输出策略由各自的适配器解释。
 
-- **Mermaid**加载器可按布局需求注入额外布局模块。适配器管理 `initialize` 的站点配置及加载生命周期。对同一运行环境中的不同站点配置，初始化与渲染批次需要串行或隔离。图表作者的 front matter 只应用获准字段，`securityLevel` 和资源限制跟随宿主策略。 [Mermaid 11.16.0 配置](https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@11.16.0/docs/config/configuration.md) · [MorphDoc 的 Mermaid 配置](../../packages/preview-engine/src/mermaid-config.ts)
+- **Mermaid**加载器可按布局需求注入额外布局模块。适配器管理 `initialize` 的站点配置及加载生命周期。对同一运行环境中的不同站点配置，初始化与渲染批次需要串行或隔离。图表作者的 front matter 只应用获准字段，`securityLevel` 和资源限制跟随宿主策略。 [Mermaid 11.16.0 配置](https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@11.16.0/docs/config/configuration.md) · 原 `packages/preview-engine/src/mermaid-config.ts`（已迁入 `@tidaltolabs/markdown-document`）
 - **ECharts**沿用已发布包的围栏协议、主题注册和浏览器输出接口。适配器将 Web 或 PDF 的输出意图翻译为宿主渲染选项，再从 SVG 或 PNG 结果生成媒体块。验证阶段覆盖默认 SVG 和指定静态 PNG。 [markdown-echarts v0.5.1 浏览器用法](https://github.com/TidaltoLabs/markdown-echarts/blob/v0.5.1/README.md#浏览器渲染)
 - **普通图片**由 Markdown 图片 token 进入，沿用宿主的图片资源解析和替代文本。其加载器负责取得可解码的图像，随后交给与图表相同的计算入口。
 
@@ -170,7 +170,7 @@ Markdown 内容用语言名选择已注册模块。宿主通过本地注册项�
 
 2026-12-05 · draft-v1。合并包系与扩展注册两版讨论图。Mermaid、ECharts 与普通图片采用同一注册面，布局计算统一消费媒体结果。后续兼容实测引起的调整以追加校准记录保留。
 
-2026-12-05 · draft-v2。第一阶段在现有 [preview-engine](../../packages/preview-engine/README.md) 中验证注册和媒体布局，Markdown 解析端沿用既有占位。扩展通过同一注册契约声明渲染阶段。Mermaid 在测量容器的分页样式挂载前生成图形，以保持基线的字体测量结果。ECharts 和普通图片在测量阶段就绪。两阶段的产物均进入同一媒体布局入口。
+2026-12-05 · draft-v2。第一阶段在原 `packages/preview-engine`（后已沉淀入 `@tidaltolabs/markdown-document`）中验证注册和媒体布局，Markdown 解析端沿用既有占位。扩展通过同一注册契约声明渲染阶段。Mermaid 在测量容器的分页样式挂载前生成图形，以保持基线的字体测量结果。ECharts 和普通图片在测量阶段就绪。两阶段的产物均进入同一媒体布局入口。
 
 ## 九、独立仓库与接入方式校准（draft-v3）
 
