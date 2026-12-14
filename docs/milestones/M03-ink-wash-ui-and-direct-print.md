@@ -95,8 +95,8 @@ related:
 - [x] `pnpm run ci:local`（空白检查、依赖安装、全仓 `typecheck`、全仓 `test`、全端 `build`）全部通过。
 - [x] `pnpm run build:storybook` 与 `node scripts/version.mjs check` 通过，且全仓库 `logos/` 死链已清零。
 - [x] `pnpm run test:coverage`（覆盖率阈值按 [开发规约](../../AGENTS.md) 与 `scripts/coverage.mjs` 单向棘轮规则执行，包含 `@tidaltolabs/morphdoc-ui`、Web、Web-Server、Application 与 Desktop）全部达标。
-- [ ] Playwright E2E（含混排文档预览与 PDF 一致性检验：`123 passed, 7 skipped`，仅余 7 条 Linux 视觉基线用例按平台跳过）已通过；待执行 Docker Compose 冒烟与桌面客户端安装包实机（macOS / Windows 融合标题栏、直连打印、离线 PDF/DOCX）验证后签发 `v0.8.0-beta.3`。
-- [ ] 完成 `v0.8.0-beta.3` 实机反馈收口与 `eng-audit` 全库一致性校验，更新 [PROGRESS](../PROGRESS.md)、[CHANGELOG](../../CHANGELOG.md) 与 [[ROADMAP]] 后打标发布 `v0.8.0`。
+- [x] Playwright E2E（含混排文档预览与 PDF 一致性检验：`123 passed, 7 skipped`，仅余 7 条 Linux 视觉基线用例按平台跳过）已通过，且已完成 macOS `arm64` 本地打包客户端真机实测与 Docker 本地容器冒烟；待推标签验证远端 `v0.8.0-beta.3` 多平台 CI/Release 流水线。
+- [ ] 完成 `v0.8.0-beta.3` 远端构建验收、新版 `README.md` 截图采编与 `eng-audit` 全库一致性审查后，更新 [PROGRESS](../PROGRESS.md)、[CHANGELOG](../../CHANGELOG.md) 与 [[ROADMAP]] 打标发布 `v0.8.0`。
 
 ## 八、风险与未决
 
@@ -113,14 +113,14 @@ related:
 - **全量校验流水线**：`pnpm run ci:local`（空白检查、依赖校验、全仓 `typecheck`、全仓 `test`、全端 `build`）全部通过。
 - **Storybook 与版本约束**：`pnpm run build:storybook` 与 `node scripts/version.mjs check` 通过；`AGENTS.md`、`ROADMAP.md`、`D3`、`A2`、`M03` 与 `docs/*/README.md` 内链巡检零死链。
 - **覆盖率单向棘轮（`pnpm run test:coverage` 实际观测并更新 `coverage-thresholds.json`）**：
-  - `@tidaltolabs/morphdoc-ui`：Lines `62.63%` / Statements `62.81%` / Functions `52.18%` / Branches `51.18%`
-  - `apps/web`：Lines `52.91%` / Statements `52.40%` / Functions `55.25%` / Branches `50.17%`
-  - `apps/desktop`：Lines `38.45%` / Statements `38.54%` / Functions `36.29%` / Branches `37.03%`
+  - `@tidaltolabs/morphdoc-ui`：Lines `65.17%` / Statements `64.49%` / Functions `53.08%` / Branches `54.94%`
+  - `apps/web`：Lines `53.51%` / Statements `53.07%` / Functions `56.12%` / Branches `50.26%`
+  - `apps/desktop`：Lines `37.90%` / Statements `37.96%` / Functions `35.64%` / Branches `36.05%`
   - `apps/server`（`web-server`）：Lines `88.32%` / Statements `87.40%` / Functions `84.48%` / Branches `76.36%`
   - `packages/application`：Lines `76.78%` / Statements `76.95%` / Functions `87.39%` / Branches `61.47%`
   - `document-visual-diff`：Lines `92.01%` / Statements `92.20%` / Functions `92.90%` / Branches `81.39%`
 - **端到端测试（`pnpm run test:e2e`，本地清除代理后直连 `127.0.0.1` 运行）**：`123 passed, 7 skipped`（7 条为既有的 Linux 容器视觉基线比对用例）。
-- **待补充真机 / 容器验收项**：
-  1. Web Docker Compose 全链路冒烟与浏览器内直接打印回归；
-  2. macOS / Windows 桌面客户端实机验收（融合标题栏窗口控制、离屏渲染窗口触发 `webContents.print()` 原生打印对话框及离线导出）；
-  3. 签发 `v0.8.0-beta.3` 预发布版并在实机反馈收口后发布 `v0.8.0`。
+- **macOS `arm64` 打包真机实测（2026-12-15）**：`pnpm run desktop:package:mac:arm64` 成功产出 `MorphDoc.app`，Playwright `_electron` 实测确认 Preload 新增能力（打印机枚举、拖入打开）、二级菜单边界自动收敛、CodeMirror 自动换行、40% 分栏红线与 794px 固定纸张视窗中线居中对齐（`centerDeltaPx=0.15`）、选择/手型工具切换拖动、`Ctrl+滚轮` 缩放、`PrintDialog` 10 页真实 PDF 缩略图渲染与 0 打印机兜底、非 `.md` 文件拖入 Toast 报错与 `.md` 文件拖入打开全部通过。
+- **待补充远端与正式收口验收项**：
+  1. 签发 `v0.8.0-beta.3` 预发布标签，验证 Windows / macOS (`arm64` + `x64`) / GHCR (`amd64` + `arm64`) 远端 Release 全流水线；
+  2. 完成新版 `README.md` 明暗双主题截图、全库 `eng-audit` 一致性审查后签发 `v0.8.0` 正式版。

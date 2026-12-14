@@ -64,7 +64,9 @@ flowchart LR
 | `DESKTOP_WINDOW_CLOSE` / `windowClose()` | Renderer → Main | 校验 `#getSession(event)` | 触发 `window.close()`（复用既有 `window-close-policy.ts` 未保存拦截逻辑） |
 | `DESKTOP_WINDOW_IS_MAXIMIZED` / `isWindowMaximized()` | Renderer → Main | 校验 `#getSession(event)` | 返回当前窗口 `boolean` 最大化状态 |
 | `DESKTOP_WINDOW_MAXIMIZED_CHANGED` / `onWindowMaximizedChange(cb)` | Main → Renderer | 监听 `BrowserWindow` 的 `maximize` / `unmaximize` 事件 | 实时同步标题栏最大化/还原图标状态；返回取消订阅函数 |
-| `DESKTOP_PRINT_DOCUMENT` / `printDocument(payload)` | Renderer → Main | 校验 `#getSession(event)` 与 `parsePagedDocumentPayload(unsafePayload)` | 串行调用 `ElectronPdfGenerator.print(payload)`，返回 `{ printed: boolean; pageCount: number; echartsErrors: string[]; mermaidErrors: string[] }` |
+| `DESKTOP_PRINT_DOCUMENT` / `printDocument(payload, options)` | Renderer → Main | 校验 `#getSession(event)` 与 `parsePagedDocumentPayload(unsafePayload)`，透传打印机/份数/页码范围/色彩/双面参数 | 串行调用 `ElectronPdfGenerator.print(payload, options)`，返回 `{ printed: boolean; pageCount: number; echartsErrors: string[]; mermaidErrors: string[] }` |
+| `DESKTOP_LIST_PRINTERS` / `listPrinters()` | Renderer → Main | 校验 `#getSession(event)` | 通过 `webContents.getPrintersAsync()` 返回可用系统打印机清单，供 `PrintDialog` 选型与空列表兜底 |
+| `DESKTOP_OPEN_DROPPED_MARKDOWN` / `openDroppedMarkdown(filePath)` & `getPathForFile(file)` | Preload & Renderer → Main | Preload 借助 `webUtils.getPathForFile(file)` 解析系统拖入路径；主进程校验 `#getSession(event)` 与 `.md`/`.markdown` 扩展名边界 | 读取合法 Markdown 文件及其所在基准目录并返回完整文档会话载荷；非 Markdown 扩展名拒绝并返回可读错误 |
 
 ## 四、用户界面偏好与配置映射数据模型
 
@@ -116,3 +118,4 @@ flowchart TD
 ## 七、校准记录
 
 - `2026-12-14 · draft-v1`：依据阶段一 Storybook 评审定稿结果，确立「徽墨黛青」深浅双套令牌、`@tidaltolabs/morphdoc-ui` 同构外壳隔离边界、macOS `hiddenInset` / Windows `hidden` 融合标题栏 IPC 契约，以及 Web / Desktop 直连 PDF 分页引擎打印链路。
+- `2026-12-15 · draft-v2`：完成同构交互打磨校准——新增 `PrintDialog` 分页缩略图打印预览弹窗（基于 `pdfjs-dist`、含只读排版摘要直达调整与 0 打印机兜底提示）及 `DESKTOP_LIST_PRINTERS` / 参数化 `printDocument` IPC；确立分栏拖拽 `>= 40%` 预览区宽度红线、固定物理纸张不压缩与视窗中线居中对齐、底部选择/手型（`select`/`hand`）拖拽平移工具切换、`PopoverMenu` 视口边界碰撞自适应翻转，以及全端 `FileDropOverlay` 文件拖拽打开（含 `webUtils.getPathForFile` 桥接与非 Markdown 报错 Toast 兜底）和 `morphdoc.editor-width-ratio` 本地分栏持久化。

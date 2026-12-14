@@ -9,6 +9,21 @@ GitHub Release 页面正文的基础；构建产物、校验和及详细验收�
 
 ## [Unreleased]
 
+## [0.8.0-beta.3] - 2026-12-15
+
+### 新增
+
+- 构建 `brand/` 跨端品牌资产与「徽墨黛青」深浅双套设计令牌，落地 `@tidaltolabs/morphdoc-ui` 同构组件库及 Storybook 目视原型基准，并确立「Storybook 设计先行」开发规范。
+- 全面升级为「预览优先」同构工作台：支持 `42px` 跨端融合标题栏（macOS `hiddenInset` / Windows `hidden` 窗口控制 IPC）、悬浮湿润墨柱 `LiquidRail`、一键切换「液态水滴玻璃」与省电降级态，以及持久化深浅主题与分栏比例。
+- 升级分栏与排版物理画布：支持拖拽调节编辑/预览分栏并守住右侧预览区 `>= 40%` 宽度底线、CodeMirror 自动换行、固定物理纸张宽度（不随视口压缩）与视窗中线居中对齐、底部手型拖拽/文本选择工具切换，以及多级悬浮菜单边界自适应收敛。
+- 新增 PDF 分页引擎直连打印与 `PrintDialog` 打印预览弹窗（Web/Desktop 共用 `Mod+P` 与标题栏入口）：左侧基于 `pdfjs-dist` 展示真实分页缩略图与选页、右侧支持系统打印机枚举、份数/页码范围/色彩/双面参数设置、只读排版摘要直达调整与「另存为 PDF」兜底。
+- 完善跨系统 Markdown（`.md` / `.markdown`）文件关联登记，新增 Web 与 Desktop 全局拖拽打开文件交互、`FileDropOverlay` 全局遮罩及非 Markdown 文件误拖错误 Toast 兜底。
+
+### 变更
+
+- 同步迁移 Playwright 同构工作台端到端测试用例，将 `@tidaltolabs/morphdoc-ui` 纳入根包测试与覆盖率单向棘轮基线。
+
+
 ## [0.8.0-beta.2] - 2026-12-11
 
 ### 变更
