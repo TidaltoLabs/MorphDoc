@@ -8,6 +8,7 @@ import {
   HostPlatformProvider,
   LogoMark,
   MarkdownTablePopover,
+  MarkdownToolbar,
   PreviewStage,
   PrintDialog,
   Select,
@@ -946,5 +947,159 @@ describe("@tidaltolabs/morphdoc-ui 设计系统基础测试", () => {
     expect(overlay).not.toBeNull();
     expect(overlay?.textContent).toContain("松开鼠标以打开 Markdown 文档");
     expect(overlay?.textContent).toContain("示例文档.md");
+  });
+
+  it("MarkdownToolbar 在 WorkspaceShell 折叠容器内通过 Portal 弹出标题与表格浮层且不抢焦点", () => {
+    const onCommand = vi.fn();
+    const onInsertTable = vi.fn();
+    const externalInput = document.createElement("input");
+    document.body.appendChild(externalInput);
+    externalInput.focus();
+
+    try {
+      act(() => {
+        root.render(
+          <div className="md-ui-root" data-md-theme="light">
+            <HostPlatformProvider platform="web">
+              <WorkspaceShell
+                editorOpen
+                onEditorOpenChange={() => undefined}
+                documentActions={{
+                  onOpenMarkdown: () => undefined,
+                  onNewMarkdown: () => undefined,
+                  onSaveMarkdown: () => undefined
+                }}
+                uiTheme="light"
+                onToggleUiTheme={() => undefined}
+                onOpenSettings={() => undefined}
+                editorToolbar={
+                  <MarkdownToolbar
+                    onCommand={onCommand}
+                    onInsertTable={onInsertTable}
+                  />
+                }
+                editorContent={<div />}
+                titlebar={{
+                  documentName: "测试.md",
+                  unsaved: false,
+                  statusText: "就绪",
+                  exportCommands: []
+                }}
+                preview={{
+                  previewMode: "quick",
+                  onPreviewModeChange: () => undefined,
+                  themeId: "typora-github",
+                  themeGroups: [],
+                  onThemeChange: () => undefined,
+                  currentPage: 1,
+                  totalPages: 1,
+                  onPageChange: () => undefined,
+                  zoomPercent: 100,
+                  onZoomChange: () => undefined
+                }}
+              />
+            </HostPlatformProvider>
+          </div>
+        );
+      });
+
+      const uiRoot = container.querySelector(".md-ui-root");
+      const collapseInner = container.querySelector(".md-ui-collapse-box__inner");
+      const headingTrigger = container.querySelector<HTMLButtonElement>(
+        'button[aria-label="设置标题级别"]'
+      );
+      expect(headingTrigger).not.toBeNull();
+
+      act(() => {
+        headingTrigger?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      });
+
+      const listbox = uiRoot?.querySelector<HTMLElement>(
+        '[role="listbox"][aria-label="设置标题级别"]'
+      );
+      expect(listbox).not.toBeNull();
+      expect(listbox?.classList.contains("is-portaled")).toBe(true);
+      expect(collapseInner?.contains(listbox ?? null)).toBe(false);
+
+      const clearHeadingOption = listbox?.querySelector<HTMLButtonElement>(
+        '[data-option-value="heading-0"]'
+      );
+      expect(clearHeadingOption).not.toBeNull();
+      act(() => {
+        clearHeadingOption?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      });
+      expect(onCommand).toHaveBeenCalledWith("heading-0");
+      expect(document.activeElement).not.toBe(headingTrigger);
+
+      const tableTrigger = container.querySelector<HTMLButtonElement>(
+        "button.command-table"
+      );
+      act(() => {
+        tableTrigger?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      });
+
+      const tablePanel = uiRoot?.querySelector<HTMLElement>(
+        ".md-ui-table-popover__panel"
+      );
+      expect(tablePanel).not.toBeNull();
+      expect(tablePanel?.classList.contains("is-portaled")).toBe(true);
+      expect(collapseInner?.contains(tablePanel ?? null)).toBe(false);
+
+      const cell = tablePanel?.querySelector<HTMLButtonElement>(
+        '[data-table-size="3x4"]'
+      );
+      act(() => {
+        cell?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      });
+      expect(onInsertTable).toHaveBeenCalledWith(3, 4);
+      expect(document.activeElement).not.toBe(tableTrigger);
+    } finally {
+      externalInput.remove();
+    }
+  });
+
+  it("WorkspaceShell 在 fileDropActive 为真时标记 is-file-dragging 以阻断预览穿透", () => {
+    act(() => {
+      root.render(
+        <HostPlatformProvider platform="web">
+          <WorkspaceShell
+            fileDropActive
+            fileDropHint="example.md"
+            onEditorOpenChange={() => undefined}
+            documentActions={{
+              onOpenMarkdown: () => undefined,
+              onNewMarkdown: () => undefined,
+              onSaveMarkdown: () => undefined
+            }}
+            uiTheme="light"
+            onToggleUiTheme={() => undefined}
+            onOpenSettings={() => undefined}
+            editorContent={<div />}
+            titlebar={{
+              documentName: "测试.md",
+              unsaved: false,
+              statusText: "就绪",
+              exportCommands: []
+            }}
+            preview={{
+              previewMode: "quick",
+              onPreviewModeChange: () => undefined,
+              themeId: "typora-github",
+              themeGroups: [],
+              onThemeChange: () => undefined,
+              currentPage: 1,
+              totalPages: 1,
+              onPageChange: () => undefined,
+              zoomPercent: 100,
+              onZoomChange: () => undefined
+            }}
+          />
+        </HostPlatformProvider>
+      );
+    });
+
+    const workspace = container.querySelector(".md-ui-workspace");
+    expect(workspace?.classList.contains("is-file-dragging")).toBe(true);
+    expect(container.querySelector('[data-file-drop-overlay="true"]')).not.toBeNull();
   });
 });

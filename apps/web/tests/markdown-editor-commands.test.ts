@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  createMarkdownCodeBlock,
   createMarkdownTable,
   setMarkdownHeading,
   toggleMarkdownLinePrefix,
@@ -63,11 +64,32 @@ describe("Markdown 编辑器命令", () => {
     ).toBe("- [ ] 第一项\n- [ ] 第二项\n- [ ] 第三项");
   });
 
-  it("设置标题时替换现有标题级别", () => {
+  it("设置标题时替换现有标题级别并支持 level=0 恢复正文", () => {
     expect(setMarkdownHeading("## 标题\n正文", 3)).toBe(
       "### 标题\n### 正文"
     );
     expect(setMarkdownHeading("### 标题", 1)).toBe("# 标题");
+    expect(setMarkdownHeading("### 标题\n## 副标题", 0)).toBe(
+      "标题\n副标题"
+    );
+  });
+
+  it("构造独立围栏代码块并支持再次点击拆包", () => {
+    expect(createMarkdownCodeBlock("")).toEqual({
+      insert: "```\n代码\n```",
+      selectionFrom: 4,
+      selectionTo: 6
+    });
+    expect(createMarkdownCodeBlock("const a = 1;")).toEqual({
+      insert: "```\nconst a = 1;\n```",
+      selectionFrom: 4,
+      selectionTo: 16
+    });
+    expect(createMarkdownCodeBlock("```ts\nconst a = 1;\n```")).toEqual({
+      insert: "const a = 1;",
+      selectionFrom: 0,
+      selectionTo: 12
+    });
   });
 
   it("生成指定列数和总行数的 Markdown 表格", () => {

@@ -191,6 +191,40 @@ describe("分页预览协议", () => {
     ).toBe(false);
     expect(
       isPagedPreviewFrameMessage({
+        scope: PAGED_PREVIEW_MESSAGE_SCOPE,
+        type: "file-drag-enter",
+        itemCount: 2
+      })
+    ).toBe(true);
+    expect(
+      isPagedPreviewFrameMessage({
+        scope: PAGED_PREVIEW_MESSAGE_SCOPE,
+        type: "file-drag-enter",
+        itemCount: -1
+      })
+    ).toBe(false);
+    expect(
+      isPagedPreviewFrameMessage({
+        scope: PAGED_PREVIEW_MESSAGE_SCOPE,
+        type: "file-drag-leave"
+      })
+    ).toBe(true);
+    expect(
+      isPagedPreviewFrameMessage({
+        scope: PAGED_PREVIEW_MESSAGE_SCOPE,
+        type: "file-drop",
+        files: [new File(["# Hi"], "note.md", { type: "text/markdown" })]
+      })
+    ).toBe(true);
+    expect(
+      isPagedPreviewFrameMessage({
+        scope: PAGED_PREVIEW_MESSAGE_SCOPE,
+        type: "file-drop",
+        files: ["not-a-file"]
+      })
+    ).toBe(false);
+    expect(
+      isPagedPreviewFrameMessage({
         scope: "other",
         type: "ready"
       })

@@ -31,7 +31,20 @@ interface MarkdownEditorProps {
   onChange: (value: string) => void;
   onEditorReady?: (view: EditorView | null) => void;
   onScroll?: () => void;
+  /** 编辑器文档、选区或撤销栈事务变化时的通知回调 */
+  onViewUpdate?: () => void;
 }
+
+const basicSetupOptions = {
+  autocompletion: false,
+  bracketMatching: true,
+  closeBrackets: true,
+  foldGutter: false,
+  highlightActiveLine: true,
+  highlightActiveLineGutter: true,
+  lineNumbers: true,
+  searchKeymap: true
+} as const;
 
 const editorTheme = EditorView.theme({
   "&": {
@@ -83,12 +96,15 @@ export const MarkdownEditor = forwardRef<
     documentVersion,
     onChange,
     onEditorReady,
-    onScroll
+    onScroll,
+    onViewUpdate
   },
   forwardedRef
 ) {
   const codeMirrorRef = useRef<ReactCodeMirrorRef>(null);
   const viewRef = useRef<EditorView | null>(null);
+  const onViewUpdateRef = useRef(onViewUpdate);
+  onViewUpdateRef.current = onViewUpdate;
   const shortcutBindings = useMemo(
     () =>
       markdownEditorCommands.flatMap<KeyBinding>((command) =>
@@ -105,7 +121,17 @@ export const MarkdownEditor = forwardRef<
     []
   );
   const extensions = useMemo(
-    () => [markdown(), EditorView.lineWrapping, keymap.of(shortcutBindings)],
+    () => [
+      markdown(),
+      EditorView.lineWrapping,
+      keymap.of(shortcutBindings),
+      EditorView.updateListener.of((update) => {
+        // 仅在文档内容或选区实际变更时通知外部，避免配置对象重渲染触发事务死循环
+        if (update.docChanged || update.selectionSet) {
+          onViewUpdateRef.current?.();
+        }
+      })
+    ],
     [shortcutBindings]
   );
 
@@ -137,16 +163,7 @@ export const MarkdownEditor = forwardRef<
         ref={codeMirrorRef}
         value={value}
         height="100%"
-        basicSetup={{
-          autocompletion: false,
-          bracketMatching: true,
-          closeBrackets: true,
-          foldGutter: false,
-          highlightActiveLine: true,
-          highlightActiveLineGutter: true,
-          lineNumbers: true,
-          searchKeymap: true
-        }}
+        basicSetup={basicSetupOptions}
         extensions={extensions}
         theme={editorTheme}
         aria-label="Markdown 内容"

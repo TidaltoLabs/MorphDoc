@@ -29,6 +29,7 @@ export function FileDropOverlay({
   return (
     <div
       className="md-ui-file-drop-overlay"
+      data-file-drop-overlay="true"
       role="region"
       aria-live="polite"
       aria-label="拖拽打开文件提示"

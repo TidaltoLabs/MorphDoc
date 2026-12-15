@@ -372,7 +372,8 @@ export function WorkspaceShell({
       className={[
         "md-ui-workspace",
         editorOpen ? "is-editor-open" : "is-preview-focused",
-        resizing ? "is-resizing" : ""
+        resizing ? "is-resizing" : "",
+        fileDropActive ? "is-file-dragging" : ""
       ]
         .filter(Boolean)
         .join(" ")}

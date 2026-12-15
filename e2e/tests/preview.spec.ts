@@ -436,6 +436,158 @@ test("同构工作台预览优先布局、主题/特效持久化与直连打印"
   expect(errors).toEqual([]);
 });
 
+test("编辑区工具栏弹层无裁切、焦点保持与正文/代码块命令可用", async ({ page }) => {
+  const errors = collectErrors(page);
+  await openFixture(page, "gfm-basic.md");
+
+  await page.getByRole("button", { name: "编辑", exact: true }).click();
+  await expect(page.locator(".md-ui-editor-pane")).toHaveAttribute(
+    "data-editor-open",
+    "true"
+  );
+  await page.getByRole("button", { name: "显示格式工具栏", exact: true }).click();
+
+  const cmContent = page.locator(".cm-content");
+  await cmContent.click();
+  await page.keyboard.press("Meta+ArrowUp").catch(() => undefined);
+  await page.keyboard.press("Control+Home").catch(() => undefined);
+
+  // 1. 标题下拉使用 Portal 挂载且不被折叠工具栏裁切，选中后光标仍留在编辑器内
+  const headingTrigger = page.getByRole("combobox", {
+    name: "设置标题级别",
+    exact: true
+  });
+  await headingTrigger.click();
+  const headingListbox = page.getByRole("listbox", {
+    name: "设置标题级别",
+    exact: true
+  });
+  await expect(headingListbox).toBeVisible();
+  await expect(headingListbox).toHaveClass(/is-portaled/);
+  const viewport = page.viewportSize()!;
+  const listboxBox = await headingListbox.boundingBox();
+  expect(listboxBox).not.toBeNull();
+  expect(listboxBox!.height).toBeGreaterThan(180);
+  expect(listboxBox!.y + listboxBox!.height).toBeLessThanOrEqual(viewport.height);
+
+  await headingListbox.locator('[data-option-value="heading-2"]').click();
+  await expect(headingListbox).toBeHidden();
+  await expect(cmContent).toBeFocused();
+
+  // 使用「正文」恢复非标题格式
+  await headingTrigger.click();
+  await page
+    .getByRole("listbox", { name: "设置标题级别", exact: true })
+    .locator('[data-option-value="heading-0"]')
+    .click();
+  await expect(cmContent).toBeFocused();
+
+  // 2. 10x10 表格选择器完整展开在视口与工具栏之外，插入后不抢回编辑器焦点
+  const tableTrigger = page.getByRole("button", { name: "插入表格", exact: true });
+  await tableTrigger.click();
+  const tableDialog = page.getByRole("dialog", { name: "选择表格尺寸", exact: true });
+  await expect(tableDialog).toBeVisible();
+  await expect(tableDialog).toHaveClass(/is-portaled/);
+  const panelBox = await tableDialog.boundingBox();
+  const lastCellBox = await tableDialog
+    .locator('[data-table-size="10x10"]')
+    .boundingBox();
+  expect(panelBox).not.toBeNull();
+  expect(lastCellBox).not.toBeNull();
+  expect(panelBox!.x + panelBox!.width).toBeLessThanOrEqual(viewport.width);
+  expect(lastCellBox!.x + lastCellBox!.width).toBeLessThanOrEqual(
+    panelBox!.x + panelBox!.width
+  );
+
+  await tableDialog.locator('[data-table-size="3x3"]').click();
+  await expect(tableDialog).toBeHidden();
+  await expect(cmContent).toBeFocused();
+  await expect(cmContent).toContainText("| 列 1 | 列 2 | 列 3 |");
+
+  // 3. 事务监听驱动撤销按钮立即可用
+  await expect(page.getByRole("button", { name: "撤销", exact: true })).toBeEnabled();
+  expect(errors).toEqual([]);
+});
+
+test("将文件拖入预览 iframe 上方唤醒全局遮罩并安全打开文档", async ({ page }) => {
+  const errors = collectErrors(page);
+  await openFixture(page, "gfm-basic.md");
+
+  const initialUrl = page.url();
+  const frameHandle = await page
+    .locator('iframe[title="文档内容预览"]')
+    .elementHandle();
+  const frame = await frameHandle?.contentFrame();
+  expect(frame).not.toBeNull();
+
+  // 1. 直接在预览 iframe 内触发带文件载荷的 dragenter，唤醒父窗口全局遮罩并阻止穿透
+  await frame!.evaluate(() => {
+    const dt = new DataTransfer();
+    dt.items.add(new File(["# 预览直拖标题\n\n来自预览区的拖入内容"], "preview-dropped.md", {
+      type: "text/markdown"
+    }));
+    document.body.dispatchEvent(
+      new DragEvent("dragenter", {
+        bubbles: true,
+        cancelable: true,
+        dataTransfer: dt
+      })
+    );
+  });
+
+  const overlay = page.locator('[data-file-drop-overlay="true"]');
+  await expect(overlay).toBeVisible();
+  await expect(page.locator(".md-ui-workspace")).toHaveClass(/is-file-dragging/);
+
+  // 2. 在全局遮罩上释放 .md 文件：遮罩收起、页面未导航离开、新文档成功载入预览
+  const renderedBeforeDrop = await renderedCount(page);
+  await overlay.evaluate((node) => {
+    const dt = new DataTransfer();
+    dt.items.add(
+      new File(
+        ["# 预览直拖标题\n\n来自预览区的拖入内容"],
+        "preview-dropped.md",
+        { type: "text/markdown" }
+      )
+    );
+    node.dispatchEvent(
+      new DragEvent("drop", {
+        bubbles: true,
+        cancelable: true,
+        dataTransfer: dt
+      })
+    );
+  });
+
+  await waitForPreviewSettled(page, renderedBeforeDrop);
+  await expect(overlay).toBeHidden();
+  expect(page.url()).toBe(initialUrl);
+  await expect(page.locator(".md-ui-titlebar__doc-name")).toContainText(
+    "preview-dropped.md"
+  );
+  await expect(previewFrame(page).locator(".pagedjs_page").first()).toContainText(
+    "预览直拖标题"
+  );
+
+  // 3. 若在预览 iframe 内极快松手拖入非 .md 文件，也应被兜底拦截并弹出错误 Toast
+  await frame!.evaluate(() => {
+    const dt = new DataTransfer();
+    dt.items.add(new File(["plain"], "bad-note.txt", { type: "text/plain" }));
+    document.body.dispatchEvent(
+      new DragEvent("drop", {
+        bubbles: true,
+        cancelable: true,
+        dataTransfer: dt
+      })
+    );
+  });
+
+  await expect(page.locator(".md-ui-toast")).toContainText("不支持的文件格式");
+  await expect(page.locator(".md-ui-toast")).toContainText("bad-note.txt");
+  expect(page.url()).toBe(initialUrl);
+  expect(errors).toEqual([]);
+});
+
 test("恶意输入不会在页面或预览帧中执行脚本", async ({ page }) => {
     await openFixture(page, "security-xss.md");
 

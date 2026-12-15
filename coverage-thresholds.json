@@ -14,10 +14,10 @@
       "branches": 60
     },
     "web": {
-      "lines": 52,
+      "lines": 53,
       "statements": 52,
       "functions": 55,
-      "branches": 49
+      "branches": 50
     },
     "web-server": {
       "lines": 87,
@@ -32,10 +32,10 @@
       "branches": 36
     },
     "ui": {
-      "lines": 64,
-      "statements": 63,
-      "functions": 52,
-      "branches": 53
+      "lines": 66,
+      "statements": 65,
+      "functions": 54,
+      "branches": 58
     }
   }
 }
