@@ -17,6 +17,7 @@ import {
   beginPreviewFrameRender,
   completePreviewFrameRender
 } from "./preview-frame-visibility";
+import { hasDraggedFiles } from "./file-drop";
 import { withHiddenWindowAnimationFrames } from "./hidden-window-animation-frame";
 
 function getPreviewRoot() {
@@ -231,6 +232,75 @@ document.addEventListener(
     });
   },
   { passive: false }
+);
+
+// 预览页面占主要视窗面积，必须拦截文件拖拽默认打开行为并立即唤醒父窗口全局遮罩
+window.addEventListener(
+  "dragenter",
+  (event) => {
+    if (!hasDraggedFiles(event.dataTransfer)) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    post({
+      scope: PAGED_PREVIEW_MESSAGE_SCOPE,
+      type: "file-drag-enter",
+      itemCount: event.dataTransfer?.items?.length ?? event.dataTransfer?.files?.length ?? 0
+    });
+  },
+  { capture: true }
+);
+
+window.addEventListener(
+  "dragover",
+  (event) => {
+    if (!hasDraggedFiles(event.dataTransfer)) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = "copy";
+    }
+  },
+  { capture: true }
+);
+
+window.addEventListener(
+  "dragleave",
+  (event) => {
+    const outOfFrame =
+      event.relatedTarget === null &&
+      (event.clientX <= 0 ||
+        event.clientY <= 0 ||
+        event.clientX >= window.innerWidth ||
+        event.clientY >= window.innerHeight);
+    if (outOfFrame) {
+      post({
+        scope: PAGED_PREVIEW_MESSAGE_SCOPE,
+        type: "file-drag-leave"
+      });
+    }
+  },
+  { capture: true }
+);
+
+window.addEventListener(
+  "drop",
+  (event) => {
+    if (!hasDraggedFiles(event.dataTransfer)) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    post({
+      scope: PAGED_PREVIEW_MESSAGE_SCOPE,
+      type: "file-drop",
+      files: Array.from(event.dataTransfer?.files ?? [])
+    });
+  },
+  { capture: true }
 );
 
 post({

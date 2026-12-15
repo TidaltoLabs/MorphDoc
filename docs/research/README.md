@@ -2,9 +2,11 @@
 title: MorphDoc 调研索引
 type: index
 status: active
-updated: 2026-12-05
+updated: 2026-12-15
 ---
 
 # MorphDoc 调研索引
 
-- [[01-rendering-package-baseline]] 记录独立渲染包需要匹配的历史证据。
+| 编号与文档 | 状态 | 结论摘要 |
+| --- | --- | --- |
+| [[01-rendering-package-baseline]] | `accepted` | 固定独立渲染包必须匹配的 14 套主题样式、分页行为、PDF/DOCX 兼容性历史基线 |

@@ -405,7 +405,8 @@
   transition: none !important;
 }
 
-.md-ui-workspace.is-resizing .md-ui-preview-stage iframe {
+.md-ui-workspace.is-resizing .md-ui-preview-stage iframe,
+.md-ui-workspace.is-file-dragging .md-ui-preview-stage iframe {
   pointer-events: none;
 }
 
@@ -1043,6 +1044,14 @@
   gap: 8px;
 }
 
+.md-ui-table-popover__panel.is-portaled {
+  position: fixed;
+  top: auto;
+  bottom: auto;
+  left: auto;
+  z-index: 100;
+}
+
 .md-ui-table-popover__head {
   display: flex;
   align-items: center;
@@ -1081,7 +1090,7 @@
 
 .md-ui-table-popover__hint {
   font-size: 11px;
-  color: var(--md-ui-fg-muted);
+  color: var(--md-ui-fg-secondary);
 }
 
 .md-ui-input:disabled {
@@ -1569,14 +1578,15 @@
 .md-ui-file-drop-overlay {
   position: fixed;
   inset: 0;
-  z-index: 90;
+  z-index: 110;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px;
   background: var(--md-ui-bg-backdrop);
   backdrop-filter: var(--md-ui-glass-blur);
-  pointer-events: none;
+  /* 必须接管指针事件，确保拖入遮罩后不会穿透到底层预览 iframe */
+  pointer-events: auto;
   animation: md-ui-pop-in var(--md-ui-duration-fast) var(--md-ui-ease-standard);
 }
 
@@ -1598,6 +1608,8 @@
   background: var(--md-ui-glass-bg-strong);
   box-shadow: var(--md-ui-glass-highlight), var(--md-ui-shadow-popover);
   color: var(--md-ui-fg-primary);
+  /* 卡片自身不拦截指针，避免鼠标经过卡片边界时触发多余 dragleave 抖动 */
+  pointer-events: none;
 }
 
 .md-ui-file-drop-card__icon {

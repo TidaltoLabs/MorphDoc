@@ -51,11 +51,14 @@ function preserveSelection(event: MouseEvent<HTMLElement>) {
   event.preventDefault();
 }
 
-const headingOptions = [1, 2, 3, 4, 5, 6].map((level) => ({
-  value: `heading-${level}`,
-  label: `H${level}`,
-  description: `${level} 级标题`
-}));
+const headingOptions = [
+  { value: "heading-0", label: "正文", description: "清除标题格式" },
+  ...[1, 2, 3, 4, 5, 6].map((level) => ({
+    value: `heading-${level}`,
+    label: `H${level}`,
+    description: `${level} 级标题`
+  }))
+];
 
 /**
  * 紧凑型 Markdown 格式工具栏，保持原有无障碍 role 与分组结构。
@@ -78,8 +81,10 @@ export function MarkdownToolbar({
         <Select
           ariaLabel="设置标题级别"
           density="sm"
-          placement="bottom"
-          popoverMinWidth={112}
+          placement="auto"
+          preserveFocus
+          popoverMinWidth={128}
+          popoverMaxHeight={380}
           value=""
           placeholder="标题"
           disabled={!enabled}

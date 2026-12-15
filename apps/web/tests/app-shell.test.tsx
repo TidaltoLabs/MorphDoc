@@ -545,4 +545,60 @@ describe("Web 同构工作台外壳集成测试", () => {
     expect(container.textContent).toContain("note.txt");
     expect(container.textContent).toContain("dropped-doc.md");
   });
+
+  it("预览 iframe 转发的文件拖拽消息可唤醒全局遮罩并兜底打开 Markdown", async () => {
+    await act(async () => {
+      root.render(<App />);
+    });
+    await flushUi(320);
+
+    const frame = container.querySelector<HTMLIFrameElement>(
+      'iframe[title="文档内容预览"]'
+    );
+    expect(frame?.contentWindow).not.toBeNull();
+
+    await act(async () => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          origin: window.location.origin,
+          source: frame?.contentWindow ?? null,
+          data: {
+            scope: "morphdoc:paged-preview",
+            type: "file-drag-enter",
+            itemCount: 2
+          }
+        })
+      );
+    });
+    expect(container.querySelector(".md-ui-file-drop-overlay")).not.toBeNull();
+    expect(
+      container
+        .querySelector(".md-ui-workspace")
+        ?.classList.contains("is-file-dragging")
+    ).toBe(true);
+
+    const droppedFromFrame = new File(["# 预览区直拖\n\n成功"], "frame-drop.md", {
+      type: "text/markdown"
+    });
+    Object.defineProperty(droppedFromFrame, "text", {
+      value: async () => "# 预览区直拖\n\n成功"
+    });
+    await act(async () => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          origin: window.location.origin,
+          source: frame?.contentWindow ?? null,
+          data: {
+            scope: "morphdoc:paged-preview",
+            type: "file-drop",
+            files: [droppedFromFrame]
+          }
+        })
+      );
+    });
+    await flushUi();
+
+    expect(container.querySelector(".md-ui-file-drop-overlay")).toBeNull();
+    expect(container.textContent).toContain("frame-drop.md");
+  });
 });

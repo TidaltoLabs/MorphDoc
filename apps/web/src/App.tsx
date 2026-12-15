@@ -219,6 +219,7 @@ export function App() {
   const [markdown, setMarkdown] = useState(initialMarkdown);
   const [editorDocumentVersion, setEditorDocumentVersion] = useState(0);
   const [editorView, setEditorView] = useState<EditorView | null>(null);
+  const [editorStateVersion, setEditorStateVersion] = useState(0);
   const [editorOpen, setEditorOpen] = useState(startsWithBlankMarkdown);
   const [editorWidthRatio, setEditorWidthRatio] =
     useState<number>(loadEditorWidthRatio);
@@ -295,10 +296,28 @@ export function App() {
   const printHandlerRef = useRef<() => Promise<void>>(async () => undefined);
   const printThumbnailAbortRef = useRef<AbortController | null>(null);
   const dragDepthRef = useRef(0);
+  const fileDropActiveRef = useRef(false);
   const dropHandlerRef = useRef<
-    (files: FileList | null | undefined) => Promise<void>
+    (files: FileList | readonly File[] | null | undefined) => Promise<void>
   >(async () => undefined);
   documentDirtyRef.current = documentDirty;
+
+  const activateFileDrop = useCallback((itemCount = 0) => {
+    fileDropActiveRef.current = true;
+    setFileDropActive(true);
+    setFileDropHint(
+      itemCount > 1
+        ? `检测到 ${itemCount} 个拖入项目，将打开第一个 .md / .markdown 文件`
+        : undefined
+    );
+  }, []);
+
+  const resetFileDrop = useCallback(() => {
+    dragDepthRef.current = 0;
+    fileDropActiveRef.current = false;
+    setFileDropActive(false);
+    setFileDropHint(undefined);
+  }, []);
 
   const dismissExportToast = useCallback(
     () => setExportToast(null),
@@ -319,25 +338,17 @@ export function App() {
   }, [uiEffects]);
 
   useEffect(() => {
-    const resetDragState = () => {
-      dragDepthRef.current = 0;
-      setFileDropActive(false);
-      setFileDropHint(undefined);
-    };
-
     const handleDragEnter = (event: DragEvent) => {
       if (!hasDraggedFiles(event.dataTransfer)) {
         return;
       }
       event.preventDefault();
       dragDepthRef.current += 1;
-      setFileDropActive(true);
-      const itemCount = event.dataTransfer?.items?.length ?? 0;
-      setFileDropHint(
-        itemCount > 1
-          ? `检测到 ${itemCount} 个拖入项目，将打开第一个 .md / .markdown 文件`
-          : undefined
-      );
+      const itemCount =
+        event.dataTransfer?.items?.length ??
+        event.dataTransfer?.files?.length ??
+        0;
+      activateFileDrop(itemCount);
     };
 
     const handleDragOver = (event: DragEvent) => {
@@ -348,48 +359,70 @@ export function App() {
       if (event.dataTransfer) {
         event.dataTransfer.dropEffect = "copy";
       }
-      if (!fileDropActive) {
-        setFileDropActive(true);
+      if (!fileDropActiveRef.current) {
+        activateFileDrop(
+          event.dataTransfer?.items?.length ??
+            event.dataTransfer?.files?.length ??
+            0
+        );
       }
     };
 
     const handleDragLeave = (event: DragEvent) => {
-      if (dragDepthRef.current <= 0) {
+      if (!fileDropActiveRef.current && dragDepthRef.current <= 0) {
         return;
       }
       dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
-      if (
-        dragDepthRef.current === 0 ||
-        (event.clientX <= 0 && event.clientY <= 0)
-      ) {
-        resetDragState();
+      const leftViewport =
+        event.relatedTarget === null &&
+        (event.clientX <= 0 ||
+          event.clientY <= 0 ||
+          event.clientX >= window.innerWidth ||
+          event.clientY >= window.innerHeight);
+      // 从父元素移入预览 iframe 时 client 坐标仍在视口内，交由子帧协同接管，不误关遮罩
+      if (leftViewport || dragDepthRef.current === 0) {
+        resetFileDrop();
       }
     };
 
     const handleDrop = (event: DragEvent) => {
       if (!hasDraggedFiles(event.dataTransfer)) {
-        resetDragState();
+        resetFileDrop();
         return;
       }
       event.preventDefault();
       const files = event.dataTransfer?.files;
-      resetDragState();
+      resetFileDrop();
       void dropHandlerRef.current(files);
     };
 
-    window.addEventListener("dragenter", handleDragEnter);
-    window.addEventListener("dragover", handleDragOver);
-    window.addEventListener("dragleave", handleDragLeave);
-    window.addEventListener("drop", handleDrop);
-    window.addEventListener("blur", resetDragState);
-    return () => {
-      window.removeEventListener("dragenter", handleDragEnter);
-      window.removeEventListener("dragover", handleDragOver);
-      window.removeEventListener("dragleave", handleDragLeave);
-      window.removeEventListener("drop", handleDrop);
-      window.removeEventListener("blur", resetDragState);
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && fileDropActiveRef.current) {
+        resetFileDrop();
+      }
     };
-  }, [fileDropActive]);
+
+    window.addEventListener("dragenter", handleDragEnter, { capture: true });
+    window.addEventListener("dragover", handleDragOver, { capture: true });
+    window.addEventListener("dragleave", handleDragLeave, { capture: true });
+    window.addEventListener("drop", handleDrop, { capture: true });
+    window.addEventListener("dragend", resetFileDrop, { capture: true });
+    window.addEventListener("blur", resetFileDrop);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("dragenter", handleDragEnter, {
+        capture: true
+      });
+      window.removeEventListener("dragover", handleDragOver, { capture: true });
+      window.removeEventListener("dragleave", handleDragLeave, {
+        capture: true
+      });
+      window.removeEventListener("drop", handleDrop, { capture: true });
+      window.removeEventListener("dragend", resetFileDrop, { capture: true });
+      window.removeEventListener("blur", resetFileDrop);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [activateFileDrop, resetFileDrop]);
 
   useEffect(() => {
     let active = true;
@@ -848,6 +881,24 @@ export function App() {
         const deltaY = event.data.deltaY;
         setPreviewZoom((current) => clampZoomPercent(current, deltaY));
         setZoomHudTrigger((trigger) => trigger + 1);
+        return;
+      }
+
+      if (event.data.type === "file-drag-enter") {
+        activateFileDrop(event.data.itemCount);
+        return;
+      }
+
+      if (event.data.type === "file-drag-leave") {
+        if (dragDepthRef.current <= 0) {
+          resetFileDrop();
+        }
+        return;
+      }
+
+      if (event.data.type === "file-drop") {
+        resetFileDrop();
+        void dropHandlerRef.current(event.data.files);
         return;
       }
 
@@ -1388,7 +1439,9 @@ export function App() {
     }
   }
 
-  async function handleDroppedFiles(files: FileList | null | undefined) {
+  async function handleDroppedFiles(
+    files: FileList | readonly File[] | null | undefined
+  ) {
     const picked = pickDroppedMarkdownFile(files);
     if (!picked.file) {
       setExportToast({
@@ -1993,7 +2046,7 @@ export function App() {
       }
     }
     return resultMap;
-  }, [editorView, markdown]);
+  }, [editorView, editorStateVersion]);
 
   const docxDisabledReason = !markdown.trim()
     ? "文档内容为空"
@@ -2150,6 +2203,9 @@ export function App() {
               documentVersion={editorDocumentVersion}
               onChange={setMarkdown}
               onEditorReady={setEditorView}
+              onViewUpdate={() =>
+                setEditorStateVersion((version) => version + 1)
+              }
               onScroll={() => synchronizeScroll("editor")}
             />
           }

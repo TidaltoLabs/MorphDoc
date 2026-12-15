@@ -1,3 +1,10 @@
+---
+title: Pandoc 运行时与分发规范
+type: guide
+status: active
+updated: 2026-12-15
+---
+
 # Pandoc 运行时与分发规范
 
 状态：`v0.6.0` 阶段 2 冻结，Desktop 内置运行时已实现。

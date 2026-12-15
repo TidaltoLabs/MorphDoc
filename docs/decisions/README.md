@@ -2,11 +2,13 @@
 title: MorphDoc 决策索引
 type: index
 status: active
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 # MorphDoc 决策索引
 
-- [[D1-independent-rendering-repositories]] 记录三仓拆分、联调与正式接入顺序。
-- [[D2-markdown-kit-workspace]] 记录将 6 个公用子模块从 MorphDoc 迁出至独立协同总仓 `TidaltoLabs/markdown-kit`。
-- [[D3-storybook-first-ui-design-system]] 记录建设 `brand/` 与 `@tidaltolabs/morphdoc-ui`、确立「Storybook 设计先行」同构 UI 开发范式。
+| 编号与文档 | 状态 | 核心决策摘要 |
+| --- | --- | --- |
+| [[D1-independent-rendering-repositories]] | `accepted` | 主题、分页与 PDF 拆分为独立仓库，先子模块联调再按锁文件消费正式 npm 包 |
+| [[D2-markdown-kit-workspace]] | `accepted` | 将 6 个公共子模块统一迁出至协同总仓 `TidaltoLabs/markdown-kit`，MorphDoc 彻底去子模块化 |
+| [[D3-storybook-first-ui-design-system]] | `accepted` | 设立 `brand/` 与 `@tidaltolabs/morphdoc-ui`，确立「Storybook 设计先行」同构 UI 开发范式 |

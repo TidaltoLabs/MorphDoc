@@ -49,7 +49,7 @@ updated: 2026-12-15
 
 | 文件与位置 | 现象 | 保留理由 |
 | --- | --- | --- |
-| `docs/research/01-rendering-package-baseline.md`、`docs/milestones/M01-*`、`M02-*`、`docs/decisions/D1-*`、`D2-*`、`docs/V0.6.0_*.md` | 仍记录拆分早期子模块、Paged.js 独立包与早期目录结构 | 属于合法的历史决策/调研/里程碑存档，改写会破坏可追溯性；最新边界已由 `D2`、`A1` 第 14 节及 `D3`/`A2` 覆盖 |
+| `docs/research/01-rendering-package-baseline.md`、`docs/milestones/M01-*`、`M02-*`、`docs/decisions/D1-*`、`D2-*`、`docs/archive/V0.6.*.md`（原位于 `docs/` 根） | 仍记录拆分早期子模块、Paged.js 独立包与早期目录结构 | 属于合法的历史决策/调研/里程碑存档，改写会破坏可追溯性；最新边界已由 `D2`、`A1` 第 14 节及 `D3`/`A2` 覆盖 |
 | `README.md` 正文 `![标题](地址)` | 机械脚本将其误识为 Markdown 链接 | 处于行内反引号代码示例内，属工具正则误报 |
 
 ---

@@ -2,7 +2,7 @@
 /**
  * 本地 CI 套件：在提交或推送前，按与 GitHub Actions 一致的顺序执行核心检查。
  *
- * 步骤依次为：空白检查、依赖安装、类型检查、单元测试、生产构建。
+ * 步骤依次为：空白检查、依赖安装、类型检查、单元测试、生产构建、Storybook 静态构建。
  * 任一步骤失败立即终止并以非零状态退出，便于接入 Git hook。
  *
  * 用法：
@@ -10,7 +10,7 @@
  *   node scripts/ci-local.mjs --skip=build    跳过指定步骤，多个以逗号分隔
  *   node scripts/ci-local.mjs --list          仅列出可用步骤
  *
- * 步骤标识：whitespace、install、typecheck、test、build。
+ * 步骤标识：whitespace、install、typecheck、test、build、storybook。
  *
  * 脚本不假设固定 Shell：Windows 下 pnpm 是 .cmd 包装脚本，需要经由 shell 启动，
  * 其余平台直接启动；传给子进程的参数均为固定常量，不拼接外部输入。
@@ -91,7 +91,8 @@ const steps = [
   { id: "install", title: "依赖安装检查", execute: installDependencies },
   { id: "typecheck", title: "类型检查", execute: () => run("pnpm", ["run", "typecheck"]) },
   { id: "test", title: "单元测试", execute: () => run("pnpm", ["test"]) },
-  { id: "build", title: "生产构建", execute: () => run("pnpm", ["run", "build"]) }
+  { id: "build", title: "生产构建", execute: () => run("pnpm", ["run", "build"]) },
+  { id: "storybook", title: "Storybook 静态构建", execute: () => run("pnpm", ["run", "build:storybook"]) }
 ];
 
 /**

@@ -1,3 +1,10 @@
+---
+title: 发版规则
+type: guide
+status: active
+updated: 2026-12-15
+---
+
 # 发版规则
 
 ## 变更日志与发布说明
@@ -37,17 +44,17 @@ release/v<version>/
 ├── MorphDoc-<version>-x86_64.zip
 ├── MorphDoc-<version>-arm64.dmg
 ├── MorphDoc-<version>-x64.dmg
-├── MorphDoc-Web-<version>-image.tar.gz
 ├── MorphDoc-Web-<version>-deploy.zip
 ├── manifest.json
 ├── SHA256SUMS.txt
 └── RELEASE-NOTES.md
 ```
 
-Docker 镜像必须通过 `docker save` 导出并使用 gzip 压缩。Web 部署 ZIP 必须
-包含 Compose、Nginx、环境变量示例和离线加载说明。`manifest.json` 记录
-版本、Git 提交、镜像 ID、文件大小和 SHA-256；`SHA256SUMS.txt` 用于分发后
-独立校验。
+容器镜像随 Release 流水线多架构（`linux/amd64` + `linux/arm64`）直推至
+`ghcr.io/tidaltolabs/morphdoc:<version>`（正式版同步维护 `:latest`）。Web 部署 ZIP
+包含 Compose、Nginx、环境变量示例和部署说明。`manifest.json`（`schemaVersion: 2`）
+记录版本、Git 提交、镜像地址与支持平台、文件大小和 SHA-256；`SHA256SUMS.txt` 用于
+分发后独立校验。
 
 ## 正式字体资产
 
@@ -71,12 +78,12 @@ TTF、OTF、WOFF 和 WOFF2 资产直接以普通 Git 对象入库，不使用 Gi
 3. 以 `release:` 前缀提交发布提交，通过 Pull Request 以 Squash 合并到 `main`。
 4. 在发布分支上手动运行一次演练。演练中的镜像冒烟验收与归集必须通过，并核对演练产物的 `SHA256SUMS.txt`。
 5. 在合并后的发布提交上创建 annotated tag `v<version>`，说明与该提交正文一致，然后推送。Prepare 发布门禁通过后，Release 工作流构建、归集并发布。
-6. 核对已发布的 Release：资产与 `SHA256SUMS.txt`、`manifest.json` 中的提交与镜像 ID，并加载离线镜像执行冒烟验收。
+6. 核对已发布的 Release：8 项资产与 `SHA256SUMS.txt`、`manifest.json` 中的提交与 `ghcr.io/tidaltolabs/morphdoc:<version>` 多架构镜像状态，并确认容器冒烟验收记录。
 
 需要在本地归集核对时，可以执行下面的命令。正式产物由 Release 工作流生成，本地归集结果不发布：
 
 ```text
-pnpm run release:stage -- --version <version> --image morphdoc:v<version>
+pnpm run release:stage -- --version <version> --image ghcr.io/tidaltolabs/morphdoc:<version>
 ```
 
 安装器公开分发前应完成 Authenticode 签名；未签名产物只能按发布风险规则分发。

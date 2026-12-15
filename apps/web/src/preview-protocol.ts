@@ -57,6 +57,20 @@ export type PagedPreviewFrameMessage =
       scope: typeof PAGED_PREVIEW_MESSAGE_SCOPE;
       type: "zoom-wheel";
       deltaY: number;
+    }
+  | {
+      scope: typeof PAGED_PREVIEW_MESSAGE_SCOPE;
+      type: "file-drag-enter";
+      itemCount: number;
+    }
+  | {
+      scope: typeof PAGED_PREVIEW_MESSAGE_SCOPE;
+      type: "file-drag-leave";
+    }
+  | {
+      scope: typeof PAGED_PREVIEW_MESSAGE_SCOPE;
+      type: "file-drop";
+      files: File[];
     };
 
 /** 构造发往预览 iframe 的渲染请求消息 */
@@ -105,15 +119,43 @@ export function isPagedPreviewFrameMessage(
   const candidate = value as Partial<PagedPreviewFrameMessage>;
   if (
     candidate.scope !== PAGED_PREVIEW_MESSAGE_SCOPE ||
-    !["ready", "link", "rendering", "rendered", "error", "zoom-wheel"].includes(
-      candidate.type ?? ""
-    )
+    ![
+      "ready",
+      "link",
+      "rendering",
+      "rendered",
+      "error",
+      "zoom-wheel",
+      "file-drag-enter",
+      "file-drag-leave",
+      "file-drop"
+    ].includes(candidate.type ?? "")
   ) {
     return false;
   }
 
-  if (candidate.type === "ready") {
+  if (candidate.type === "ready" || candidate.type === "file-drag-leave") {
     return true;
+  }
+
+  if (candidate.type === "file-drag-enter") {
+    return (
+      typeof candidate.itemCount === "number" &&
+      Number.isInteger(candidate.itemCount) &&
+      candidate.itemCount >= 0
+    );
+  }
+
+  if (candidate.type === "file-drop") {
+    return (
+      Array.isArray(candidate.files) &&
+      candidate.files.every(
+        (item) =>
+          Boolean(item) &&
+          typeof item === "object" &&
+          typeof (item as Partial<File>).name === "string"
+      )
+    );
   }
 
   if (candidate.type === "zoom-wheel") {

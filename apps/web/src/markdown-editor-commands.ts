@@ -292,6 +292,39 @@ export function insertMarkdownTable(
   });
 }
 
+/**
+ * 构造独立围栏代码块编辑，自动保证块前后空行分隔；若已选中完整围栏块则还原为纯内容。
+ *
+ * @param selectedText 当前选中文本
+ * @param range 可选：当前选区范围
+ * @param state 可选：编辑器状态
+ * @returns 替换文本与目标选区偏移
+ */
+export function createMarkdownCodeBlock(
+  selectedText: string,
+  range?: SelectionRange,
+  state?: EditorState
+): MarkdownTextEdit {
+  const fencedMatch = selectedText.match(/^```[^\n]*\n([\s\S]*?)\n```$/u);
+  if (fencedMatch) {
+    const unwrapped = fencedMatch[1] ?? "";
+    return {
+      insert: unwrapped,
+      selectionFrom: 0,
+      selectionTo: unwrapped.length
+    };
+  }
+
+  const innerContent = selectedText || "代码";
+  const fenced = `\`\`\`\n${innerContent}\n\`\`\``;
+  const block = insertMarkdownBlock(fenced, range, state);
+  return {
+    insert: block.insert,
+    selectionFrom: block.selectionFrom + 4,
+    selectionTo: block.selectionFrom + 4 + innerContent.length
+  };
+}
+
 function createInlineCommand(
   id: string,
   label: string,
@@ -411,13 +444,8 @@ const blockCommands: MarkdownEditorCommand[] = [
     label: "代码块",
     toolbarLabel: "代码块",
     execute: ({ view }) =>
-      replaceSelections(view, (selectedText) =>
-        wrapMarkdownSelection(
-          selectedText,
-          "```\n",
-          "\n```",
-          "code"
-        )
+      replaceSelections(view, (selectedText, range, state) =>
+        createMarkdownCodeBlock(selectedText, range, state)
       )
   },
   createLineCommand("quote", "引用", "❞", "quote"),
@@ -465,20 +493,15 @@ const insertCommands: MarkdownEditorCommand[] = [
 ];
 
 const headingCommands = Array.from(
-  { length: 6 },
-  (_, index): MarkdownEditorCommand => {
-    const level = index + 1;
-    return {
-      id: `heading-${level}`,
-      group: "block",
-      label: `${level} 级标题`,
-      toolbarLabel: `H${level}`,
-      execute: ({ view }) =>
-        editSelectedLines(view, (text) =>
-          setMarkdownHeading(text, level)
-        )
-    };
-  }
+  { length: 7 },
+  (_, level): MarkdownEditorCommand => ({
+    id: `heading-${level}`,
+    group: "block",
+    label: level === 0 ? "正文" : `${level} 级标题`,
+    toolbarLabel: level === 0 ? "正文" : `H${level}`,
+    execute: ({ view }) =>
+      editSelectedLines(view, (text) => setMarkdownHeading(text, level))
+  })
 );
 
 export const markdownEditorCommands: readonly MarkdownEditorCommand[] =

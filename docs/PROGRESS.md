@@ -1,6 +1,21 @@
+---
+title: 墨呈实时进度与交接日志
+type: progress
+status: active
+updated: 2026-12-15
+---
+
 # 墨呈进度
 
 最后更新：2026-12-15
+
+## v0.8.1 维护版发布：预览区拖拽与工具栏弹层修复及工程化收口（2026-12-15）
+
+- **预览区文件拖拽全局遮罩修复**：修正 `.md-ui-file-drop-overlay` 为 `pointer-events: auto` 并在 `WorkspaceShell` 拖拽态禁用预览 `iframe` 指针穿透；扩展 `preview-protocol.ts` 与 `paged-preview-frame.ts` 拦截子帧 `dragenter`/`dragover`/`drop` 唤醒全局遮罩并兜底转发文件载荷，消除 Web 端浏览器直开文件与桌面端禁用符号问题。
+- **编辑区工具栏弹层裁切、焦点与命令修复**：将 `Select` 与 `MarkdownTablePopover` 升级为就近挂载至 `.md-ui-root` 的 `fixed` Portal 浮层（防视口碰撞裁切，标题下拉 `popoverMaxHeight=380` 完整展示正文 + `H1`–`H6`），修复提交选项/表格后抢走 CodeMirror 焦点的问题；补充「正文（清除标题）」命令、独立围栏 `createMarkdownCodeBlock` 与 `EditorView.updateListener` 实时撤销/重做状态同步，提升暗色浮层副文案对比度。
+- **工程化规约与自动化门禁**：更新 `AGENTS.md`（frontmatter、`§6.6 明确不做的事`、`§10 工程文档与里程碑治理`）与 `ROADMAP.md`；将 `v0.6.0`/`v0.6.1` 历史文档 `git mv` 归档至 `docs/archive/`，重构 `docs/README.md` 及各目录索引并校准 `WORKFLOW.md`/`RELEASE.md`；新增 `scripts/docs-check.mjs`（`pnpm run docs:check`）纳入 `pnpm test`，将 `pnpm run build:storybook` 并入 `scripts/ci-local.mjs` 与 `.github/workflows/ci.yml` 的 `Build` 任务。
+- **全量验证与发版归档**：`pnpm run ci:local`（6 项）、`pnpm run docs:check`（48 份文档零死链）、`node scripts/version.mjs check --tag v0.8.1 --release`、`pnpm run test:coverage`（棘轮更新 `ui` 行 `67.39%`/`59.03%`、`web` 行 `54.39%`/`51.37%`）、Playwright E2E（`125 passed, 7 skipped`）与 Storybook 双主题实机复验全部通过，完整记录见 [v0.8.1 发行说明](releases/v0.8.1.md)。
+- **下一阶段入口**：`v0.8.1` 收口发版后立即启动 `M04`（`0.9.0`）规划与前置调研（滚动绑定、工具栏与搜索/大纲升级、Front Matter / Mermaid / ECharts / KaTeX 四大双栏可视化工作室、剪贴板贴图、预览双击定位及 Storybook P1/P2 视觉优化）。
 
 ## v0.8.0 正式发布：极简公有底座与徽墨黛青同构工作台（2026-12-15）
 
@@ -493,7 +508,7 @@ Web/Compose 发布仍保持 `v0.4.1`。
 `reference.docx` 和 Chromium/Electron 高分辨率 PNG 媒体管线，不引入
 Python；左侧编辑器计划升级为 CodeMirror 6，并通过项目自有命令注册层
 支持基础工具栏及后续 Front Matter、ECharts YAML 工具扩展。完整设计与
-验收门禁见 [v0.6.0 设计文档](V0.6.0_DESIGN.md)。
+验收门禁见 [v0.6.0 设计文档](archive/V0.6.0_DESIGN.md)。
 
 `v0.6.1` 已冻结为 DOCX 视觉一致性和发布门禁修复版本。发布后复核确认
 `v0.6.0` 的 14 主题矩阵主要验证 CSS 槽位、OOXML 结构和样式存在性，
@@ -501,7 +516,7 @@ Python；左侧编辑器计划升级为 CodeMirror 6，并通过项目自有命�
 failure 还被外层白名单过滤，导致报告失败时总门禁仍可通过。`v0.6.1`
 要求四套独立封面执行 Chromium、Word、WPS 整页硬门禁，正文改为跨页
 无关的语义块局部视觉门禁，并对字体真实解析、嵌入和发布后三条生产链路
-建立阻断验收。完整范围见 [v0.6.1 设计文档](V0.6.1_DESIGN.md)。
+建立阻断验收。完整范围见 [v0.6.1 设计文档](archive/V0.6.1_DESIGN.md)。
 
 `v0.6.1` 最终视觉矩阵已完成：14 套内置主题 × 纵横两个方向 × 主题默认、
 标准、紧凑、宽松、非对称装订五组页边距共 140 个场景全部通过，阻断失败
@@ -633,7 +648,7 @@ PDF，并逐页检查 22 个页面。审计同时确认当前实现尚未达到�
 门禁：4 套独立封面均未生成，8 套结构化主题的 Front Matter 未完整进入
 Word，6 套主题存在重复标题，所有表格仍为自动收缩宽度，暗标和经典黑白
 主题存在错误的蓝色样式。完整结论见
-[DOCX 全主题视觉与结构审计](V0.6.0_DOCX_THEME_AUDIT.md)，统一复现命令
+[DOCX 全主题视觉与结构审计](archive/V0.6.0_DOCX_THEME_AUDIT.md)，统一复现命令
 为 `pnpm run verify:docx-themes`。
 
 下一阶段已冻结为建立独立 `packages/docx-theme-engine`：通过标准语义
@@ -740,7 +755,7 @@ Word/WPS 均为 2 页；红头主题在 Word 为 2 页、WPS 为 3 页，版记�
 近空白末页，已冻结为 R3 视觉差异引擎的首个回归样例。WPS 默认另存还会
 移除嵌入字体，启用字体嵌入后可保留但会扩大互存文件；项目不会因 WPS
 写回器产生的 OOXML 顺序问题放宽自身严格门禁。完整记录见
-[DOCX 字体嵌入与代表主题验收](V0.6.0_DOCX_FONT_EMBEDDING.md)。
+[DOCX 字体嵌入与代表主题验收](archive/V0.6.0_DOCX_FONT_EMBEDDING.md)。
 
 阶段 12D-R3 已完成独立 `packages/document-visual-diff` 视觉差异引擎和
 字体兼容收口。引擎通过可替换适配器调用 Word、WPS 或既有 PDF，统一
