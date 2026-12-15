@@ -9,12 +9,13 @@ updated: 2026-12-15
 
 最后更新：2026-12-15
 
-## 工程化体系完善与 P0 缺陷修复（待签发 v0.8.1，2026-12-15）
+## v0.8.1 维护版发布：预览区拖拽与工具栏弹层修复及工程化收口（2026-12-15）
 
-- **全局文件拖拽预览区穿透修复**：修正 `.md-ui-file-drop-overlay` 为 `pointer-events: auto` 并在 `WorkspaceShell` 拖拽态禁用预览 `iframe` 指针穿透；扩展 `preview-protocol.ts` 与 `paged-preview-frame.ts` 拦截子帧 `dragenter`/`dragover`/`drop` 唤醒全局遮罩并兜底转发文件载荷，消除 Web 端浏览器直开文件与桌面端禁用符号问题。
+- **预览区文件拖拽全局遮罩修复**：修正 `.md-ui-file-drop-overlay` 为 `pointer-events: auto` 并在 `WorkspaceShell` 拖拽态禁用预览 `iframe` 指针穿透；扩展 `preview-protocol.ts` 与 `paged-preview-frame.ts` 拦截子帧 `dragenter`/`dragover`/`drop` 唤醒全局遮罩并兜底转发文件载荷，消除 Web 端浏览器直开文件与桌面端禁用符号问题。
 - **编辑区工具栏弹层裁切、焦点与命令修复**：将 `Select` 与 `MarkdownTablePopover` 升级为就近挂载至 `.md-ui-root` 的 `fixed` Portal 浮层（防视口碰撞裁切，标题下拉 `popoverMaxHeight=380` 完整展示正文 + `H1`–`H6`），修复提交选项/表格后抢走 CodeMirror 焦点的问题；补充「正文（清除标题）」命令、独立围栏 `createMarkdownCodeBlock` 与 `EditorView.updateListener` 实时撤销/重做状态同步，提升暗色浮层副文案对比度。
 - **工程化规约与自动化门禁**：更新 `AGENTS.md`（frontmatter、`§6.6 明确不做的事`、`§10 工程文档与里程碑治理`）与 `ROADMAP.md`；将 `v0.6.0`/`v0.6.1` 历史文档 `git mv` 归档至 `docs/archive/`，重构 `docs/README.md` 及各目录索引并校准 `WORKFLOW.md`/`RELEASE.md`；新增 `scripts/docs-check.mjs`（`pnpm run docs:check`）纳入 `pnpm test`，将 `pnpm run build:storybook` 并入 `scripts/ci-local.mjs` 与 `.github/workflows/ci.yml` 的 `Build` 任务。
-- **下一阶段入口**：待确认是否整理发布 `v0.8.1`；随后按 `M04` 规划启动「滚动绑定、工具栏与搜索/大纲升级、Front Matter / Mermaid / ECharts / KaTeX 独立双栏可视化工作室、剪贴板贴图与预览反向定位」等 Storybook 先行设计。
+- **全量验证与发版归档**：`pnpm run ci:local`（6 项）、`pnpm run docs:check`（48 份文档零死链）、`node scripts/version.mjs check --tag v0.8.1 --release`、`pnpm run test:coverage`（棘轮更新 `ui` 行 `67.39%`/`59.03%`、`web` 行 `54.39%`/`51.37%`）、Playwright E2E（`125 passed, 7 skipped`）与 Storybook 双主题实机复验全部通过，完整记录见 [v0.8.1 发行说明](releases/v0.8.1.md)。
+- **下一阶段入口**：`v0.8.1` 收口发版后立即启动 `M04`（`0.9.0`）规划与前置调研（滚动绑定、工具栏与搜索/大纲升级、Front Matter / Mermaid / ECharts / KaTeX 四大双栏可视化工作室、剪贴板贴图、预览双击定位及 Storybook P1/P2 视觉优化）。
 
 ## v0.8.0 正式发布：极简公有底座与徽墨黛青同构工作台（2026-12-15）
 
