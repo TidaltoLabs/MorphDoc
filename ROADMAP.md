@@ -3,36 +3,62 @@ title: MorphDoc 路线图
 type: roadmap
 status: active
 updated: 2026-12-15
+related:
+  - "[[AGENTS]]"
+  - "[[CHANGELOG]]"
 ---
 
 # MorphDoc 路线图
 
-本页是宿主里程碑和计划版本的唯一入口。已发布版本及正文见 [[CHANGELOG]]，运行进度见 [PROGRESS](docs/PROGRESS.md)。
+> 本文件是**里程碑与版本号映射的唯一权威**。版本治理与前置调研门禁见 [[AGENTS]] 第 10 节。
+> 规则：大里程碑沿用 `0.y.z` 升级 `y`（验收通过打 `0.y.0`），缺陷修复与性能优化递增 `z`；具体里程碑绑定的 `y` 号以经确认的规划为准。
 
-| 里程碑 | 版本 | 目标 | 状态 |
+---
+
+## 一、版本 × 里程碑映射
+
+| 里程碑 | 版本区间 | 目标 | 状态 | 前置调研与验收基线 |
+| --- | --- | --- | --- | --- |
+| 历史应用基线 | [基线发布提交](https://github.com/TidaltoLabs/MorphDoc/commit/af7e5f7) | 主题、连续与分页预览、Web 和 Electron PDF／DOCX | ✅ 已发布 | — |
+| **M01** · [[M01-independent-rendering-packages]] | `0.6.9` – `0.6.11` | 组合独立主题、分页、PDF 与图表包，保持基线输出一致 | ✅ 已验收 | [[01-rendering-package-baseline]] · [PR #28](https://github.com/TidaltoLabs/MorphDoc/pull/28) |
+| **M02** · [[M02-strict-chart-integration]] | `0.7.0` – `0.7.1` | 固定 ECharts `0.5.0`/`0.5.1` 与分页适配器 `0.2.2`，统一严格派生统计 | ✅ 已验收 | 兼容基线对照验收 |
+| 外壳拆分与公有引擎收敛 | `0.8.0-beta.1` → `0.8.0-beta.2` | 剥离内部核包迁至 `markdown-kit` 与 `morphdoc-server`，全面代理至公有引擎 | ✅ 已发布 | [[D2-markdown-kit-workspace]] · [[A1-rendering-packages]] §14 |
+| **M03** · [[M03-ink-wash-ui-and-direct-print]] | `0.8.0-beta.3` → `0.8.0` | 建立「Storybook 设计先行」规范，回填徽墨黛青同构外壳与直连打印 | ✅ 已验收 | 内部四项 + 外部能力核查 · [[R2-isomorphic-ui-release-audit]] |
+| **M04** · 待规划（Storybook 新功能迭代） | 待需求定版 | 工程化体系完善后基于 Storybook 开展下一轮新功能设计与交付 | ⏳ 待规划 | 须先完成需求对齐与前置调研 |
+| 首个稳定大版本 | `1.0.0` | 达成正式对外稳定接口与全端能力完备基线 | ⏳ 待规划 | — |
+
+状态图例：`⏳ 待规划 / 待开工` · `🔄 进行中` · `✅ 已验收 / 已发布` · `⛔ 阻塞`
+
+---
+
+## 二、已冻结架构、调研与审查基线
+
+| 类别 | 文档 | 说明 |
+| --- | --- | --- |
+| 架构基线 | [[A1-rendering-packages]] | 通用渲染包依赖方向、统一内容块注册、媒体布局契约与 `markdown-kit` 迁出边界（`C1`–`C16`） |
+| 架构基线 | [[A2-isomorphic-ui-shell]] | 徽墨黛青同构外壳隔离（`.md-ui-root` vs `#write`）、跨端融合标题栏 IPC 与直连打印（`C17`–`C22`） |
+| 历史调研 | [[01-rendering-package-baseline]] | 独立渲染包必须匹配的历史主题、分页与多格式输出证据 |
+| 审查归档 | [[R1-rendering-bootstrap-audit]] | 独立渲染包工程文档初审 |
+| 审查归档 | [[R2-isomorphic-ui-release-audit]] | 同构外壳、`README` 与 `M03` 冻结前全库一致性审查 |
+
+---
+
+## 三、决策索引
+
+已落定决策的完整记录见 `docs/decisions/`（被取代时原文档标为 `superseded`，不删除）。
+
+| 编号 | 文档 | 核心决策 | 状态 |
 | --- | --- | --- | --- |
-| 历史应用基线 | [基线发布提交](https://github.com/TidaltoLabs/MorphDoc/commit/af7e5f7) | 主题、连续与分页预览、Web 和 Electron PDF／DOCX | 已发布 |
-| [[M01-independent-rendering-packages]] | [当期维护版](CHANGELOG.md#069---2026-12-05) | 组合独立主题、分页、PDF 包，保持基线输出效果 | 已验收并合并 [接入 PR](https://github.com/TidaltoLabs/MorphDoc/pull/28) |
-| [[M01-independent-rendering-packages]] 维护轮次 | [0.6.11](https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.6.11) | 固定 ECharts `0.4.2` 及分页适配器 `0.2.1`，修复 macOS Markdown 文件关联 | 已验收 |
-| [[M02-strict-chart-integration]] | [0.7.0](https://github.com/TidaltoLabs/MorphDoc/releases/tag/v0.7.0) | 固定 ECharts `0.5.0` 及分页适配器 `0.2.2`，统一使用完整派生统计 | 通过兼容基线对照验收 |
-| [[M02-strict-chart-integration]] 维护轮次 | [0.7.1](docs/releases/v0.7.1.md) | 统一 ECharts `0.5.1`，定向覆盖分页适配器 `0.2.2` 的图表依赖 | 通过 `0.7.0` 基线对照验收 |
-| 外壳拆分与公有引擎收敛 | [0.8.0-beta.1](docs/releases/v0.8.0-beta.1.md) | 迁出 DOCX/渲染内核至 `markdown-kit` 与 `morphdoc-server@0.4.1`，Web 容器直继 `:0.4.1-full` 并切换 GHCR 双架构发布 | 已发布 |
-| 极简外壳收口与零冗余架构 | [0.8.0-beta.2](docs/releases/v0.8.0-beta.2.md) | 剥离 `core`/`preview-engine`/`font-pack-*` 至 `markdown-document@0.2.0` 与 `markdown-font-pack@0.1.0`，`morphdoc-web-server` 全面代理 `morphdoc-server@0.5.0` | 已发布 |
-| [[M03-ink-wash-ui-and-direct-print]] | `0.8.0-beta.3` → `0.8.0` | 建立「Storybook 设计先行」规范，全量回填徽墨黛青同构外壳、跨端融合标题栏与双端直连 PDF 分页引擎打印 | 已验收并发布 [0.8.0](docs/releases/v0.8.0.md) |
+| D1 | [[D1-independent-rendering-repositories]] | 主题、分页与 PDF 独立分仓并按锁文件消费 npm 正式包 | ✅ 已定 |
+| D2 | [[D2-markdown-kit-workspace]] | 将 6 个公共子模块整体迁出至协同总仓 `TidaltoLabs/markdown-kit` | ✅ 已定 |
+| D3 | [[D3-storybook-first-ui-design-system]] | 建立 `brand/` 与 `@tidaltolabs/morphdoc-ui`，确立「Storybook 设计先行」范式 | ✅ 已定 |
 
-`package.json` 记录实际版本。维护版的变更和验收记录随 CHANGELOG 与发行说明归档。
+---
 
-## 调研与决策
+## 四、修订记录
 
-- [[01-rendering-package-baseline]] 记录要保留的输出及来源。
-- [[D1-independent-rendering-repositories]] 记录独立仓库、源码联调和正式依赖方式。
-- [[D2-markdown-kit-workspace]] 记录将 6 个公共子模块迁出至独立总仓 `TidaltoLabs/markdown-kit` 的解耦决策。
-- [[D3-storybook-first-ui-design-system]] 记录建设 `brand/` 与 `@tidaltolabs/morphdoc-ui`、确立「Storybook 设计先行」同构 UI 开发范式。
-- [[A1-rendering-packages]] 记录跨仓渲染包契约、依赖与接入次序。
-- [[A2-isomorphic-ui-shell]] 记录同构产品外壳、`.md-ui-root` 与 `#write` 隔离、融合标题栏 IPC 与直连打印架构。
-
-## 依赖顺序
-
-主题、分页和 PDF 的首次拆分按里程碑完成分仓验收与统一发布。当前正式构建从锁文件安装已核验的 npm 包。通用组件源码的跨仓联调与协同更新已整体迁出至 [TidaltoLabs/markdown-kit](https://github.com/TidaltoLabs/markdown-kit)，MorphDoc 仓库自身不再保留 `submodules/`，跨仓契约见 [[A1-rendering-packages]]。
-
-图表升级分两轮。各轮先发布并独立验证对应的 ECharts npm 包，再更新分页适配器、大数据前端与 MorphDoc。MorphDoc 两轮分别冻结 npm 版本、锁文件和源码指针，使用各自对应的依赖完成验收与打标。
+| 日期 | 变更摘要 |
+| --- | --- |
+| 2026-12-05 | 建立路线图，确定 `M01`–`M02` 独立渲染包与严格图表统计依赖顺序 |
+| 2026-12-14 | 新增 `D2`、`D3`、`A2` 与 `M03`，确立公有生态底座与「Storybook 设计先行」双端同构路线 |
+| 2026-12-15 | `M03` 验收封箱；升级工程化体系与存量文档索引结构，明确后续 `0.y.z` 大里程碑与 `z` 位修复规则，预留 `M04` 规划入口 |

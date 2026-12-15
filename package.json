@@ -11,6 +11,8 @@
     "ci:local": "node scripts/ci-local.mjs",
     "version:set": "node scripts/version.mjs set",
     "version:check": "node scripts/version.mjs check",
+    "docs:check": "node scripts/docs-check.mjs",
+    "test:docs": "node --test scripts/docs-check.test.mjs",
     "test:version": "node --test scripts/version.test.mjs scripts/release-notes.test.mjs",
     "build": "pnpm run build:web-runtime && pnpm --filter @tidaltolabs/morphdoc-web-server run build && pnpm --filter @tidaltolabs/morphdoc-desktop run build",
     "build:web-runtime": "pnpm --filter @tidaltolabs/morphdoc-application run build && pnpm --filter @tidaltolabs/morphdoc-web run build",
@@ -45,7 +47,7 @@
     "theme:import-typora": "node scripts/import-typora-theme.mjs",
     "verify:docx-http": "pnpm run build:web-runtime && pnpm --filter @tidaltolabs/morphdoc-web-server run build && pnpm --filter @tidaltolabs/morphdoc-web-server run verify:docx-http",
     "clean:docx-gate-output": "node scripts/clean-docx-gate-output.mjs",
-    "test": "pnpm run version:check && pnpm run test:version && pnpm run test:release-stage && pnpm run test:deploy-tools && pnpm run test:coverage-tools && pnpm run test:docx-layout-visual-matrix-cases && pnpm run test:docx-real-world-corpus && pnpm run test:docx-release-gate-suites && pnpm --filter @tidaltolabs/morphdoc-document-visual-diff run test && pnpm --filter @tidaltolabs/morphdoc-application run test && pnpm --filter @tidaltolabs/morphdoc-application run build && pnpm --filter @tidaltolabs/morphdoc-ui run test && pnpm --filter @tidaltolabs/morphdoc-web run test && pnpm --filter @tidaltolabs/morphdoc-web-server run test && pnpm --filter @tidaltolabs/morphdoc-desktop run test",
+    "test": "pnpm run version:check && pnpm run docs:check && pnpm run test:docs && pnpm run test:version && pnpm run test:release-stage && pnpm run test:deploy-tools && pnpm run test:coverage-tools && pnpm run test:docx-layout-visual-matrix-cases && pnpm run test:docx-real-world-corpus && pnpm run test:docx-release-gate-suites && pnpm --filter @tidaltolabs/morphdoc-document-visual-diff run test && pnpm --filter @tidaltolabs/morphdoc-application run test && pnpm --filter @tidaltolabs/morphdoc-application run build && pnpm --filter @tidaltolabs/morphdoc-ui run test && pnpm --filter @tidaltolabs/morphdoc-web run test && pnpm --filter @tidaltolabs/morphdoc-web-server run test && pnpm --filter @tidaltolabs/morphdoc-desktop run test",
     "typecheck": "pnpm --filter @tidaltolabs/morphdoc-document-visual-diff run typecheck && pnpm --filter @tidaltolabs/morphdoc-application run typecheck && pnpm --filter @tidaltolabs/morphdoc-application run build && pnpm --filter @tidaltolabs/morphdoc-ui run typecheck && pnpm --filter @tidaltolabs/morphdoc-web run typecheck && pnpm --filter @tidaltolabs/morphdoc-web-server run typecheck && pnpm --filter @tidaltolabs/morphdoc-desktop run typecheck && pnpm run typecheck:e2e"
   },
   "engines": {

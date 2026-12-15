@@ -1,12 +1,14 @@
 ---
 title: MorphDoc 里程碑索引
-type: milestone-index
+type: index
 status: active
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 # MorphDoc 里程碑索引
 
-- [[M01-independent-rendering-packages]] 验证独立渲染包的宿主兼容及后续正式接入。
-- [[M02-strict-chart-integration]] 记录兼容基线与严格图表契约接入的验收门禁。
-- [[M03-ink-wash-ui-and-direct-print]] 记录徽墨黛青同构工作台全端回填、「Storybook 设计先行」规范落地与双端直连 PDF 引擎打印。
+| 编号与文档 | 版本范围 | 状态 | 核心目标 |
+| --- | --- | --- | --- |
+| [[M01-independent-rendering-packages]] | `0.6.9` – `0.6.11` | `completed` | 组合独立主题、分页、PDF 与图表包，保持发布基线输出一致 |
+| [[M02-strict-chart-integration]] | `0.7.0` – `0.7.1` | `completed` | 接入严格 ECharts 派生统计契约与双端尺寸一致性门禁 |
+| [[M03-ink-wash-ui-and-direct-print]] | `0.8.0-beta.3` → `0.8.0` | `completed` | 确立「Storybook 设计先行」规范，回填徽墨黛青同构外壳与直连打印 |

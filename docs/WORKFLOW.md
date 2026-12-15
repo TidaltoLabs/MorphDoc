@@ -1,3 +1,10 @@
+---
+title: 开发工作流与 CI/CD
+type: guide
+status: active
+updated: 2026-12-15
+---
+
 # 开发工作流与 CI/CD
 
 本文说明墨呈（MorphDoc）的分支协作、持续集成、发布流程与分支保护。
@@ -37,10 +44,7 @@ flowchart LR
 pnpm run ci:local
 ```
 
-它依次执行空白检查、依赖安装检查、类型检查、单元测试和生产构建，与 CI 的核心
-检查一致，任一步骤失败即终止。可用 `--skip=` 跳过步骤（如
-`--skip=build,test`），用 `--list` 查看步骤标识。脚本是纯 Node.js 实现，
-不依赖特定 Shell，Windows、macOS、Linux 用法相同。
+它依次执行空白检查、依赖安装检查、类型检查、单元测试（含 `version:check`、`docs:check` 与 `test:docs`）、生产构建和 Storybook 静态构建，与 CI 的核心检查一致，任一步骤失败即终止。可用 `--skip=` 跳过步骤（如 `--skip=build,storybook`），用 `--list` 查看步骤标识。脚本是纯 Node.js 实现，不依赖特定 Shell，Windows、macOS、Linux 用法相同。
 
 ## 3. 持续集成
 
@@ -54,8 +58,8 @@ pnpm run ci:local
 | `Whitespace Check` | Linux | 与基线比较的 `git diff --check` |
 | `Actionlint` | Linux | 工作流的语法与表达式检查（`actionlint`） |
 | `Type Check` | Linux | `pnpm run typecheck` |
-| `Build` | Linux | `pnpm run build` |
-| `Test (ubuntu-latest)` | Linux | `pnpm test` |
+| `Build` | Linux | `pnpm run build` 与 `pnpm run build:storybook` |
+| `Test (ubuntu-latest)` | Linux | `pnpm test`（含 `version:check`、`docs:check` 与各包单测） |
 | `Test (macos-latest)` | macOS | `pnpm test` |
 | `Test (windows-latest)` | Windows | `pnpm test` |
 | `Coverage` | Linux | `pnpm run test:coverage`，与阈值比较 |
@@ -94,9 +98,7 @@ node scripts/coverage.mjs --update  按实测抬高阈值
   来源，不要在别处另写一份。
 - 阈值保存在 `coverage-thresholds.json`，按实测下浮 1 个百分点锁定，`--update`
   **只升不降**。覆盖率提高后运行一次 `--update` 并提交，阈值就随之抬高。
-- 统计范围是各包 `src/**` 下的 `.ts`、`.tsx`，不通过缩小范围美化数字。`web` 与
-  `desktop` 的单元测试覆盖率较低（约 25%），因为界面与 Electron 主进程代码依赖
-  真实浏览器或窗口，这部分由 E2E 补充。
+- 统计范围是各包 `src/**` 下的 `.ts`、`.tsx`，不通过缩小范围美化数字。各包实时门槛以仓库根目录 [`coverage-thresholds.json`](../coverage-thresholds.json) 为唯一事实源；`desktop` 等重宿主交互包因依赖真实原生窗口与浏览器环境，单元测试覆盖率相对较低，这部分由 E2E 与真机实测补充。
 
 ### 4.2 稳定性检测
 
@@ -229,12 +231,7 @@ flowchart TD
 - **构建**：Windows 执行 `desktop:make`，macOS 分别执行
   `desktop:make:mac:arm64` 与 `desktop:make:mac:x64`。x64 在 Intel runner 上构建，
   因为 Pandoc 运行时准备脚本会在构建机上实际运行目标架构的二进制做冒烟。
-- **Stage**：下载四个桌面产物并确认齐全，用官方 Compose 路径执行
-  `docker compose build --pull --no-cache`，再对同一镜像执行
-  `pnpm run verify:docker-smoke`：以 Compose 相同的参数启动容器，检查运行时 Node 版本、
-  `/api/health`、真实 PDF 与 Chromium 预热。冒烟通过后才由 `scripts/stage-release.mjs`
-  归集为 `release/v<version>/`，生成部署 ZIP、离线镜像、`manifest.json` 与
-  `SHA256SUMS.txt`。冒烟失败则不归集、不发布。
+- **Docker 与 Stage**：分别针对 `linux/amd64` 与 `linux/arm64` 执行 `docker compose` / `buildx` 构建，并在本地以 Compose 同等参数运行 `pnpm run verify:docker-smoke`（检查运行时 Node 版本、`/api/health`、真实 PDF 与 Chromium 预热）。冒烟通过后推流至 `ghcr.io/tidaltolabs/morphdoc`（由双架构 digest 合并清单，正式版同时附 `:latest` 与 `:<version>` 标签）；`Stage` 下载 4 份桌面产物并由 `scripts/stage-release.mjs` 归集至 `release/v<version>/`，生成部署 ZIP、`manifest.json`（`schemaVersion: 2`）与 `SHA256SUMS.txt`。冒烟失败则不归集、不发布。
 - **Publish**：只在标签推送时运行，单独持有 `contents: write` 权限，使用
   runner 预装的 `gh release create`，不引入第三方发布 action。
 
@@ -271,9 +268,8 @@ gh workflow run release.yml --ref <分支名>
 | `MorphDoc-<version>-x86_64.zip` | Windows 免安装包 |
 | `MorphDoc-<version>-arm64.dmg` | macOS Apple Silicon |
 | `MorphDoc-<version>-x64.dmg` | macOS Intel |
-| `MorphDoc-Web-<version>-image.tar.gz` | Docker 离线镜像 |
-| `MorphDoc-Web-<version>-deploy.zip` | Compose 部署包 |
-| `manifest.json`、`SHA256SUMS.txt` | 机器可读清单与校验和 |
+| `MorphDoc-Web-<version>-deploy.zip` | Compose 部署包（默认拉取 `ghcr.io/tidaltolabs/morphdoc:<version>`） |
+| `RELEASE-NOTES.md`、`manifest.json`、`SHA256SUMS.txt` | 发行说明、机器可读清单（`schemaVersion: 2`）与校验和 |
 
 当前桌面产物均未做代码签名，macOS 首次打开需要在系统设置中手动放行。
 

@@ -1,3 +1,10 @@
+---
+title: MorphDoc 项目开发规约
+type: agents-guide
+status: active
+updated: 2026-12-15
+---
+
 # AGENTS.md
 
 本文件适用于仓库根目录及其所有子目录。进入本项目的新会话必须先完整阅读本文件与 `docs/PROGRESS.md`。
@@ -145,6 +152,16 @@ docs/                 进度、架构和部署文档
 - **壳层与文档作用域物理隔离**：产品外壳样式全部限定在 `.md-ui-root` 与 `--md-ui-*` / `--md-brand-*` 变量层，必须与 `preview-frame.html` 中的 `#write` 文档主题 CSS 严格隔离，不得污染渲染区语义或改变预览与 PDF 的排版几何。
 - **全维度状态强制覆盖**：所有 `@tidaltolabs/morphdoc-ui` 组件与原型须同时适配宣纸浅色 / 端砚深色两套令牌、Web / macOS / Windows 宿主形态，以及 `data-md-effects="reduced"` 省电降级态，并由 `packages/ui` 单测与 Storybook 静态构建共同守护。
 
+### 6.6 明确不做的事
+
+| 不做项 | 原因 |
+| --- | --- |
+| 不建立用户文档、导出或打印历史数据库 | 遵守零留存隐私底线，降低内网部署运维面与敏感数据泄露风险；仅本地 `localStorage` 保存轻量界面偏好 |
+| 不在宿主外壳维护第二套 Markdown 解析或分页逻辑 | 防止网页预览与最终 PDF/DOCX 出现语义或分页漂移，渲染与分页由 `@tidaltolabs/markdown-document` 与服务端唯一承担 |
+| 不绕过 `@tidaltolabs/morphdoc-ui` 在业务页散写壳层控件或全局覆盖样式 | 防止 Web 与 Desktop 双端外观分裂，避免样式污染 `#write` 正文排版几何 |
+| 不提供无交互静默后台直打或自建打印机驱动层 | 系统打印必须交由操作系统或浏览器打印对话框（`silent: false`）确认目标打印机与份数，避免误打印与跨平台驱动脆弱性 |
+| 不在 MorphDoc 仓库内重新挂载通用渲染包 `submodules/` | 通用底层包已迁出至 `TidaltoLabs/markdown-kit` 独立协同，MorphDoc 保持纯粹的 npm 锁文件下游宿主 |
+
 ## 7. 开发和验证
 
 要求 Node.js 22 或更高版本，这是 `package.json` 的 `engines` 声明的最低要求。推荐使用仓库根目录 `.nvmrc` 指定的版本（当前 26.13.1），CI 与容器镜像均以它为准；使用 nvm 时可在项目目录执行 `nvm use`。
@@ -165,18 +182,28 @@ pnpm run storybook
 完整验证：
 
 ```text
+pnpm run ci:local
+```
+
+分项命令包括：
+
+```text
+pnpm run docs:check
 pnpm test
 pnpm run typecheck
 pnpm run build
 pnpm run build:storybook
 ```
 
+其中 `pnpm run docs:check` 与 `test:docs` 已纳入 `pnpm test`；`pnpm run build:storybook` 已并入 `pnpm run ci:local` 与 CI 的 `Build` 任务。
+
 任何功能提交前至少满足：
 
+- `pnpm run docs:check` 文档链路、编号、frontmatter 与本地引用校验通过；
 - 相关单元测试通过；
 - 全项目类型检查通过；
 - 生产构建通过；
-- 如涉及 UI、动效或品牌资产改动，`@tidaltolabs/morphdoc-ui` 单测与 `pnpm run build:storybook` 通过，且已完成 Storybook 目视确认；
+- `@tidaltolabs/morphdoc-ui` 单测与 `pnpm run build:storybook` 通过；如涉及 UI、动效或品牌资产改动，须先完成 Storybook 目视确认；
 - `git diff --check` 无空白错误；
 - 未意外纳入 `node_modules`、`dist`、临时文件或用户文档。
 
@@ -208,4 +235,34 @@ chore: 初始化项目骨架
 
 项目的实时状态、已完成内容、未提交修改和下一步顺序以 `docs/PROGRESS.md` 为准。新会话不得仅凭 Git 提交标题判断进度。
 
-计划版本和迁移里程碑见 [ROADMAP](ROADMAP.md)。通用渲染包与同构产品外壳的架构、调研、决策、里程碑和审查从 [工程文档](docs/README.md) 进入（含 [D3](docs/decisions/D3-storybook-first-ui-design-system.md)、[A2](docs/architecture/A2-isomorphic-ui-shell.md) 与 [M03](docs/milestones/M03-ink-wash-ui-and-direct-print.md)）。统一收口之前用独立包的压缩包验证宿主运行时，正式构建按锁文件消费 npm。既有版本规则和发行记录延续使用。
+计划版本和迁移里程碑见 [ROADMAP](ROADMAP.md)。通用渲染包与同构产品外壳的架构、调研、决策、里程碑和审查从 [工程文档](docs/README.md) 进入（含 [D3](docs/decisions/D3-storybook-first-ui-design-system.md)、[A2](docs/architecture/A2-isomorphic-ui-shell.md) 与 [M03](docs/milestones/M03-ink-wash-ui-and-direct-print.md)）。正式构建按锁文件消费 npm，既有版本规则和发行记录延续使用。
+
+## 10. 工程文档与里程碑治理
+
+### 10.1 版本号与里程碑绑定规则（`x.y.z`）
+
+- **`y` 位对应大里程碑**：每个新功能里程碑独立占用一个 `y` 位版本区间（`0.y.z`），验收通过后打 `0.y.0`（具体每个里程碑占用的 `y` 号以 `ROADMAP.md` 中经用户确认的映射为准）。
+- **`z` 位对应维护迭代**：同里程碑内的缺陷修复与性能优化递增 `z`（`0.y.1`、`0.y.2`…），**不得**未立项擅自跳升下一个 `y`；预发布迭代使用 `-beta.N` / `-rc.N` 后缀。
+- **`x` 位对应主版本**：仅在发生不兼容重大变更或达成首个对外稳定大版本时升级至 `1.0.0`。
+- **版本号唯一出处**：手写版本号只允许存在于根 `package.json` 与 `apps/desktop/package.json`（由 `scripts/version.mjs check` 强制守卫），非白名单文档不得写死当前版本字面量；跨里程碑发版时必须同步更新 `ROADMAP.md`、`CHANGELOG.md` 与 `docs/releases/`。
+
+### 10.2 里程碑开工前置调研门禁
+
+每个新里程碑（`M04+`）进入编码阶段前，必须先在 `docs/milestones/M<NN>-<slug>.md` 完成并落盘前置调研：
+
+1. **内部前置调研（必做）**：写清可复用模块、须改动或新增的接口、与既有冻结架构（`A1`/`A2`）及决策（`D1`–`D3`）的冲突点、数据模型及测试耦合点。
+2. **外部前置调研（按需必判）**：凡涉及新增外部库、浏览器/Electron 新特性或平台能力核查，须落盘 `docs/research/<NN>-<slug>.md`，结论严格标注 `[官方]`（附来源链接）、`[推断]`、`[待确认]`（附验证方式）或 `[未找到]`，并在里程碑中建立 `[[...]]` 双链。
+3. **跨模块与重大取舍留痕**：存在跨模块长期约束时沉淀到 `docs/architecture/A<N>-*.md`（约束编号 `C<N>` 全局唯一递增不重用）；有长期取舍代价的重大决策记入 `docs/decisions/D<N>-*.md`，推翻旧决策时将其 `status` 改为 `superseded`（不删除原文）。
+
+### 10.3 `docs/` 双层文档域与 Frontmatter 规范
+
+- **受治理工程文档域（`docs/` 五子目录）**：
+  - `docs/architecture/`（`A<N>-<slug>.md`）、`docs/decisions/`（`D<N>-<slug>.md`）、`docs/milestones/`（`M<NN>-<slug>.md`）、`docs/research/`（`<NN>-<slug>.md`）、`docs/reviews/`（`R<N>-<slug>.md`）。
+- **专项指南、实时进度与归档域**：
+  - `docs/PROGRESS.md`、`docs/WORKFLOW.md`、`docs/RELEASE.md`、`docs/THEMES.md`、`docs/PAGINATION.md`、`docs/PANDOC_DISTRIBUTION.md`、`docs/releases/`（自动与发版记录）与 `docs/archive/`（早期归档）。
+- **Frontmatter 必填字段与枚举**（`AGENTS.md`、`ROADMAP.md` 与 `docs/**/*.md` 除 `docs/releases/v*.md` 外均须遵守，由 `pnpm run docs:check` 校验）：
+  - `title`：文档标题；
+  - `type`：`index` | `architecture` | `decision` | `milestone` | `research-report` | `review-record` | `guide` | `progress` | `archive` | `roadmap` | `agents-guide`；
+  - `status`：`draft` | `draft-v<N>` | `active` | `accepted` | `completed` | `superseded` | `archived`；
+  - `updated`：`YYYY-MM-DD`。
+- **双链规则**：工程文档之间优先使用 `[[文件名不含扩展名]]` 双链；外部链接与文件相对路径须保持有效，不可存在悬空引用。

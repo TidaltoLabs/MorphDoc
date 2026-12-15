@@ -91,6 +91,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: pnpm run build
+      - run: pnpm run build:storybook
 
   test:
     name: Test (${{ matrix.os }})
