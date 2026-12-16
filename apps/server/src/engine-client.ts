@@ -20,7 +20,9 @@ import {
 import {
   createMorphdocServer,
   loadConfig,
-  type CreatedServer
+  type CreatedServer,
+  type EChartsValidationResponse,
+  type MermaidValidationResponse
 } from "@tidaltolabs/morphdoc-server";
 
 export interface EngineThemeSummary {
@@ -62,6 +64,7 @@ export interface EngineRenderRequest {
   resources?: unknown;
   fileName?: string | undefined;
   exportConfig: ExportConfig;
+  includeCover?: boolean | undefined;
   extraCss?: string | undefined;
 }
 
@@ -78,6 +81,21 @@ export interface EngineDocxResult {
   warningCount: number;
   echartsErrorsCount: number;
   mermaidErrorsCount: number;
+  serverTiming?: string | undefined;
+}
+
+export interface EngineAssetRenderResult {
+  data: Buffer;
+  contentType: string;
+  contentDisposition?: string | undefined;
+  format: string;
+  width: number;
+  height: number;
+  scale: number;
+  themeId?: string | undefined;
+  layoutUsed?: string | undefined;
+  renderMs: number;
+  blockedRequests: number;
   serverTiming?: string | undefined;
 }
 
@@ -106,6 +124,22 @@ export interface MorphdocEngineClient {
     request: EngineRenderRequest,
     signal?: AbortSignal
   ): Promise<EngineDocxResult>;
+  validateMermaid(
+    body: unknown,
+    signal?: AbortSignal
+  ): Promise<MermaidValidationResponse>;
+  validateECharts(
+    body: unknown,
+    signal?: AbortSignal
+  ): Promise<EChartsValidationResponse>;
+  renderMermaidAsset(
+    body: unknown,
+    signal?: AbortSignal
+  ): Promise<EngineAssetRenderResult>;
+  renderEChartsAsset(
+    body: unknown,
+    signal?: AbortSignal
+  ): Promise<EngineAssetRenderResult>;
   warmup?(): Promise<void>;
   close(): Promise<void>;
 }
@@ -124,11 +158,20 @@ export class EngineRequestError extends Error {
     readonly code: string,
     message: string,
     readonly retryable = false,
-    readonly retryAfter?: string | undefined
+    readonly retryAfter?: string | undefined,
+    readonly details?: unknown
   ) {
     super(message);
     this.name = "EngineRequestError";
   }
+}
+
+function combineAbortSignal(
+  signal: AbortSignal | undefined,
+  timeoutMs: number
+): AbortSignal {
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
+  return signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
 }
 
 function parseNonNegativeInt(headerValue: string | null, fallback = 0): number {
@@ -162,6 +205,9 @@ function buildEngineRenderBody(request: EngineRenderRequest) {
       ? { fileName: trimmedFileName.slice(0, 240) }
       : {}),
     exportConfig: request.exportConfig,
+    ...(request.includeCover !== undefined
+      ? { includeCover: request.includeCover }
+      : {}),
     ...(request.extraCss?.trim() ? { extraCss: request.extraCss } : {})
   };
 }
@@ -178,12 +224,14 @@ function isAbortError(error: unknown): boolean {
 async function readErrorPayload(response: Response): Promise<{
   error?: string;
   message?: string;
+  details?: unknown;
 }> {
   try {
     const parsed = (await response.json()) as Record<string, unknown>;
     return {
       ...(typeof parsed.error === "string" ? { error: parsed.error } : {}),
-      ...(typeof parsed.message === "string" ? { message: parsed.message } : {})
+      ...(typeof parsed.message === "string" ? { message: parsed.message } : {}),
+      ...(parsed.details !== undefined ? { details: parsed.details } : {})
     };
   } catch {
     return {};
@@ -192,17 +240,28 @@ async function readErrorPayload(response: Response): Promise<{
 
 function mapPdfFailure(
   status: number,
-  payload: { error?: string; message?: string },
+  payload: { error?: string; message?: string; details?: unknown },
   retryAfterHeader: string | null
 ): EngineRequestError {
   const message = payload.message?.trim();
+  if (status === 401 || status === 403) {
+    return new EngineRequestError(
+      502,
+      "ENGINE_AUTH_FAILED",
+      "渲染引擎内部鉴权失败，请检查服务端配置",
+      false,
+      undefined,
+      payload.details
+    );
+  }
   if (status === 429) {
     return new EngineRequestError(
       503,
       "PDF_QUEUE_FULL",
       message || "PDF 生成队列已满，请稍后重试",
       true,
-      retryAfterHeader || "5"
+      retryAfterHeader || "5",
+      payload.details
     );
   }
   if (status === 504) {
@@ -210,7 +269,9 @@ function mapPdfFailure(
       504,
       "PDF_RENDER_TIMEOUT",
       "PDF 生成超时，请缩短文档或稍后重试",
-      true
+      true,
+      undefined,
+      payload.details
     );
   }
   if (status === 404) {
@@ -218,7 +279,9 @@ function mapPdfFailure(
       404,
       "THEME_NOT_FOUND",
       message || "未找到指定主题",
-      false
+      false,
+      undefined,
+      payload.details
     );
   }
   if (status === 413) {
@@ -226,7 +289,9 @@ function mapPdfFailure(
       413,
       "MARKDOWN_TOO_LARGE",
       message || "Markdown 内容超出限制",
-      false
+      false,
+      undefined,
+      payload.details
     );
   }
   if (status === 400) {
@@ -234,7 +299,9 @@ function mapPdfFailure(
       400,
       payload.error || "INVALID_REQUEST",
       message || "PDF 导出请求无效",
-      false
+      false,
+      undefined,
+      payload.details
     );
   }
   if (status === 503) {
@@ -242,30 +309,45 @@ function mapPdfFailure(
       503,
       "PDF_ENGINE_UNAVAILABLE",
       message || "PDF 生成服务暂不可用",
-      true
+      true,
+      undefined,
+      payload.details
     );
   }
   return new EngineRequestError(
     500,
     "PDF_GENERATION_FAILED",
     message || "PDF 生成失败",
-    false
+    false,
+    undefined,
+    payload.details
   );
 }
 
 function mapDocxFailure(
   status: number,
-  payload: { error?: string; message?: string },
+  payload: { error?: string; message?: string; details?: unknown },
   retryAfterHeader: string | null
 ): EngineRequestError {
   const message = payload.message?.trim();
+  if (status === 401 || status === 403) {
+    return new EngineRequestError(
+      502,
+      "ENGINE_AUTH_FAILED",
+      "渲染引擎内部鉴权失败，请检查服务端配置",
+      false,
+      undefined,
+      payload.details
+    );
+  }
   if (status === 429) {
     return new EngineRequestError(
       503,
       "DOCX_QUEUE_FULL",
       message || "DOCX 生成队列已满，请稍后重试",
       true,
-      retryAfterHeader || "5"
+      retryAfterHeader || "5",
+      payload.details
     );
   }
   if (status === 503) {
@@ -273,7 +355,9 @@ function mapDocxFailure(
       503,
       payload.error || "DOCX_RUNTIME_UNAVAILABLE",
       message || "DOCX 运行时不可用",
-      false
+      false,
+      undefined,
+      payload.details
     );
   }
   if (status === 504) {
@@ -281,7 +365,9 @@ function mapDocxFailure(
       504,
       "DOCX_RENDER_TIMEOUT",
       message || "DOCX 生成超时，请缩短文档或稍后重试",
-      true
+      true,
+      undefined,
+      payload.details
     );
   }
   if (status === 404) {
@@ -289,7 +375,9 @@ function mapDocxFailure(
       404,
       "THEME_NOT_FOUND",
       message || "未找到指定主题",
-      false
+      false,
+      undefined,
+      payload.details
     );
   }
   if (status === 413) {
@@ -297,7 +385,9 @@ function mapDocxFailure(
       413,
       "MARKDOWN_TOO_LARGE",
       message || "Markdown 内容超出限制",
-      false
+      false,
+      undefined,
+      payload.details
     );
   }
   if (status === 400) {
@@ -305,28 +395,44 @@ function mapDocxFailure(
       400,
       payload.error || "INVALID_DOCX_REQUEST",
       message || "DOCX 导出请求无效",
-      false
+      false,
+      undefined,
+      payload.details
     );
   }
   return new EngineRequestError(
     500,
     "DOCX_GENERATION_FAILED",
     message || "DOCX 生成失败",
-    false
+    false,
+    undefined,
+    payload.details
   );
 }
 
 function mapDocumentRenderFailure(
   status: number,
-  payload: { error?: string; message?: string }
+  payload: { error?: string; message?: string; details?: unknown }
 ): EngineRequestError {
   const message = payload.message?.trim();
+  if (status === 401 || status === 403) {
+    return new EngineRequestError(
+      502,
+      "ENGINE_AUTH_FAILED",
+      "渲染引擎内部鉴权失败，请检查服务端配置",
+      false,
+      undefined,
+      payload.details
+    );
+  }
   if (status === 413) {
     return new EngineRequestError(
       413,
       "MARKDOWN_TOO_LARGE",
       message || "Markdown 内容不能超过 1.5 MB",
-      false
+      false,
+      undefined,
+      payload.details
     );
   }
   if (status === 400) {
@@ -336,7 +442,9 @@ function mapDocumentRenderFailure(
         ? payload.error
         : "INVALID_DOCUMENT_RENDER_REQUEST",
       message || "Markdown 渲染请求无效",
-      false
+      false,
+      undefined,
+      payload.details
     );
   }
   if (status === 503) {
@@ -344,14 +452,94 @@ function mapDocumentRenderFailure(
       503,
       "RENDER_ENGINE_UNAVAILABLE",
       message || "渲染引擎服务暂不可用",
-      true
+      true,
+      undefined,
+      payload.details
     );
   }
   return new EngineRequestError(
     status >= 400 && status < 600 ? status : 500,
     payload.error || "DOCUMENT_RENDER_FAILED",
     message || "Markdown 渲染失败",
-    false
+    false,
+    undefined,
+    payload.details
+  );
+}
+
+function mapAssetServiceFailure(
+  status: number,
+  payload: { error?: string; message?: string; details?: unknown },
+  retryAfterHeader: string | null
+): EngineRequestError {
+  const message = payload.message?.trim();
+  if (status === 401 || status === 403) {
+    return new EngineRequestError(
+      502,
+      "ENGINE_AUTH_FAILED",
+      "渲染引擎内部鉴权失败，请检查服务端配置",
+      false,
+      undefined,
+      payload.details
+    );
+  }
+  if (status === 429) {
+    return new EngineRequestError(
+      503,
+      "ASSET_QUEUE_FULL",
+      message || "图表渲染队列已满，请稍后重试",
+      true,
+      retryAfterHeader || "5",
+      payload.details
+    );
+  }
+  if (status === 504) {
+    return new EngineRequestError(
+      504,
+      "ASSET_RENDER_TIMEOUT",
+      message || "图表渲染超时，请简化配置或稍后重试",
+      true,
+      undefined,
+      payload.details
+    );
+  }
+  if (status === 413) {
+    return new EngineRequestError(
+      413,
+      payload.error || "ASSET_PAYLOAD_TOO_LARGE",
+      message || "图表源码或目标像素超出服务上限",
+      false,
+      undefined,
+      payload.details
+    );
+  }
+  if (status === 400) {
+    return new EngineRequestError(
+      400,
+      payload.error || "INVALID_ASSET_REQUEST",
+      message || "图表请求参数无效",
+      false,
+      undefined,
+      payload.details
+    );
+  }
+  if (status === 503) {
+    return new EngineRequestError(
+      503,
+      payload.error || "RENDER_ENGINE_UNAVAILABLE",
+      message || "图表渲染服务暂不可用",
+      true,
+      undefined,
+      payload.details
+    );
+  }
+  return new EngineRequestError(
+    status >= 400 && status < 600 ? status : 500,
+    payload.error || "ASSET_RENDER_FAILED",
+    message || "图表处理失败",
+    false,
+    undefined,
+    payload.details
   );
 }
 
@@ -425,6 +613,111 @@ export function createMorphdocEngineClient(
 
   function authHeaders(): Record<string, string> {
     return apiKey ? { authorization: `Bearer ${apiKey}` } : {};
+  }
+
+  async function postAssetEndpoint(
+    endpointPath: string,
+    body: unknown,
+    timeoutMs: number,
+    signal?: AbortSignal
+  ): Promise<Response> {
+    const combinedSignal = combineAbortSignal(signal, timeoutMs);
+    try {
+      const baseUrl = await ensureBaseUrl();
+      return await fetchFn(`${baseUrl}${endpointPath}`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          ...authHeaders()
+        },
+        body: JSON.stringify(body ?? {}),
+        signal: combinedSignal
+      });
+    } catch (error) {
+      if (error instanceof EngineRequestError) {
+        throw error;
+      }
+      if (signal?.aborted) {
+        throw new EngineRequestError(
+          499,
+          "ASSET_REQUEST_ABORTED",
+          "图表处理请求已取消",
+          false
+        );
+      }
+      if (combinedSignal.aborted || isAbortError(error)) {
+        throw new EngineRequestError(
+          504,
+          "ASSET_RENDER_TIMEOUT",
+          "图表处理超时，请稍后重试",
+          true
+        );
+      }
+      throw new EngineRequestError(
+        503,
+        "RENDER_ENGINE_UNAVAILABLE",
+        "渲染引擎服务暂不可达，请稍后重试",
+        true
+      );
+    }
+  }
+
+  async function forwardAssetValidation<TResponse>(
+    endpointPath: string,
+    body: unknown,
+    signal?: AbortSignal
+  ): Promise<TResponse> {
+    const response = await postAssetEndpoint(endpointPath, body, 15_000, signal);
+    if (!response.ok) {
+      const payload = await readErrorPayload(response);
+      throw mapAssetServiceFailure(
+        response.status,
+        payload,
+        response.headers.get("retry-after")
+      );
+    }
+    return (await response.json()) as TResponse;
+  }
+
+  async function forwardAssetRender(
+    endpointPath: string,
+    body: unknown,
+    signal?: AbortSignal
+  ): Promise<EngineAssetRenderResult> {
+    const response = await postAssetEndpoint(endpointPath, body, 60_000, signal);
+    if (!response.ok) {
+      const payload = await readErrorPayload(response);
+      throw mapAssetServiceFailure(
+        response.status,
+        payload,
+        response.headers.get("retry-after")
+      );
+    }
+    const data = Buffer.from(await response.arrayBuffer());
+    const contentDisposition =
+      response.headers.get("content-disposition") ?? undefined;
+    const themeId = response.headers.get("x-theme-id") ?? undefined;
+    const layoutUsed = response.headers.get("x-layout-used") ?? undefined;
+    const serverTiming = response.headers.get("server-timing") ?? undefined;
+    return {
+      data,
+      contentType:
+        response.headers.get("content-type") ?? "application/octet-stream",
+      ...(contentDisposition ? { contentDisposition } : {}),
+      format: response.headers.get("x-asset-format") ?? "png",
+      width: parseNonNegativeInt(response.headers.get("x-image-width"), 0),
+      height: parseNonNegativeInt(response.headers.get("x-image-height"), 0),
+      scale:
+        Number.parseFloat(response.headers.get("x-image-scale") ?? "1") || 1,
+      ...(themeId ? { themeId } : {}),
+      ...(layoutUsed ? { layoutUsed } : {}),
+      renderMs: parseNonNegativeInt(response.headers.get("x-render-ms"), 0),
+      blockedRequests: parseNonNegativeInt(
+        response.headers.get("x-blocked-requests"),
+        0
+      ),
+      ...(serverTiming ? { serverTiming } : {})
+    };
   }
 
   return {
@@ -640,6 +933,7 @@ export function createMorphdocEngineClient(
       request: EngineDocumentRenderRequest,
       signal?: AbortSignal
     ): Promise<RenderedMarkdownDocument> {
+      const combinedSignal = combineAbortSignal(signal, 30_000);
       let response: Response;
       try {
         const baseUrl = await ensureBaseUrl();
@@ -665,18 +959,26 @@ export function createMorphdocEngineClient(
               ? { enableBlockStyler: request.enableBlockStyler }
               : {})
           }),
-          ...(signal ? { signal } : {})
+          signal: combinedSignal
         });
       } catch (error) {
         if (error instanceof EngineRequestError) {
           throw error;
         }
-        if (signal?.aborted || isAbortError(error)) {
+        if (signal?.aborted) {
           throw new EngineRequestError(
             499,
             "DOCUMENT_RENDER_ABORTED",
             "文档渲染请求已取消",
             false
+          );
+        }
+        if (combinedSignal.aborted || isAbortError(error)) {
+          throw new EngineRequestError(
+            504,
+            "DOCUMENT_RENDER_TIMEOUT",
+            "文档渲染超时，请稍后重试",
+            true
           );
         }
         throw new EngineRequestError(
@@ -699,6 +1001,7 @@ export function createMorphdocEngineClient(
       request: EngineRenderRequest,
       signal?: AbortSignal
     ): Promise<EnginePdfResult> {
+      const combinedSignal = combineAbortSignal(signal, 180_000);
       let response: Response;
       try {
         const baseUrl = await ensureBaseUrl();
@@ -709,18 +1012,26 @@ export function createMorphdocEngineClient(
             ...authHeaders()
           },
           body: JSON.stringify(buildEngineRenderBody(request)),
-          ...(signal ? { signal } : {})
+          signal: combinedSignal
         });
       } catch (error) {
         if (error instanceof EngineRequestError) {
           throw error;
         }
-        if (signal?.aborted || isAbortError(error)) {
+        if (signal?.aborted) {
           throw new EngineRequestError(
             499,
             "PDF_RENDER_ABORTED",
             "PDF 渲染请求已取消",
             false
+          );
+        }
+        if (combinedSignal.aborted || isAbortError(error)) {
+          throw new EngineRequestError(
+            504,
+            "PDF_RENDER_TIMEOUT",
+            "PDF 生成超时，请缩短文档或稍后重试",
+            true
           );
         }
         throw new EngineRequestError(
@@ -762,6 +1073,7 @@ export function createMorphdocEngineClient(
       request: EngineRenderRequest,
       signal?: AbortSignal
     ): Promise<EngineDocxResult> {
+      const combinedSignal = combineAbortSignal(signal, 180_000);
       let response: Response;
       try {
         const baseUrl = await ensureBaseUrl();
@@ -772,18 +1084,26 @@ export function createMorphdocEngineClient(
             ...authHeaders()
           },
           body: JSON.stringify(buildEngineRenderBody(request)),
-          ...(signal ? { signal } : {})
+          signal: combinedSignal
         });
       } catch (error) {
         if (error instanceof EngineRequestError) {
           throw error;
         }
-        if (signal?.aborted || isAbortError(error)) {
+        if (signal?.aborted) {
           throw new EngineRequestError(
             499,
             "DOCX_RENDER_ABORTED",
             "DOCX 导出请求已取消",
             false
+          );
+        }
+        if (combinedSignal.aborted || isAbortError(error)) {
+          throw new EngineRequestError(
+            504,
+            "DOCX_RENDER_TIMEOUT",
+            "DOCX 生成超时，请缩短文档或稍后重试",
+            true
           );
         }
         throw new EngineRequestError(
@@ -822,6 +1142,42 @@ export function createMorphdocEngineClient(
           ? { serverTiming: response.headers.get("server-timing") ?? undefined }
           : {})
       };
+    },
+
+    async validateMermaid(
+      body: unknown,
+      signal?: AbortSignal
+    ): Promise<MermaidValidationResponse> {
+      return forwardAssetValidation<MermaidValidationResponse>(
+        "/api/v1/validate/mermaid",
+        body,
+        signal
+      );
+    },
+
+    async validateECharts(
+      body: unknown,
+      signal?: AbortSignal
+    ): Promise<EChartsValidationResponse> {
+      return forwardAssetValidation<EChartsValidationResponse>(
+        "/api/v1/validate/echarts",
+        body,
+        signal
+      );
+    },
+
+    async renderMermaidAsset(
+      body: unknown,
+      signal?: AbortSignal
+    ): Promise<EngineAssetRenderResult> {
+      return forwardAssetRender("/api/v1/render/mermaid", body, signal);
+    },
+
+    async renderEChartsAsset(
+      body: unknown,
+      signal?: AbortSignal
+    ): Promise<EngineAssetRenderResult> {
+      return forwardAssetRender("/api/v1/render/echarts", body, signal);
     },
 
     async close() {

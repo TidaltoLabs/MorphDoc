@@ -30,6 +30,119 @@ body,
   height: 100%;
 }
 
+.editor-footer-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--md-ui-fg-muted, #8a8b87);
+}
+
+.editor-footer-stats__group {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.editor-footer-stats__sync {
+  font-weight: 500;
+  color: var(--md-ui-fg-secondary, #585c5c);
+}
+
+.editor-footer-stats__sync.is-active {
+  color: var(--md-ui-accent-primary, #21343b);
+}
+
+/* ============================================================================
+ * 工作室实时预览面板与缩略图容器
+ * ============================================================================ */
+.studio-live-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: safe center;
+  justify-content: safe center;
+  width: 100%;
+  min-height: 220px;
+  padding: 14px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1c2022;
+  overflow: auto;
+}
+
+.studio-live-preview__svg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-height: 360px;
+  overflow: hidden;
+}
+
+.studio-live-preview__svg svg,
+.studio-live-preview__img {
+  display: block;
+  max-width: 100%;
+  max-height: 340px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.studio-live-preview__math {
+  width: 100%;
+  max-width: 100%;
+  padding: 16px 12px;
+  font-size: clamp(0.95rem, 1.4vw, 1.12rem);
+  text-align: center;
+  overflow-x: auto;
+}
+
+.studio-live-preview__math .katex-display {
+  margin: 0;
+  width: max-content;
+  min-width: 100%;
+}
+
+.studio-live-preview__status {
+  color: var(--md-ui-fg-muted, #8a8b87);
+  font-size: 13px;
+}
+
+.studio-live-preview__error {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: rgb(194 69 50 / 8%);
+  border: 1px solid rgb(194 69 50 / 28%);
+  color: var(--md-ui-status-danger, #c24532);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.asset-export-thumb-svg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-height: 180px;
+  overflow: hidden;
+}
+
+.asset-export-thumb-svg svg,
+.asset-export-thumb-img {
+  max-width: 100%;
+  max-height: 170px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
 /* ============================================================================
  * 预览纸张外框与 iframe 画布（保持与 preview-frame.html 内 #write 物理隔离）
  * ============================================================================ */

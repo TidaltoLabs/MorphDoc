@@ -10,6 +10,8 @@ export interface PdfExportRequest {
   language: string;
   resources: MarkdownImageResource[];
   exportConfig: ExportConfig;
+  includeCover?: boolean | undefined;
+  hideCover?: boolean | undefined;
 }
 
 export interface PdfExportResult {
@@ -31,7 +33,9 @@ export function createPdfExportCacheKey(request: PdfExportRequest) {
     request.fileName,
     request.language,
     request.resources,
-    request.exportConfig
+    request.exportConfig,
+    Boolean(request.includeCover),
+    Boolean(request.hideCover)
   ]);
 }
 

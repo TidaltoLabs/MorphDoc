@@ -56,6 +56,12 @@ export const DESKTOP_GET_DOCX_CAPABILITY =
   "morphdoc:desktop:get-docx-capability";
 export const DESKTOP_EXPORT_DOCX =
   "morphdoc:desktop:export-docx";
+export const DESKTOP_SAVE_PASTED_IMAGE =
+  "morphdoc:desktop:save-pasted-image";
+export const DESKTOP_COPY_IMAGE_PNG =
+  "morphdoc:desktop:copy-image-png";
+export const DESKTOP_SAVE_IMAGE_ASSET =
+  "morphdoc:desktop:save-image-asset";
 export const PDF_RUNTIME_READY =
   "morphdoc:desktop-pdf:ready";
 export const PDF_RUNTIME_RENDER =

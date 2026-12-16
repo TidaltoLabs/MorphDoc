@@ -40,6 +40,7 @@
     "test:coverage": "node scripts/coverage.mjs",
     "test:stability": "node scripts/stability.mjs",
     "test:e2e": "playwright test -c e2e/playwright.config.ts",
+    "test:e2e:electron": "node e2e/electron-smoke.mjs",
     "typecheck:e2e": "tsc -p e2e/tsconfig.json --pretty false",
     "test:docx-layout-visual-matrix-cases": "node --test scripts/docx-layout-visual-matrix-cases.test.mjs",
     "test:docx-real-world-corpus": "node --test scripts/docx-real-world-corpus.test.mjs",
@@ -54,11 +55,11 @@
     "node": ">=22"
   },
   "devDependencies": {
-    "@tidaltolabs/markdown-document": "0.2.0",
-    "@tidaltolabs/markdown-docx": "0.1.1",
-    "@tidaltolabs/markdown-font-pack": "0.1.0",
+    "@tidaltolabs/markdown-document": "0.6.0",
+    "@tidaltolabs/markdown-docx": "0.6.0",
+    "@tidaltolabs/markdown-font-pack": "0.6.0",
     "@tidaltolabs/morphdoc-application": "workspace:*",
-    "@tidaltolabs/paging-engine": "0.2.2",
+    "@tidaltolabs/paging-engine": "0.6.0",
     "@napi-rs/canvas": "1.0.2",
     "@playwright/test": "1.62.0",
     "@types/node": "^24.19.2",

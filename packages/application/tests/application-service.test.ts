@@ -654,4 +654,49 @@ describe("共享应用服务", () => {
       })
     );
   });
+
+  it("prepareDocxExport 校验 includeCover/hideCover 并在 hideCover=true 时剥离封面区域", async () => {
+    const roots = await createThemeFixture();
+    const service = createApplicationService(roots);
+
+    await expect(
+      service.prepareDocxExport({
+        markdown: "# 文档",
+        includeCover: "bad",
+        exportConfig: {
+          ...defaultExportConfig,
+          themeId: "test-theme"
+        }
+      })
+    ).rejects.toEqual(
+      expect.objectContaining<ApplicationRequestError>({
+        statusCode: 400,
+        code: "INVALID_INCLUDE_COVER"
+      })
+    );
+
+    const prepared = await service.prepareDocxExport({
+      markdown: [
+        "---",
+        "title: 智慧水务可研报告",
+        "document:",
+        "  profile: project-report",
+        "---",
+        "",
+        "# 第一章"
+      ].join("\n"),
+      includeCover: true,
+      hideCover: true,
+      exportConfig: {
+        ...defaultExportConfig,
+        themeId: "test-theme"
+      }
+    });
+    expect(prepared.hideCover).toBe(true);
+    expect(
+      prepared.document.semanticDocument.regions.some(
+        (region) => region.kind === "cover"
+      )
+    ).toBe(false);
+  });
 });

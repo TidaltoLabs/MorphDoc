@@ -9,7 +9,7 @@ import {
   undo,
   undoDepth
 } from "@codemirror/commands";
-import type { EditorView } from "@codemirror/view";
+import { EditorView, type KeyBinding } from "@codemirror/view";
 
 export type MarkdownEditorCommandGroup =
   | "history"
@@ -372,6 +372,36 @@ function createLineCommand(
   };
 }
 
+export function createMarkdownLink(selectedText: string): MarkdownTextEdit {
+  const trimmed = selectedText.trim();
+  const isUrl = /^https?:\/\/\S+$/iu.test(trimmed);
+  if (isUrl) {
+    const label = "链接描述";
+    return {
+      insert: `[${label}](${trimmed})`,
+      selectionFrom: 1,
+      selectionTo: 1 + label.length
+    };
+  }
+  const label = selectedText || "链接文本";
+  const urlPlaceholder = "https://example.com";
+  return {
+    insert: `[${label}](${urlPlaceholder})`,
+    selectionFrom: label.length + 3,
+    selectionTo: label.length + 3 + urlPlaceholder.length
+  };
+}
+
+export function createMarkdownImage(selectedText: string): MarkdownTextEdit {
+  const alt = selectedText || "图片描述";
+  const urlPlaceholder = "./assets/image.png";
+  return {
+    insert: `![${alt}](${urlPlaceholder})`,
+    selectionFrom: alt.length + 4,
+    selectionTo: alt.length + 4 + urlPlaceholder.length
+  };
+}
+
 const historyCommands: MarkdownEditorCommand[] = [
   {
     id: "undo",
@@ -468,6 +498,27 @@ const blockCommands: MarkdownEditorCommand[] = [
 
 const insertCommands: MarkdownEditorCommand[] = [
   {
+    id: "link",
+    group: "insert",
+    label: "插入链接",
+    toolbarLabel: "链接",
+    shortcut: "Mod-k",
+    execute: ({ view }) =>
+      replaceSelections(view, (selectedText) =>
+        createMarkdownLink(selectedText)
+      )
+  },
+  {
+    id: "image",
+    group: "insert",
+    label: "插入图片",
+    toolbarLabel: "图片",
+    execute: ({ view }) =>
+      replaceSelections(view, (selectedText) =>
+        createMarkdownImage(selectedText)
+      )
+  },
+  {
     id: "table",
     group: "insert",
     label: "插入表格",
@@ -519,6 +570,95 @@ const markdownEditorCommandMap = new Map(
 
 export function getMarkdownEditorCommand(commandId: string) {
   return markdownEditorCommandMap.get(commandId);
+}
+
+/**
+ * 将编辑区定位并滚动至指定 1-based 行号，可选聚焦编辑器。
+ */
+export function scrollEditorToLine(
+  view: EditorView,
+  lineNumber: number,
+  options: { focus?: boolean; y?: "start" | "center" } = {}
+): void {
+  const safeLineNumber = Math.max(
+    1,
+    Math.min(view.state.doc.lines, Math.trunc(lineNumber))
+  );
+  const lineInfo = view.state.doc.line(safeLineNumber);
+  const yAlign = options.y ?? "center";
+  try {
+    view.dispatch({
+      selection: EditorSelection.cursor(lineInfo.from),
+      effects: EditorView.scrollIntoView(lineInfo.from, { y: yAlign })
+    });
+    if (options.focus) {
+      view.focus();
+    }
+  } catch {
+    // 若仿真 DOM 同步 selectionchange 在首次 dispatch 内抛出，安全降级为仅滚动视图
+    view.dispatch({
+      effects: EditorView.scrollIntoView(lineInfo.from, { y: yAlign })
+    });
+  }
+}
+
+/**
+ * 在保留撤销栈的前提下通过单次事务替换指定字符区间文本，并居中定位更新位置。
+ */
+export function replaceDocumentRange(
+  view: EditorView,
+  from: number,
+  to: number,
+  insert: string
+): void {
+  const docLength = view.state.doc.length;
+  const clampedFrom = Math.max(0, Math.min(docLength, from));
+  const clampedTo = Math.max(clampedFrom, Math.min(docLength, to));
+  const caret = clampedFrom + insert.length;
+
+  try {
+    view.dispatch({
+      changes: { from: clampedFrom, to: clampedTo, insert },
+      selection: EditorSelection.cursor(caret),
+      effects: EditorView.scrollIntoView(clampedFrom, { y: "center" })
+    });
+    view.focus();
+  } catch {
+    // 若仿真测试环境同步 selectionchange 在首次 dispatch 内抛出，回退仅提交文本与滚动视图，避免撤销栈拆分为两步
+    view.dispatch({
+      changes: { from: clampedFrom, to: clampedTo, insert },
+      effects: EditorView.scrollIntoView(clampedFrom, { y: "center" })
+    });
+  }
+}
+
+/**
+ * 读取当前光标所在行的标题级别与行级块状态，用于实时点亮编辑工具栏按钮。
+ */
+export function getActiveToolbarState(view: EditorView): {
+  headingCommandId: string;
+  activeCommands: Record<string, boolean>;
+} {
+  const head = view.state.selection.main.head;
+  const lineText = view.state.doc.lineAt(head).text;
+  const headingMatch = lineText.match(/^(#{1,6})\s+/u);
+  const headingCommandId = headingMatch
+    ? `heading-${headingMatch[1]!.length}`
+    : "heading-0";
+
+  const activeCommands: Record<string, boolean> = {
+    quote: linePrefixPatterns.quote.test(lineText),
+    "task-list": linePrefixPatterns["task-list"].test(lineText),
+    "unordered-list":
+      !linePrefixPatterns["task-list"].test(lineText) &&
+      linePrefixPatterns["unordered-list"].test(lineText),
+    "ordered-list": linePrefixPatterns["ordered-list"].test(lineText)
+  };
+
+  return {
+    headingCommandId,
+    activeCommands
+  };
 }
 
 export function executeMarkdownEditorCommand(

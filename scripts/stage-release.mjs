@@ -105,7 +105,7 @@ function deploymentFiles(version, image = `ghcr.io/tidaltolabs/morphdoc:${versio
           "3. 执行 `docker compose --env-file .env up -d --no-build`。",
           "4. 访问 `/api/health`，确认状态为 `ok` 后再开放服务。",
           "",
-          "镜像基于 `ghcr.io/tidaltolabs/morphdoc-server:0.4.1-full` 构建，已内置固定 Pandoc `3.9.0.2`、Chromium 与受校验字体包，不需要额外下载。",
+          "镜像基于 `ghcr.io/tidaltolabs/morphdoc-server:0.6.0-full` 构建，已内置固定 Pandoc `3.9.0.2`、Chromium 与受校验字体包，不需要额外下载。",
           ""
         ].join("\n"),
         "utf8"

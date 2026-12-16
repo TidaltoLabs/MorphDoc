@@ -4,52 +4,96 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/App";
 
-vi.mock("../src/application-backend", () => ({
-  renderMarkdownDocument: vi.fn(async () => ({
-    articleHtml: '<article id="write"><h1>集成测试标题</h1></article>',
-    metadata: {
-      title: "集成测试标题",
-      author: "",
-      subject: "",
-      keywords: [],
-      language: "zh-CN"
-    },
-    semanticDocument: {
-      schemaVersion: 1,
-      titlePolicy: {
-        metadataTitle: "suppress",
-        firstBodyHeading: "keep"
+vi.mock("../src/application-backend", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/application-backend")>();
+  return {
+    ...actual,
+    renderMarkdownDocument: vi.fn(async () => ({
+      articleHtml: '<article id="write"><h1>集成测试标题</h1></article>',
+      metadata: {
+        title: "集成测试标题",
+        author: "",
+        subject: "",
+        keywords: [],
+        language: "zh-CN"
       },
-      regions: []
-    },
-    features: []
-  })),
-  listThemes: vi.fn(async () => ({
-    themes: [
-      {
-        id: "typora-github",
-        name: "GitHub 简洁",
-        version: "1.0.0",
-        description: "默认现代主题",
-        category: "modern",
-        compatibleProfiles: ["standard"],
-        bundled: true,
-        source: "bundled"
+      semanticDocument: {
+        schemaVersion: 1,
+        titlePolicy: {
+          metadataTitle: "suppress",
+          firstBodyHeading: "keep"
+        },
+        regions: []
       },
-      {
-        id: "slate",
-        name: "Slate 素简",
-        version: "1.0.0",
-        description: "素简文档风格",
-        category: "modern",
-        compatibleProfiles: ["standard"],
-        bundled: true,
-        source: "bundled"
-      }
-    ]
-  })),
-  getThemeCss: vi.fn(async () => "#write { color: #1c2022; }")
-}));
+      features: []
+    })),
+    listThemes: vi.fn(async () => ({
+      themes: [
+        {
+          id: "typora-github",
+          name: "GitHub 简洁",
+          version: "1.0.0",
+          description: "默认现代主题",
+          category: "modern",
+          compatibleProfiles: ["standard"],
+          bundled: true,
+          source: "bundled"
+        },
+        {
+          id: "formal-feasibility",
+          name: "可研报告",
+          version: "1.0.0",
+          description: "支持封面页的工程可研主题",
+          category: "formal",
+          compatibleProfiles: ["project-report"],
+          bundled: true,
+          source: "bundled"
+        },
+        {
+          id: "slate",
+          name: "Slate 素简",
+          version: "1.0.0",
+          description: "素简文档风格",
+          category: "modern",
+          compatibleProfiles: ["standard"],
+          bundled: true,
+          source: "bundled"
+        }
+      ]
+    })),
+    getThemeCss: vi.fn(async () => "#write { color: #1c2022; }"),
+    validateMermaidCode: vi.fn(async () => ({
+      valid: true,
+      errors: [],
+      warnings: [],
+      diagramType: "flowchart",
+      layout: "elk"
+    })),
+    validateEChartsYaml: vi.fn(async () => ({
+      valid: true,
+      errors: [],
+      warnings: []
+    })),
+    renderMermaidAsset: vi.fn(async () => ({
+      blob: new Blob(["PNG"], { type: "image/png" }),
+      contentType: "image/png",
+      format: "png",
+      width: 1200,
+      height: 600,
+      scale: 2,
+      fileName: "mermaid-export.png"
+    })),
+    renderEChartsAsset: vi.fn(async () => ({
+      blob: new Blob(["PNG"], { type: "image/png" }),
+      contentType: "image/png",
+      format: "png",
+      width: 1200,
+      height: 600,
+      scale: 2,
+      fileName: "echarts-export.png"
+    }))
+  };
+});
 
 vi.mock("../src/docx-export", () => ({
   getDocxCapability: vi.fn(async () => ({
@@ -95,6 +139,7 @@ vi.mock("../src/pdf-thumbnails", () => ({
 }));
 
 import { executeWebDirectPrint } from "../src/direct-print";
+import { renderMermaidAsset } from "../src/application-backend";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
   true;
@@ -600,5 +645,288 @@ describe("Web 同构工作台外壳集成测试", () => {
 
     expect(container.querySelector(".md-ui-file-drop-overlay")).toBeNull();
     expect(container.textContent).toContain("frame-drop.md");
+  });
+
+  it("支持单向同步滚动开关、悬浮文档大纲、围栏块直达隐藏与条件封面开关", async () => {
+    await act(async () => {
+      root.render(<App />);
+    });
+    await flushUi(320);
+
+    // 1. 默认编辑区收起时，墨水柱不显示同步滚动按钮
+    expect(
+      container.querySelector('button[aria-label="开启源码跟随同步滚动"]')
+    ).toBeNull();
+
+    // 2. 非封面主题（typora-github）完全不显示封面开关，且不渲染封面元数据横幅
+    expect(container.querySelector(".md-ui-studio-dock__cover-toggle")).toBeNull();
+    expect(container.textContent).not.toContain("封面元数据");
+
+    // 3. 切换至支持封面的主题（formal-feasibility）后出现封面开关，切回非封面主题（slate）再度隐藏
+    const themeSelectBtn = container.querySelector(
+      'button[aria-label="预览主题"]'
+    );
+    expect(themeSelectBtn).not.toBeNull();
+    await act(async () => {
+      (themeSelectBtn as HTMLButtonElement | null)?.click();
+    });
+    await flushUi();
+    const feasibilityOption = Array.from(
+      container.querySelectorAll('[role="option"]')
+    ).find((opt) => opt.textContent?.includes("可研报告"));
+    await act(async () => {
+      (feasibilityOption as HTMLElement | undefined)?.click();
+    });
+    await flushUi();
+    expect(
+      container.querySelector(".md-ui-studio-dock__cover-toggle")
+    ).not.toBeNull();
+
+    // 4. 展开编辑区后：显示单向同步滚动按钮（默认未激活）、文档统计底栏、围栏块直达水滴
+    await act(async () => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "e",
+          ctrlKey: true,
+          cancelable: true
+        })
+      );
+    });
+    await flushUi();
+
+    const syncToggleBtn = container.querySelector(
+      'button[aria-label="开启源码跟随同步滚动"]'
+    );
+    expect(syncToggleBtn).not.toBeNull();
+    expect(syncToggleBtn?.getAttribute("aria-pressed")).toBe("false");
+    expect(container.querySelector(".editor-footer-stats")).not.toBeNull();
+
+    await act(async () => {
+      (syncToggleBtn as HTMLButtonElement | null)?.click();
+    });
+    expect(
+      container
+        .querySelector('button[aria-label="关闭源码与预览同步滚动"]')
+        ?.getAttribute("aria-pressed")
+    ).toBe("true");
+
+    // 5. 示例文档包含 Mermaid/ECharts/公式围栏，围栏块直达水滴显现
+    expect(
+      container.querySelector('button[aria-label="展开围栏块快捷编辑"]')
+    ).not.toBeNull();
+
+    // 6. 打开文档大纲水滴面板，显示标题条目
+    const outlineBtn = container.querySelector(
+      'button[aria-label="展开文档大纲"]'
+    );
+    await act(async () => {
+      (outlineBtn as HTMLButtonElement | null)?.click();
+    });
+    expect(
+      container.querySelector('button[aria-label="展开悬浮文档大纲"]')
+    ).not.toBeNull();
+
+    // 7. 载入无任何可编辑围栏块的纯文本 .md 文件后，围栏块直达水滴自动完全隐藏
+    const plainMd = new File(["# 纯文本文档\n\n没有任何围栏。"], "plain.md", {
+      type: "text/markdown"
+    });
+    Object.defineProperty(plainMd, "text", {
+      value: async () => "# 纯文本文档\n\n没有任何围栏。"
+    });
+    const dropEvent = new Event("drop", { cancelable: true });
+    Object.defineProperty(dropEvent, "dataTransfer", {
+      value: { types: ["Files"], files: [plainMd] }
+    });
+    await act(async () => {
+      window.dispatchEvent(dropEvent);
+    });
+    await flushUi();
+    expect(
+      container.querySelector('button[aria-label="展开围栏块快捷编辑"]')
+    ).toBeNull();
+  });
+
+  it("支持从围栏直达进入工作室写回源码，并响应预览图表右键菜单、高清导出与剪贴板粘贴图片", async () => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: vi.fn(async () => undefined),
+        write: vi.fn(async () => undefined)
+      }
+    });
+
+    await act(async () => {
+      root.render(<App />);
+    });
+    await flushUi(320);
+
+    // 1. 展开编辑区并在格式工具栏打开 Front Matter 封面工作室，应用后写回源码
+    await act(async () => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "e",
+          ctrlKey: true,
+          cancelable: true
+        })
+      );
+    });
+    await flushUi();
+
+    const formatToggleBtn = container.querySelector(
+      'button[aria-label="显示格式工具栏"]'
+    );
+    await act(async () => {
+      (formatToggleBtn as HTMLButtonElement | null)?.click();
+    });
+    const studioEntryBtn = container.querySelector(
+      'button[aria-label="编辑 Front Matter 封面与元数据"]'
+    );
+    expect(studioEntryBtn).not.toBeNull();
+    await act(async () => {
+      (studioEntryBtn as HTMLButtonElement | null)?.click();
+    });
+    await flushUi();
+
+    const studioDialog = container.querySelector(
+      '.md-ui-studio-dialog[role="dialog"]'
+    );
+    expect(studioDialog).not.toBeNull();
+    expect(studioDialog?.textContent).toContain("Front Matter");
+    const applyBtn = Array.from(
+      container.querySelectorAll(".md-ui-studio-dialog button")
+    ).find((btn) => btn.textContent?.includes("写回源码"));
+    expect(applyBtn).not.toBeUndefined();
+    await act(async () => {
+      (applyBtn as HTMLButtonElement | undefined)?.click();
+    });
+    await flushUi();
+    expect(container.textContent).toContain("已更新可视化块并同步预览");
+
+    // 2. 模拟预览 iframe 右键点击 Mermaid 图表 -> 弹出菜单 -> 复制 SVG / 高清导出 / 直达工作室
+    const frame = container.querySelector<HTMLIFrameElement>(
+      'iframe[title="文档内容预览"]'
+    );
+    await act(async () => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          origin: window.location.origin,
+          source: frame?.contentWindow ?? null,
+          data: {
+            scope: "morphdoc:paged-preview",
+            type: "media-context-menu",
+            kind: "mermaid",
+            clientX: 160,
+            clientY: 200,
+            fenceIndex: 0,
+            title: "核心流程图",
+            svgMarkup: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240"></svg>'
+          }
+        })
+      );
+    });
+    await flushUi();
+
+    expect(
+      container.querySelector('.md-ui-context-menu[data-media-kind="mermaid"]')
+    ).not.toBeNull();
+
+    // 触发另存为高清图片弹窗并调用 Web BFF /api/render/mermaid
+    const saveAsItem = Array.from(
+      container.querySelectorAll('.md-ui-context-menu [role="menuitem"]')
+    ).find((item) => item.textContent?.includes("另存为高清图片"));
+    await act(async () => {
+      (saveAsItem as HTMLElement | undefined)?.click();
+    });
+    await flushUi();
+    expect(container.querySelector(".md-ui-asset-export")).not.toBeNull();
+
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
+      () => undefined
+    );
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:asset");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+
+    const exportSubmitBtn = Array.from(
+      container.querySelectorAll(".md-ui-asset-export button")
+    ).find((btn) => btn.textContent?.trim() === "导出图片");
+    await act(async () => {
+      (exportSubmitBtn as HTMLButtonElement | undefined)?.click();
+    });
+    await flushUi();
+    expect(renderMermaidAsset).toHaveBeenCalledTimes(1);
+    expect(container.textContent).toContain("图片已导出");
+
+    // 3. 再次右键触发「在工作室中编辑此图表」直达 Mermaid 工作室
+    await act(async () => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          origin: window.location.origin,
+          source: frame?.contentWindow ?? null,
+          data: {
+            scope: "morphdoc:paged-preview",
+            type: "media-context-menu",
+            kind: "mermaid",
+            clientX: 180,
+            clientY: 210,
+            fenceIndex: 0,
+            svgMarkup: '<svg xmlns="http://www.w3.org/2000/svg"></svg>'
+          }
+        })
+      );
+    });
+    await flushUi();
+    const editInStudioBtn = Array.from(
+      container.querySelectorAll('.md-ui-context-menu [role="menuitem"]')
+    ).find((item) => item.textContent?.includes("在工作室中编辑此图表"));
+    await act(async () => {
+      (editInStudioBtn as HTMLElement | undefined)?.click();
+    });
+    await flushUi();
+    const mermaidStudioDialog = container.querySelector(
+      '.md-ui-studio-dialog[role="dialog"]'
+    );
+    expect(mermaidStudioDialog).not.toBeNull();
+    expect(mermaidStudioDialog?.textContent).toContain("Mermaid");
+
+    const closeStudioBtn = container.querySelector(
+      '.md-ui-studio-dialog button[aria-label="关闭工作室弹窗"]'
+    );
+    await act(async () => {
+      (closeStudioBtn as HTMLButtonElement | null)?.click();
+    });
+    await flushUi();
+
+    // 4. 在编辑器粘贴 PNG 图片文件，插入 ./pasted-images/... 相对引用并更新状态栏
+    const editorSurface = container.querySelector(".cm-content");
+    expect(editorSurface).not.toBeNull();
+    const pastedPng = new File(
+      [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])],
+      "clipboard-shot.png",
+      { type: "image/png" }
+    );
+    Object.defineProperty(pastedPng, "arrayBuffer", {
+      value: async () => new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]).buffer
+    });
+    const pasteEvent = new Event("paste", {
+      bubbles: true,
+      cancelable: true
+    });
+    Object.defineProperty(pasteEvent, "clipboardData", {
+      value: {
+        items: [
+          {
+            kind: "file",
+            type: "image/png",
+            getAsFile: () => pastedPng
+          }
+        ],
+        files: [pastedPng]
+      }
+    });
+    await act(async () => {
+      editorSurface?.dispatchEvent(pasteEvent);
+    });
+    await flushUi();
+    expect(container.textContent).toContain("pasted-images/image-");
   });
 });

@@ -225,6 +225,43 @@ describe("分页预览协议", () => {
     ).toBe(false);
     expect(
       isPagedPreviewFrameMessage({
+        scope: PAGED_PREVIEW_MESSAGE_SCOPE,
+        type: "double-click-source",
+        headingIndex: 2,
+        textSnippet: "架构设计目标"
+      })
+    ).toBe(true);
+    expect(
+      isPagedPreviewFrameMessage({
+        scope: PAGED_PREVIEW_MESSAGE_SCOPE,
+        type: "double-click-source",
+        headingIndex: -1,
+        textSnippet: "非法负下标"
+      })
+    ).toBe(false);
+    expect(
+      isPagedPreviewFrameMessage({
+        scope: PAGED_PREVIEW_MESSAGE_SCOPE,
+        type: "media-context-menu",
+        kind: "mermaid",
+        clientX: 120,
+        clientY: 240,
+        fenceIndex: 0,
+        title: "核心流程图",
+        svgMarkup: "<svg></svg>"
+      })
+    ).toBe(true);
+    expect(
+      isPagedPreviewFrameMessage({
+        scope: PAGED_PREVIEW_MESSAGE_SCOPE,
+        type: "media-context-menu",
+        kind: "video",
+        clientX: 10,
+        clientY: 20
+      })
+    ).toBe(false);
+    expect(
+      isPagedPreviewFrameMessage({
         scope: "other",
         type: "ready"
       })

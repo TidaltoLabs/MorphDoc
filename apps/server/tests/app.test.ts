@@ -151,6 +151,42 @@ function createMockEngineClient(
       echartsErrorsCount: 0,
       mermaidErrorsCount: 0
     })),
+    validateMermaid: vi.fn(async () => ({
+      valid: true,
+      diagramType: "flowchart" as const,
+      theme: "default",
+      layout: "dagre" as const
+    })),
+    validateECharts: vi.fn(async () => ({
+      valid: true,
+      theme: "editorial",
+      seriesTypes: ["bar"]
+    })),
+    renderMermaidAsset: vi.fn(async () => ({
+      data: Buffer.from("PNG-MERMAID"),
+      contentType: "image/png",
+      contentDisposition: 'inline; filename="mermaid.png"',
+      format: "png",
+      width: 1280,
+      height: 720,
+      scale: 2,
+      themeId: "default",
+      layoutUsed: "dagre",
+      renderMs: 25,
+      blockedRequests: 0
+    })),
+    renderEChartsAsset: vi.fn(async () => ({
+      data: Buffer.from("PNG-ECHARTS"),
+      contentType: "image/png",
+      contentDisposition: 'inline; filename="echarts.png"',
+      format: "png",
+      width: 1600,
+      height: 900,
+      scale: 2,
+      themeId: "editorial",
+      renderMs: 30,
+      blockedRequests: 0
+    })),
     close: vi.fn(async () => undefined),
     ...overrides
   };
@@ -661,5 +697,317 @@ describe("PDF API", () => {
     expect(createPdfContentDisposition("报告.pdf")).toContain(
       "filename*=UTF-8''%E6%8A%A5%E5%91%8A.pdf"
     );
+  });
+
+  it("真实调用内嵌 morphdoc-server 0.6.0 执行 Mermaid 与 ECharts 零浏览器静态校验", async () => {
+    app = buildApp({ logger: false });
+
+    const validMermaid = await app.inject({
+      method: "POST",
+      url: "/api/validate/mermaid",
+      payload: { code: "flowchart LR\n  A --> B" }
+    });
+    expect(validMermaid.statusCode).toBe(200);
+    expect(validMermaid.json()).toMatchObject({
+      valid: true,
+      diagramType: "flowchart",
+      layout: "elk"
+    });
+
+    const dagreMermaid = await app.inject({
+      method: "POST",
+      url: "/api/validate/mermaid",
+      payload: { code: "flowchart LR\n  A --> B", layout: "dagre" }
+    });
+    expect(dagreMermaid.statusCode).toBe(200);
+    expect(dagreMermaid.json()).toMatchObject({
+      valid: true,
+      diagramType: "flowchart",
+      layout: "dagre"
+    });
+
+    const validECharts = await app.inject({
+      method: "POST",
+      url: "/api/validate/echarts",
+      payload: {
+        yaml: [
+          "version: 1",
+          "height: 80mm",
+          "option:",
+          "  xAxis:",
+          "    type: category",
+          "    data: [A, B]",
+          "  yAxis:",
+          "    type: value",
+          "  series:",
+          "    - type: bar",
+          "      data: [10, 20]"
+        ].join("\n")
+      }
+    });
+    expect(validECharts.statusCode).toBe(200);
+    expect(validECharts.json()).toMatchObject({
+      valid: true,
+      seriesTypes: ["bar"]
+    });
+  });
+
+  it("代理 /api/render/mermaid 与 /api/render/echarts 响应头并正确透传引擎限流与错误", async () => {
+    const engineClient = createMockEngineClient({
+      renderMermaidAsset: vi.fn(async () => ({
+        data: Buffer.from("MERMAID_PNG"),
+        contentType: "image/png",
+        contentDisposition: 'inline; filename="flow.png"',
+        format: "png",
+        width: 1200,
+        height: 600,
+        scale: 2,
+        themeId: "default",
+        layoutUsed: "elk",
+        renderMs: 42,
+        blockedRequests: 0,
+        serverTiming: "mermaid-asset;dur=42.0"
+      })),
+      renderEChartsAsset: vi.fn(async () => {
+        throw new EngineRequestError(503, "ASSET_QUEUE_FULL", "队列已满", true, "6");
+      })
+    });
+    app = buildApp({ logger: false, engineClient });
+
+    const okRes = await app.inject({
+      method: "POST",
+      url: "/api/render/mermaid",
+      payload: { code: "flowchart LR\n A-->B", format: "png", preset: "hd" }
+    });
+    expect(okRes.statusCode).toBe(200);
+    expect(okRes.headers["content-type"]).toBe("image/png");
+    expect(okRes.headers["x-image-width"]).toBe("1200");
+    expect(okRes.headers["x-image-height"]).toBe("600");
+    expect(okRes.headers["x-image-scale"]).toBe("2");
+    expect(okRes.headers["x-asset-format"]).toBe("png");
+    expect(okRes.headers["x-layout-used"]).toBe("elk");
+    expect(okRes.headers["server-timing"]).toContain("mermaid-asset");
+    expect(okRes.rawPayload.toString()).toBe("MERMAID_PNG");
+
+    const busyRes = await app.inject({
+      method: "POST",
+      url: "/api/render/echarts",
+      payload: { yaml: "version: 1" }
+    });
+    expect(busyRes.statusCode).toBe(503);
+    expect(busyRes.headers["retry-after"]).toBe("6");
+    expect(busyRes.json().error).toBe("ASSET_QUEUE_FULL");
+  });
+
+  it("/api/render 透传 includeCover 开关并校验非法类型，/api/pdf 支持 hideCover 注入受控 CSS", async () => {
+    const renderDocument = vi.fn(async (req) => ({
+      articleHtml: req.includeCover
+        ? '<article id="write"><section data-semantic-region="cover"></section><h1>正文</h1></article>'
+        : '<article id="write"><h1>正文</h1></article>',
+      metadata: {
+        title: "正文",
+        author: "",
+        subject: "",
+        keywords: [],
+        language: "zh-CN"
+      },
+      semanticDocument: {
+        schemaVersion: 1,
+        titlePolicy: { metadataTitle: "suppress", firstBodyHeading: "keep" },
+        regions: []
+      },
+      features: []
+    }));
+    const generatePdf = vi.fn(async () => ({
+      pdf: Buffer.from("%PDF-1.7"),
+      pageCount: 1,
+      echartsErrorsCount: 0,
+      mermaidErrorsCount: 0
+    }));
+
+    app = buildApp({
+      logger: false,
+      engineClient: createMockEngineClient({
+        renderDocument,
+        generatePdf
+      })
+    });
+
+    const invalidRes = await app.inject({
+      method: "POST",
+      url: "/api/render",
+      payload: { markdown: "# 正文", includeCover: "yes" }
+    });
+    expect(invalidRes.statusCode).toBe(400);
+    expect(invalidRes.json().error).toBe("INVALID_INCLUDE_COVER");
+
+    const okRes = await app.inject({
+      method: "POST",
+      url: "/api/render",
+      payload: { markdown: "# 正文", includeCover: true }
+    });
+    expect(okRes.statusCode).toBe(200);
+    expect(renderDocument).toHaveBeenCalledWith(
+      expect.objectContaining({ includeCover: true }),
+      expect.any(AbortSignal)
+    );
+
+    const pdfRes = await app.inject({
+      method: "POST",
+      url: "/api/pdf",
+      payload: {
+        markdown: "# 正文",
+        exportConfig: defaultExportConfig,
+        includeCover: false,
+        hideCover: true
+      }
+    });
+    expect(pdfRes.statusCode).toBe(200);
+    expect(generatePdf).toHaveBeenCalledWith(
+      expect.objectContaining({
+        includeCover: false,
+        extraCss: expect.stringContaining('[data-semantic-region="cover"]')
+      }),
+      expect.any(AbortSignal)
+    );
+
+    const badHideCoverRes = await app.inject({
+      method: "POST",
+      url: "/api/pdf",
+      payload: {
+        markdown: "# 正文",
+        exportConfig: defaultExportConfig,
+        hideCover: "invalid"
+      }
+    });
+    expect(badHideCoverRes.statusCode).toBe(400);
+    expect(badHideCoverRes.json().error).toBe("INVALID_HIDE_COVER");
+
+    // 校验 /api/render/mermaid 限流缺失 retry-after 与 504/400 错误映射及通用引擎异常转发
+    const errClient = createMockEngineClient({
+      validateECharts: vi.fn(async () => {
+        throw new EngineRequestError(400, "ECHARTS_SYNTAX", "配置无效");
+      }),
+      renderEChartsAsset: vi.fn(async () => {
+        throw new EngineRequestError(504, "ASSET_RENDER_TIMEOUT", "渲染超时");
+      })
+    });
+    const errApp = buildApp({ logger: false, engineClient: errClient });
+    const badVal = await errApp.inject({
+      method: "POST",
+      url: "/api/validate/echarts",
+      payload: { yaml: "bad" }
+    });
+    expect(badVal.statusCode).toBe(400);
+    expect(badVal.json().error).toBe("ECHARTS_SYNTAX");
+
+    const timeoutRender = await errApp.inject({
+      method: "POST",
+      url: "/api/render/echarts",
+      payload: { yaml: "bad" }
+    });
+    expect(timeoutRender.statusCode).toBe(504);
+    expect(timeoutRender.json().error).toBe("ASSET_RENDER_TIMEOUT");
+    await errApp.close();
+  });
+
+  it("支持 /api/docx 封面透传、/api/pdf hideCover 冲突消解、资产请求体校验与 SVG 沙箱头", async () => {
+    const generatePdf = vi.fn(async () => ({
+      pdf: Buffer.from("%PDF-1.7"),
+      pageCount: 1,
+      echartsErrorsCount: 0,
+      mermaidErrorsCount: 0
+    }));
+    const generateDocx = vi.fn(async () => ({
+      docx: Buffer.from("PK\x03\x04"),
+      warningCount: 0,
+      echartsErrorsCount: 0,
+      mermaidErrorsCount: 0
+    }));
+    const renderMermaidAsset = vi.fn(async () => ({
+      data: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'),
+      contentType: "image/svg+xml; charset=utf-8",
+      format: "svg",
+      width: 400,
+      height: 300,
+      scale: 1,
+      renderMs: 8,
+      blockedRequests: 0
+    }));
+
+    app = buildApp({
+      logger: false,
+      engineClient: createMockEngineClient({
+        generatePdf,
+        generateDocx,
+        renderMermaidAsset
+      })
+    });
+
+    // 1. includeCover: true + hideCover: true 时应强制关闭封面并附带受控隐藏 CSS
+    const pdfConflict = await app.inject({
+      method: "POST",
+      url: "/api/pdf",
+      payload: {
+        markdown: "# 报告",
+        exportConfig: defaultExportConfig,
+        includeCover: true,
+        hideCover: true
+      }
+    });
+    expect(pdfConflict.statusCode).toBe(200);
+    expect(generatePdf).toHaveBeenCalledWith(
+      expect.objectContaining({
+        includeCover: false,
+        extraCss: expect.stringContaining('[data-semantic-region="cover"]')
+      }),
+      expect.any(AbortSignal)
+    );
+
+    // 2. /api/docx 透传 hideCover / includeCover
+    const docxHide = await app.inject({
+      method: "POST",
+      url: "/api/docx",
+      payload: {
+        markdown: "# 报告",
+        exportConfig: defaultExportConfig,
+        includeCover: true,
+        hideCover: true
+      }
+    });
+    expect(docxHide.statusCode).toBe(200);
+    expect(generateDocx).toHaveBeenCalledWith(
+      expect.objectContaining({
+        includeCover: false,
+        extraCss: expect.stringContaining('[data-semantic-region="cover"]')
+      }),
+      expect.any(AbortSignal)
+    );
+
+    // 3. /api/validate/mermaid 与 /api/render/mermaid 边界校验（非对象/超 1MB）与 SVG CSP 响应头
+    const badAsset = await app.inject({
+      method: "POST",
+      url: "/api/validate/mermaid",
+      payload: { code: 123 }
+    });
+    expect(badAsset.statusCode).toBe(400);
+
+    const hugeAsset = await app.inject({
+      method: "POST",
+      url: "/api/render/echarts",
+      payload: { yaml: "x".repeat(1_048_577) }
+    });
+    expect(hugeAsset.statusCode).toBe(413);
+
+    const svgRender = await app.inject({
+      method: "POST",
+      url: "/api/render/mermaid",
+      payload: { code: "flowchart LR\n A-->B", format: "svg" }
+    });
+    expect(svgRender.statusCode).toBe(200);
+    expect(svgRender.headers["content-security-policy"]).toBe(
+      "default-src 'none'; sandbox"
+    );
+    expect(svgRender.headers["x-content-type-options"]).toBe("nosniff");
   });
 });

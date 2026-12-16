@@ -21,20 +21,153 @@ import {
 import {
   EngineRequestError,
   createMorphdocEngineClient,
+  type EngineAssetRenderResult,
   type MorphdocEngineClient
 } from "./engine-client.js";
 
 const MAXIMUM_MARKDOWN_LENGTH = 1_500_000;
+const MAXIMUM_ASSET_SOURCE_LENGTH = 1_048_576;
+/** 隐藏支持封面主题封面页的受控额外 CSS，不接受客户端任意样式字符串 */
+export const HIDE_COVER_EXTRA_CSS =
+  '#write [data-semantic-region="cover"] { display: none !important; }';
+
+const ALLOWED_ASSET_FORMATS = new Set(["png", "svg", "webp", "jpeg"]);
+const ALLOWED_ASSET_PRESETS = new Set([
+  "im-card",
+  "hd",
+  "slide-16x9",
+  "print-300dpi",
+  "uhd-4k"
+]);
+const ALLOWED_MERMAID_LAYOUTS = new Set(["auto", "dagre", "elk"]);
+
+async function withClientAbort<T>(
+  request: { raw: NodeJS.EventEmitter },
+  reply: { raw: NodeJS.EventEmitter & { writableEnded?: boolean } },
+  run: (signal: AbortSignal) => Promise<T>
+): Promise<T> {
+  const abortController = new AbortController();
+  const abortRequest = () => abortController.abort(new Error("HTTP 请求已中断"));
+  const abortOnClose = () => {
+    if (!reply.raw.writableEnded) {
+      abortRequest();
+    }
+  };
+  request.raw.once("aborted", abortRequest);
+  reply.raw.once("close", abortOnClose);
+  try {
+    return await run(abortController.signal);
+  } finally {
+    request.raw.removeListener("aborted", abortRequest);
+    reply.raw.removeListener("close", abortOnClose);
+  }
+}
+
+function validateAssetProxyBody(
+  kind: "mermaid" | "echarts",
+  mode: "validate" | "render",
+  body: unknown
+): Record<string, unknown> {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    throw new RequestValidationError(
+      400,
+      "INVALID_ASSET_REQUEST",
+      "图表请求体必须是 JSON 对象"
+    );
+  }
+  const record = body as Record<string, unknown>;
+  const sourceField = kind === "mermaid" ? "code" : "yaml";
+  const sourceValue = record[sourceField];
+  if (typeof sourceValue !== "string") {
+    throw new RequestValidationError(
+      400,
+      "INVALID_ASSET_REQUEST",
+      `${sourceField} 必须是字符串`
+    );
+  }
+  if (sourceValue.length > MAXIMUM_ASSET_SOURCE_LENGTH) {
+    throw new RequestValidationError(
+      413,
+      "ASSET_PAYLOAD_TOO_LARGE",
+      `${sourceField} 源码体积不能超过 1 MB`
+    );
+  }
+  if (
+    kind === "mermaid" &&
+    record.layout !== undefined &&
+    (typeof record.layout !== "string" ||
+      !ALLOWED_MERMAID_LAYOUTS.has(record.layout))
+  ) {
+    throw new RequestValidationError(
+      400,
+      "INVALID_ASSET_REQUEST",
+      "Mermaid layout 参数无效"
+    );
+  }
+  if (mode === "render") {
+    if (
+      record.format !== undefined &&
+      (typeof record.format !== "string" ||
+        !ALLOWED_ASSET_FORMATS.has(record.format))
+    ) {
+      throw new RequestValidationError(
+        400,
+        "INVALID_ASSET_REQUEST",
+        "图表输出格式不支持"
+      );
+    }
+    if (
+      record.preset !== undefined &&
+      (typeof record.preset !== "string" ||
+        !ALLOWED_ASSET_PRESETS.has(record.preset))
+    ) {
+      throw new RequestValidationError(
+        400,
+        "INVALID_ASSET_REQUEST",
+        "图表分辨率预设无效"
+      );
+    }
+    if (
+      record.scale !== undefined &&
+      (typeof record.scale !== "number" ||
+        !Number.isFinite(record.scale) ||
+        record.scale <= 0 ||
+        record.scale > 8)
+    ) {
+      throw new RequestValidationError(
+        400,
+        "INVALID_ASSET_REQUEST",
+        "scale 缩放倍数必须为不超过 8 的正数"
+      );
+    }
+    if (
+      record.padding !== undefined &&
+      (typeof record.padding !== "number" ||
+        !Number.isFinite(record.padding) ||
+        record.padding < 0 ||
+        record.padding > 512)
+    ) {
+      throw new RequestValidationError(
+        400,
+        "INVALID_ASSET_REQUEST",
+        "padding 边距参数超出安全范围"
+      );
+    }
+  }
+  return record;
+}
 
 interface RenderRequestBody {
   markdown?: unknown;
   language?: unknown;
   resources?: unknown;
+  includeCover?: unknown;
 }
 
 interface PdfRequestBody extends RenderRequestBody {
   fileName?: unknown;
   exportConfig?: unknown;
+  hideCover?: unknown;
 }
 
 const projectRoot = fileURLToPath(new URL("../../../", import.meta.url));
@@ -176,8 +309,9 @@ function validateMarkdownRenderInput(body: RenderRequestBody): {
   markdown: string;
   language?: string;
   resources?: unknown;
+  includeCover?: boolean;
 } {
-  const { markdown, language, resources } = body;
+  const { markdown, language, resources, includeCover } = body;
   if (typeof markdown !== "string") {
     throw new RequestValidationError(
       400,
@@ -206,6 +340,13 @@ function validateMarkdownRenderInput(body: RenderRequestBody): {
       "图片资源参数无效"
     );
   }
+  if (includeCover !== undefined && typeof includeCover !== "boolean") {
+    throw new RequestValidationError(
+      400,
+      "INVALID_INCLUDE_COVER",
+      "includeCover 必须是布尔值"
+    );
+  }
 
   try {
     parseDocumentFrontMatter(markdown, {
@@ -225,7 +366,8 @@ function validateMarkdownRenderInput(body: RenderRequestBody): {
   return {
     markdown,
     ...(language ? { language } : {}),
-    ...(resources !== undefined ? { resources } : {})
+    ...(resources !== undefined ? { resources } : {}),
+    ...(includeCover !== undefined ? { includeCover } : {})
   };
 }
 
@@ -423,17 +565,150 @@ export function buildApp(options: BuildAppOptions = {}) {
     async (request, reply) => {
       try {
         const validated = validateMarkdownRenderInput(request.body ?? {});
-        return await engineClient.renderDocument(validated);
+        return await withClientAbort(request, reply, (signal) =>
+          engineClient.renderDocument(validated, signal)
+        );
       } catch (error) {
         if (error instanceof RequestValidationError || error instanceof EngineRequestError) {
           return reply.code(error.statusCode).send({
             error: error.code,
-            message: error.message
+            message: error.message,
+            ...(error instanceof EngineRequestError &&
+            error.details !== undefined
+              ? { details: error.details }
+              : {})
           });
         }
         throw error;
       }
     }
+  );
+
+  // 注册 0.6.0 零浏览器静态校验代理（Mermaid / ECharts）
+  const registerAssetValidationRoute = (
+    routePath: string,
+    kind: "mermaid" | "echarts",
+    validateFn: (body: unknown, signal?: AbortSignal) => Promise<unknown>
+  ) => {
+    app.post<{ Body: unknown }>(routePath, async (request, reply) => {
+      try {
+        const payload = validateAssetProxyBody(kind, "validate", request.body);
+        return await withClientAbort(request, reply, (signal) =>
+          validateFn(payload, signal)
+        );
+      } catch (error) {
+        if (error instanceof RequestValidationError) {
+          return reply.code(error.statusCode).send({
+            error: error.code,
+            message: error.message
+          });
+        }
+        if (error instanceof EngineRequestError) {
+          if (error.retryAfter) {
+            reply.header("retry-after", error.retryAfter);
+          }
+          return reply.code(error.statusCode).send({
+            error: error.code,
+            message: error.message,
+            ...(error.details !== undefined ? { details: error.details } : {})
+          });
+        }
+        throw error;
+      }
+    });
+  };
+
+  registerAssetValidationRoute(
+    "/api/validate/mermaid",
+    "mermaid",
+    (body, signal) => engineClient.validateMermaid(body, signal)
+  );
+  registerAssetValidationRoute(
+    "/api/validate/echarts",
+    "echarts",
+    (body, signal) => engineClient.validateECharts(body, signal)
+  );
+
+  // 注册 0.6.0 高清图表直出代理（Mermaid / ECharts）
+  const registerAssetRenderRoute = (
+    routePath: string,
+    kind: "mermaid" | "echarts",
+    renderFn: (
+      body: unknown,
+      signal?: AbortSignal
+    ) => Promise<EngineAssetRenderResult>
+  ) => {
+    app.post<{ Body: unknown }>(routePath, async (request, reply) => {
+      const requestStartedAt = performance.now();
+      try {
+        const payload = validateAssetProxyBody(kind, "render", request.body);
+        const outcome = await withClientAbort(request, reply, (signal) =>
+          renderFn(payload, signal)
+        );
+        const requestMs = performance.now() - requestStartedAt;
+        const builder = reply
+          .header("content-type", outcome.contentType)
+          .header("cache-control", "no-store")
+          .header(
+            "server-timing",
+            createForwardedServerTiming(0, outcome.serverTiming, requestMs)
+          )
+          .header("x-image-width", String(outcome.width))
+          .header("x-image-height", String(outcome.height))
+          .header("x-image-scale", String(outcome.scale))
+          .header("x-asset-format", outcome.format)
+          .header("x-render-ms", String(outcome.renderMs))
+          .header("x-blocked-requests", String(outcome.blockedRequests));
+        // SVG 直出附加沙箱 CSP 与 nosniff 响应头，隔离潜在主动内容
+        if (
+          outcome.format === "svg" ||
+          outcome.contentType.toLowerCase().includes("image/svg+xml")
+        ) {
+          builder
+            .header("content-security-policy", "default-src 'none'; sandbox")
+            .header("x-content-type-options", "nosniff");
+        }
+        if (outcome.contentDisposition) {
+          builder.header("content-disposition", outcome.contentDisposition);
+        }
+        if (outcome.themeId) {
+          builder.header("x-theme-id", outcome.themeId);
+        }
+        if (outcome.layoutUsed) {
+          builder.header("x-layout-used", outcome.layoutUsed);
+        }
+        return builder.send(outcome.data);
+      } catch (error) {
+        if (error instanceof RequestValidationError) {
+          return reply.code(error.statusCode).send({
+            error: error.code,
+            message: error.message
+          });
+        }
+        if (error instanceof EngineRequestError) {
+          if (error.retryAfter) {
+            reply.header("retry-after", error.retryAfter);
+          }
+          return reply.code(error.statusCode).send({
+            error: error.code,
+            message: error.message,
+            ...(error.details !== undefined ? { details: error.details } : {})
+          });
+        }
+        request.log.error({ error }, "Asset render proxy failed");
+        return reply.code(500).send({
+          error: "ASSET_RENDER_FAILED",
+          message: "图表渲染失败"
+        });
+      }
+    });
+  };
+
+  registerAssetRenderRoute("/api/render/mermaid", "mermaid", (body, signal) =>
+    engineClient.renderMermaidAsset(body, signal)
+  );
+  registerAssetRenderRoute("/api/render/echarts", "echarts", (body, signal) =>
+    engineClient.renderEChartsAsset(body, signal)
   );
 
   app.post<{ Body: PdfRequestBody }>(
@@ -461,6 +736,16 @@ export function buildApp(options: BuildAppOptions = {}) {
         });
       }
 
+      if (
+        request.body?.hideCover !== undefined &&
+        typeof request.body.hideCover !== "boolean"
+      ) {
+        return reply.code(400).send({
+          error: "INVALID_HIDE_COVER",
+          message: "hideCover 必须是布尔值"
+        });
+      }
+
       let validated: ReturnType<typeof validateMarkdownRenderInput>;
       try {
         validated = validateMarkdownRenderInput(request.body ?? {});
@@ -485,26 +770,30 @@ export function buildApp(options: BuildAppOptions = {}) {
       }
       const validationMs = performance.now() - requestStartedAt;
 
-      const abortController = new AbortController();
-      const abortRequest = () =>
-        abortController.abort(new Error("HTTP 请求已中断"));
-      request.raw.once("aborted", abortRequest);
+      const hideCover = request.body?.hideCover === true;
+      const effectiveIncludeCover = hideCover ? false : validated.includeCover;
 
       try {
-        const generated = await engineClient.generatePdf(
-          {
-            markdown: validated.markdown,
-            ...(validated.language ? { language: validated.language } : {}),
-            ...(validated.resources !== undefined
-              ? { resources: validated.resources }
-              : {}),
-            fileName:
-              typeof request.body?.fileName === "string"
-                ? request.body.fileName
-                : "文档.md",
-            exportConfig: parsedConfig.data
-          },
-          abortController.signal
+        const generated = await withClientAbort(request, reply, (signal) =>
+          engineClient.generatePdf(
+            {
+              markdown: validated.markdown,
+              ...(validated.language ? { language: validated.language } : {}),
+              ...(validated.resources !== undefined
+                ? { resources: validated.resources }
+                : {}),
+              ...(effectiveIncludeCover !== undefined
+                ? { includeCover: effectiveIncludeCover }
+                : {}),
+              ...(hideCover ? { extraCss: HIDE_COVER_EXTRA_CSS } : {}),
+              fileName:
+                typeof request.body?.fileName === "string"
+                  ? request.body.fileName
+                  : "文档.md",
+              exportConfig: parsedConfig.data
+            },
+            signal
+          )
         );
         const pdfFileName = createPdfFileName(request.body?.fileName);
         const requestMs = performance.now() - requestStartedAt;
@@ -547,7 +836,8 @@ export function buildApp(options: BuildAppOptions = {}) {
           }
           return reply.code(error.statusCode).send({
             error: error.code,
-            message: error.message
+            message: error.message,
+            ...(error.details !== undefined ? { details: error.details } : {})
           });
         }
 
@@ -564,14 +854,40 @@ export function buildApp(options: BuildAppOptions = {}) {
           error: "PDF_GENERATION_FAILED",
           message: "PDF 生成失败"
         });
-      } finally {
-        request.raw.removeListener("aborted", abortRequest);
       }
     }
   );
 
   app.post<{ Body: unknown }>("/api/docx", async (request, reply) => {
     const requestStartedAt = performance.now();
+    const rawBody =
+      request.body && typeof request.body === "object" && !Array.isArray(request.body)
+        ? (request.body as Record<string, unknown>)
+        : {};
+    if (
+      rawBody.includeCover !== undefined &&
+      typeof rawBody.includeCover !== "boolean"
+    ) {
+      return reply.code(400).send({
+        error: "INVALID_INCLUDE_COVER",
+        message: "includeCover 必须是布尔值",
+        retryable: false
+      });
+    }
+    if (
+      rawBody.hideCover !== undefined &&
+      typeof rawBody.hideCover !== "boolean"
+    ) {
+      return reply.code(400).send({
+        error: "INVALID_HIDE_COVER",
+        message: "hideCover 必须是布尔值",
+        retryable: false
+      });
+    }
+    const rawIncludeCover = rawBody.includeCover as boolean | undefined;
+    const hideCover = rawBody.hideCover === true;
+    const effectiveIncludeCover = hideCover ? false : rawIncludeCover;
+
     const parsed = docxExportRequestSchema.safeParse(request.body ?? {});
     if (!parsed.success) {
       const validationError = parseDocxValidationError(parsed.error.issues);
@@ -607,21 +923,22 @@ export function buildApp(options: BuildAppOptions = {}) {
     }
     const validationMs = performance.now() - requestStartedAt;
 
-    const abortController = new AbortController();
-    const abortRequest = () =>
-      abortController.abort(new Error("HTTP 请求已中断"));
-    request.raw.once("aborted", abortRequest);
-
     try {
-      const generated = await engineClient.generateDocx(
-        {
-          markdown: parsed.data.markdown,
-          language: parsed.data.language,
-          resources: parsed.data.resources,
-          fileName: parsed.data.fileName,
-          exportConfig: parsed.data.exportConfig
-        },
-        abortController.signal
+      const generated = await withClientAbort(request, reply, (signal) =>
+        engineClient.generateDocx(
+          {
+            markdown: parsed.data.markdown,
+            language: parsed.data.language,
+            resources: parsed.data.resources,
+            fileName: parsed.data.fileName,
+            exportConfig: parsed.data.exportConfig,
+            ...(effectiveIncludeCover !== undefined
+              ? { includeCover: effectiveIncludeCover }
+              : {}),
+            ...(hideCover ? { extraCss: HIDE_COVER_EXTRA_CSS } : {})
+          },
+          signal
+        )
       );
       const docxFileName = createDocxFileName(parsed.data.fileName);
       const requestMs = performance.now() - requestStartedAt;
@@ -667,7 +984,8 @@ export function buildApp(options: BuildAppOptions = {}) {
         return reply.code(error.statusCode).send({
           error: error.code,
           message: error.message,
-          retryable: error.retryable
+          retryable: error.retryable,
+          ...(error.details !== undefined ? { details: error.details } : {})
         });
       }
       request.log.error({ error }, "DOCX generation failed");
@@ -676,8 +994,6 @@ export function buildApp(options: BuildAppOptions = {}) {
         message: "DOCX 生成失败",
         retryable: false
       });
-    } finally {
-      request.raw.removeListener("aborted", abortRequest);
     }
   });
 

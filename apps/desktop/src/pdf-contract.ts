@@ -42,6 +42,9 @@ function readStringArray(value: unknown, key: string, maximum: number) {
   return value as string[];
 }
 
+export const HIDE_COVER_EXTRA_CSS =
+  '#write [data-semantic-region="cover"] { display: none !important; }';
+
 export function parsePagedDocumentPayload(
   value: unknown
 ): PagedDocumentPayload {
@@ -54,6 +57,11 @@ export function parsePagedDocumentPayload(
   const parsedFeatures = features.map((feature) =>
     themeFeatureSchema.parse(feature)
   );
+  // 仅白名单放行精确匹配的隐藏封面样式，绝不接受任意注入 CSS
+  const extraCss =
+    typeof value.extraCss === "string" && value.extraCss === HIDE_COVER_EXTRA_CSS
+      ? HIDE_COVER_EXTRA_CSS
+      : undefined;
 
   return {
     articleHtml: readString(
@@ -82,7 +90,8 @@ export function parsePagedDocumentPayload(
       "themeCss",
       MAX_THEME_CSS_LENGTH
     ),
-    exportConfig: exportConfigSchema.parse(value.exportConfig)
+    exportConfig: exportConfigSchema.parse(value.exportConfig),
+    ...(extraCss ? { extraCss } : {})
   };
 }
 
