@@ -19,7 +19,7 @@ const PAD_Y = 20;
 const ROW_H = 42;
 const LOBE_HALF_H = 15;
 const LABEL_START_X = 46;
-const LABEL_RIGHT_PAD = 20;
+const LABEL_RIGHT_PAD = 26;
 const BEAD_CANVAS_EXTRA = 28;
 /** 四周预留 8px 渗墨与有机写意弧度画布缓冲区，确保外晕绝不被 SVG 视口裁切 */
 const BLEED_PAD = 8;
@@ -104,6 +104,8 @@ export interface LiquidRailProps {
   items: LiquidRailItem[];
   /** 特效模式：liquid 开启写意湿墨水波与微珠，reduced 瞬间静止切换 */
   uiEffects?: UiEffectsMode | undefined;
+  /** 外部锁定展开的行 ID（优先级高于 lockedIndex） */
+  lockedId?: string | null | undefined;
   /** 外部锁定展开的行索引（如弹出文件菜单期间锁定第 0 项） */
   lockedIndex?: number | null | undefined;
   /** 导航无障碍标签 */
@@ -121,10 +123,6 @@ interface ResolvedLobeGeometry {
 
 function fmt(value: number): string {
   return Number.isFinite(value) ? value.toFixed(2) : "0.00";
-}
-
-function rowCenterY(index: number, originY = BLEED_PAD): number {
-  return originY + PAD_Y + (index + 0.5) * ROW_H;
 }
 
 /** 根据字符宽窄估算文本默认渲染宽度，供首帧及非浏览测宽环境兜底 */
@@ -267,7 +265,6 @@ export function buildLiquidRailPath({
   const topRightCapEndX = rightWallX(originY + r);
   const botRightCapStartX = rightWallX(originY + H - r);
   const botLeftCapEndX = leftWallX(originY + H - r);
-  const topLeftCapStartX = leftWallX(originY + r);
 
   const sortedLobes = lobes
     .filter((lobe) => lobe.protrusion > 0.5)
@@ -441,12 +438,8 @@ export function buildLiquidRailPath({
   );
 
   segments.push(
-    `A ${fmt(r)} ${fmt(r)} 0 0 1 ${fmt(originX + r)} ${fmt(topCapY)}`,
-    `M ${fmt(topLeftCapStartX)} ${fmt(originY + r)}`
+    `A ${fmt(r)} ${fmt(r)} 0 0 1 ${fmt(originX + r)} ${fmt(topCapY)} Z`
   );
-  // 去掉上面多余子路径移动：直接让上一句 A 闭合到 Z！
-  segments.pop();
-  segments.push("Z");
 
   return segments.join(" ");
 }
@@ -513,9 +506,108 @@ export function buildLiquidSatelliteBeads(
  * - 自适应文字长度 + 以左侧水柱为轴的卷轴式同步裁切展开；
  * - 行间独立收回与独立多珠展开，动态表面张力边缘，`reduced` 模式立即静止切换。
  */
+interface RailSlot {
+  id: string;
+  item: LiquidRailItem;
+  exiting: boolean;
+  presence: number;
+  presenceVelocity: number;
+  protrusion: number;
+  protrusionVelocity: number;
+  phaseOffset: number;
+}
+
+function mergeRailSlots(
+  prevSlots: RailSlot[],
+  nextItems: LiquidRailItem[],
+  reduced: boolean
+): RailSlot[] {
+  if (reduced) {
+    return nextItems.map((item, i) => ({
+      id: item.id,
+      item,
+      exiting: false,
+      presence: 1,
+      presenceVelocity: 0,
+      protrusion: 0,
+      protrusionVelocity: 0,
+      phaseOffset: i * 1.37
+    }));
+  }
+
+  const nextIdSet = new Set(nextItems.map((item) => item.id));
+  const prevById = new Map(prevSlots.map((slot) => [slot.id, slot]));
+  const firstSurvivingIndex = prevSlots.findIndex((s) => nextIdSet.has(s.id));
+  const leadingExiting: RailSlot[] = [];
+  const exitingBefore = new Map<string, RailSlot[]>();
+  const tailExiting: RailSlot[] = [];
+
+  if (firstSurvivingIndex === -1) {
+    for (const slot of prevSlots) {
+      if (slot.presence > 0.02) {
+        tailExiting.push({ ...slot, exiting: true });
+      }
+    }
+  } else {
+    for (let i = 0; i < firstSurvivingIndex; i += 1) {
+      const slot = prevSlots[i]!;
+      if (slot.presence > 0.02) {
+        leadingExiting.push({ ...slot, exiting: true });
+      }
+    }
+    let pendingMiddle: RailSlot[] = [];
+    for (let i = firstSurvivingIndex; i < prevSlots.length; i += 1) {
+      const slot = prevSlots[i]!;
+      if (nextIdSet.has(slot.id)) {
+        if (pendingMiddle.length > 0) {
+          exitingBefore.set(slot.id, pendingMiddle);
+          pendingMiddle = [];
+        }
+      } else if (slot.presence > 0.02) {
+        pendingMiddle.push({ ...slot, exiting: true });
+      }
+    }
+    tailExiting.push(...pendingMiddle);
+  }
+
+  const merged: RailSlot[] = [...leadingExiting];
+  nextItems.forEach((item, index) => {
+    const pre = exitingBefore.get(item.id);
+    if (pre) {
+      merged.push(...pre);
+    }
+    const existing = prevById.get(item.id);
+    if (existing) {
+      merged.push({
+        ...existing,
+        item,
+        exiting: false
+      });
+    } else {
+      merged.push({
+        id: item.id,
+        item,
+        exiting: false,
+        presence: prevSlots.length === 0 ? 1 : 0.04,
+        presenceVelocity: 0,
+        protrusion: 0,
+        protrusionVelocity: 0,
+        phaseOffset: (prevSlots.length + index) * 1.37
+      });
+    }
+  });
+
+  if (tailExiting.length > 0) {
+    merged.push(...tailExiting);
+  }
+
+  return merged;
+}
+
 export function LiquidRail({
   items,
   uiEffects = "liquid",
+  lockedId: explicitLockedId = null,
   lockedIndex = null,
   ariaLabel = "快捷工具侧轨"
 }: LiquidRailProps) {
@@ -526,22 +618,42 @@ export function LiquidRail({
   const clipPathId = `md-liquid-clip-${uid}`;
   const bleedFilterId = `md-liquid-bleed-${uid}`;
 
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const leaveTimerRef = useRef<number | null>(null);
-  const labelTextRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const labelTextRefs = useRef<Record<string, HTMLSpanElement | null>>({});
   const [measuredWidths, setMeasuredWidths] = useState<Record<string, number>>(
     {}
   );
+  const measuredWidthsRef = useRef<Record<string, number>>({});
+  measuredWidthsRef.current = measuredWidths;
 
-  const safeCount = items.length;
-  const clampIndex = (idx: number | null | undefined): number | null => {
-    if (idx === null || idx === undefined || safeCount === 0) {
-      return null;
-    }
-    return Math.max(0, Math.min(safeCount - 1, idx));
-  };
+  const slotsRef = useRef<RailSlot[] | null>(null);
+  if (slotsRef.current === null) {
+    slotsRef.current = mergeRailSlots([], items, true);
+  }
+  const waveTimeRef = useRef(0);
 
-  const targetIndex = clampIndex(hoveredIndex) ?? clampIndex(lockedIndex);
+  const activeCount = items.length;
+  const fallbackLockedId =
+    lockedIndex !== null &&
+    lockedIndex !== undefined &&
+    lockedIndex >= 0 &&
+    lockedIndex < activeCount
+      ? items[lockedIndex]?.id ?? null
+      : null;
+  const resolvedLockedId =
+    explicitLockedId && items.some((it) => it.id === explicitLockedId)
+      ? explicitLockedId
+      : fallbackLockedId;
+
+  const targetId =
+    hoveredId && items.some((it) => it.id === hoveredId)
+      ? hoveredId
+      : resolvedLockedId;
+  const isLockedHoldOnly =
+    Boolean(resolvedLockedId) &&
+    targetId === resolvedLockedId &&
+    hoveredId !== resolvedLockedId;
 
   // 实测各行标签真实宽度（保留估算兜底），确保每行水滴长度紧贴文字
   useLayoutEffect(() => {
@@ -549,8 +661,8 @@ export function LiquidRail({
       const next: Record<string, number> = {};
       let changed = false;
 
-      items.forEach((item, index) => {
-        const el = labelTextRefs.current[index];
+      items.forEach((item) => {
+        const el = labelTextRefs.current[item.id];
         if (!el) {
           return;
         }
@@ -561,7 +673,7 @@ export function LiquidRail({
         if (rawWidth > 0) {
           const rounded = Math.ceil(rawWidth);
           next[item.id] = rounded;
-          if (measuredWidths[item.id] !== rounded) {
+          if (measuredWidthsRef.current[item.id] !== rounded) {
             changed = true;
           }
         }
@@ -588,44 +700,51 @@ export function LiquidRail({
     return () => {
       cancelled = true;
     };
+  }, [items]);
+
+  const targetProtrusionsMap = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const slot of slotsRef.current ?? []) {
+      const w = measuredWidths[slot.id] ?? estimateLabelWidth(slot.item.label);
+      map[slot.id] = Math.max(
+        46,
+        Math.ceil(LABEL_START_X + w + LABEL_RIGHT_PAD - SPINE_W)
+      );
+    }
+    for (const item of items) {
+      const w = measuredWidths[item.id] ?? estimateLabelWidth(item.label);
+      map[item.id] = Math.max(
+        46,
+        Math.ceil(LABEL_START_X + w + LABEL_RIGHT_PAD - SPINE_W)
+      );
+    }
+    return map;
   }, [items, measuredWidths]);
 
-  const labelWidths = useMemo(
-    () =>
-      items.map((item) => measuredWidths[item.id] ?? estimateLabelWidth(item.label)),
-    [items, measuredWidths]
-  );
-
-  const targetProtrusions = useMemo(
-    () =>
-      labelWidths.map((width) =>
-        Math.max(46, Math.ceil(LABEL_START_X + width + LABEL_RIGHT_PAD - SPINE_W))
-      ),
-    [labelWidths]
-  );
-
-  const [renderFrame, setRenderFrame] = useState<{
-    protrusions: number[];
+  const [renderState, setRenderState] = useState<{
+    slots: Array<{
+      id: string;
+      item: LiquidRailItem;
+      exiting: boolean;
+      presence: number;
+      protrusion: number;
+      phaseOffset: number;
+    }>;
     waveTime: number;
   }>(() => ({
-    protrusions: items.map((_, i) =>
-      uiEffects === "reduced" && targetIndex === i
-        ? (targetProtrusions[i] ?? 76)
-        : 0
-    ),
+    slots: (slotsRef.current ?? []).map((slot) => ({
+      id: slot.id,
+      item: slot.item,
+      exiting: slot.exiting,
+      presence: slot.presence,
+      protrusion:
+        uiEffects === "reduced" && slot.id === targetId
+          ? (targetProtrusionsMap[slot.id] ?? 76)
+          : slot.protrusion,
+      phaseOffset: slot.phaseOffset
+    })),
     waveTime: 0
   }));
-
-  const rowsPhysicsRef = useRef<Array<{ protrusion: number; velocity: number }>>(
-    items.map((_, i) => ({
-      protrusion:
-        uiEffects === "reduced" && targetIndex === i
-          ? (targetProtrusions[i] ?? 76)
-          : 0,
-      velocity: 0
-    }))
-  );
-  const waveTimeRef = useRef(0);
 
   const clearLeaveTimer = () => {
     if (leaveTimerRef.current !== null) {
@@ -637,7 +756,7 @@ export function LiquidRail({
   const scheduleLeave = () => {
     clearLeaveTimer();
     leaveTimerRef.current = window.setTimeout(() => {
-      setHoveredIndex(null);
+      setHoveredId(null);
       leaveTimerRef.current = null;
     }, 45);
   };
@@ -648,32 +767,51 @@ export function LiquidRail({
     };
   }, []);
 
+  useLayoutEffect(() => {
+    const merged = mergeRailSlots(
+      slotsRef.current ?? [],
+      items,
+      uiEffects === "reduced"
+    );
+    if (uiEffects === "reduced") {
+      waveTimeRef.current = 0;
+      for (const slot of merged) {
+        slot.presence = 1;
+        slot.presenceVelocity = 0;
+        slot.protrusion =
+          slot.id === targetId ? (targetProtrusionsMap[slot.id] ?? 76) : 0;
+        slot.protrusionVelocity = 0;
+      }
+    }
+    slotsRef.current = merged;
+    setRenderState({
+      slots: merged.map((s) => ({
+        id: s.id,
+        item: s.item,
+        exiting: s.exiting,
+        presence: s.presence,
+        protrusion: s.protrusion,
+        phaseOffset: s.phaseOffset
+      })),
+      waveTime: waveTimeRef.current
+    });
+  }, [items, uiEffects, targetId, targetProtrusionsMap]);
+
   useEffect(() => {
-    if (safeCount === 0) {
+    if (uiEffects === "reduced") {
       return;
     }
 
-    if (rowsPhysicsRef.current.length !== safeCount) {
-      rowsPhysicsRef.current = items.map((_, i) => {
-        const prev = rowsPhysicsRef.current[i];
-        return prev ? { ...prev } : { protrusion: 0, velocity: 0 };
-      });
-    }
-
-    // 省电降级模式：立刻停止水波与逐帧动画，直达目标尺寸
-    if (uiEffects === "reduced") {
-      waveTimeRef.current = 0;
-      const staticProtrusions = items.map((_, i) =>
-        i === targetIndex ? (targetProtrusions[i] ?? 76) : 0
+    const currentSlots = slotsRef.current ?? [];
+    const needsLoop =
+      targetId !== null ||
+      currentSlots.some(
+        (s) =>
+          s.protrusion > 0.35 ||
+          s.exiting ||
+          Math.abs(1 - s.presence) > 0.015
       );
-      rowsPhysicsRef.current = staticProtrusions.map((p) => ({
-        protrusion: p,
-        velocity: 0
-      }));
-      setRenderFrame({
-        protrusions: staticProtrusions,
-        waveTime: 0
-      });
+    if (!needsLoop) {
       return;
     }
 
@@ -681,49 +819,103 @@ export function LiquidRail({
     let lastTime = performance.now();
 
     const step = (now: number) => {
+      if (typeof document !== "undefined" && document.hidden) {
+        frameId = window.requestAnimationFrame(step);
+        lastTime = now;
+        return;
+      }
+
       const dt = Math.min(0.032, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
-      let anyActive = targetIndex !== null;
+      const slots = slotsRef.current ?? [];
+      // 仅主动悬停期间保持连续微水波；纯菜单锁定到位后立即停帧省电
+      const activeHover = targetId !== null && !isLockedHoldOnly;
+      let anyActive = activeHover;
+      let anyHorizontalWave = activeHover;
+      const survivors: RailSlot[] = [];
 
-      for (let i = 0; i < safeCount; i += 1) {
-        const row = rowsPhysicsRef.current[i]!;
-        const goal = i === targetIndex ? (targetProtrusions[i] ?? 76) : 0;
+      for (const slot of slots) {
+        // 1. 纵向出现度弹簧（负责编辑区展开/收起时水柱平滑伸长与收缩）
+        const presenceGoal = slot.exiting ? 0 : 1;
+        const pStiff = slot.exiting ? 260 : 210;
+        const pDamp = slot.exiting ? 24 : 20;
+        const pForce = (presenceGoal - slot.presence) * pStiff;
+        slot.presenceVelocity =
+          (slot.presenceVelocity + pForce * dt) * Math.exp(-pDamp * dt);
+        slot.presence += slot.presenceVelocity * dt;
 
-        const isExpanding = goal > 0;
-        const stiffness = isExpanding ? 210 : 280;
-        const damping = isExpanding ? 17 : 28;
+        if (slot.exiting) {
+          if (slot.presence <= 0.015) {
+            continue;
+          }
+          slot.presence = Math.max(0, slot.presence);
+          anyActive = true;
+        } else {
+          if (
+            Math.abs(1 - slot.presence) <= 0.012 &&
+            Math.abs(slot.presenceVelocity) <= 0.04
+          ) {
+            slot.presence = 1;
+            slot.presenceVelocity = 0;
+          } else {
+            slot.presence = Math.min(1.06, Math.max(0, slot.presence));
+            anyActive = true;
+          }
+        }
 
-        const force = (goal - row.protrusion) * stiffness;
-        row.velocity = (row.velocity + force * dt) * Math.exp(-damping * dt);
-        row.protrusion += row.velocity * dt;
+        // 2. 横向水滴凸起弹簧
+        const targetP = targetProtrusionsMap[slot.id] ?? 76;
+        const hGoal = !slot.exiting && slot.id === targetId ? targetP : 0;
+        const isExpanding = hGoal > 0;
+        const hStiff = isExpanding ? 210 : 280;
+        const hDamp = isExpanding ? 17 : 28;
+        const hForce = (hGoal - slot.protrusion) * hStiff;
+        slot.protrusionVelocity =
+          (slot.protrusionVelocity + hForce * dt) * Math.exp(-hDamp * dt);
+        slot.protrusion += slot.protrusionVelocity * dt;
 
         if (isExpanding) {
-          row.protrusion = Math.min(goal * 1.07, Math.max(0, row.protrusion));
-        } else if (row.protrusion <= 0.35 && Math.abs(row.velocity) < 1.2) {
-          row.protrusion = 0;
-          row.velocity = 0;
+          slot.protrusion = Math.min(hGoal * 1.07, Math.max(0, slot.protrusion));
+        } else if (
+          slot.protrusion <= 0.35 &&
+          Math.abs(slot.protrusionVelocity) < 1.2
+        ) {
+          slot.protrusion = 0;
+          slot.protrusionVelocity = 0;
         } else {
-          row.protrusion = Math.max(0, row.protrusion);
+          slot.protrusion = Math.max(0, slot.protrusion);
         }
 
         if (
-          row.protrusion > 0.35 ||
-          Math.abs(goal - row.protrusion) > 0.35 ||
-          Math.abs(row.velocity) > 0.8
+          slot.protrusion > 0.35 ||
+          Math.abs(hGoal - slot.protrusion) > 0.35 ||
+          Math.abs(slot.protrusionVelocity) > 0.8
         ) {
           anyActive = true;
+          anyHorizontalWave = true;
         }
+
+        survivors.push(slot);
       }
 
-      if (anyActive) {
+      slotsRef.current = survivors;
+
+      if (anyHorizontalWave) {
         waveTimeRef.current += dt;
       } else {
         waveTimeRef.current = 0;
       }
 
-      setRenderFrame({
-        protrusions: rowsPhysicsRef.current.map((r) => r.protrusion),
+      setRenderState({
+        slots: survivors.map((s) => ({
+          id: s.id,
+          item: s.item,
+          exiting: s.exiting,
+          presence: s.presence,
+          protrusion: s.protrusion,
+          phaseOffset: s.phaseOffset
+        })),
         waveTime: waveTimeRef.current
       });
 
@@ -732,40 +924,47 @@ export function LiquidRail({
       }
     };
 
-    const hasRemaining = rowsPhysicsRef.current.some((r) => r.protrusion > 0.35);
-    if (targetIndex !== null || hasRemaining) {
-      frameId = window.requestAnimationFrame(step);
-    }
-
+    frameId = window.requestAnimationFrame(step);
     return () => {
       if (frameId !== 0) {
         window.cancelAnimationFrame(frameId);
       }
     };
-  }, [targetIndex, uiEffects, safeCount, targetProtrusions, items]);
+  }, [items, targetId, isLockedHoldOnly, uiEffects, targetProtrusionsMap]);
 
-  if (safeCount === 0) {
+  const slots = renderState.slots;
+  if (slots.length === 0) {
     return null;
   }
 
-  const maxTargetProtrusion = targetProtrusions.reduce(
+  const maxTargetProtrusion = Object.values(targetProtrusionsMap).reduce(
     (max, val) => Math.max(max, val),
     76
   );
+  const effectiveCount = Math.max(
+    1,
+    slots.reduce((sum, s) => sum + s.presence, 0)
+  );
   const totalWidth = BLEED_PAD + SPINE_W + maxTargetProtrusion + BEAD_CANVAS_EXTRA;
-  const totalHeight = BLEED_PAD * 2 + PAD_Y * 2 + safeCount * ROW_H;
+  const totalHeight = BLEED_PAD * 2 + PAD_Y * 2 + effectiveCount * ROW_H;
 
-  const lobes: LiquidRailLobe[] = items.map((_, i) => ({
-    centerY: rowCenterY(i, BLEED_PAD),
-    protrusion: renderFrame.protrusions[i] ?? 0,
-    targetProtrusion: targetProtrusions[i] ?? 76,
-    waveTime: renderFrame.waveTime,
-    phaseOffset: i * 1.37
-  }));
+  let cursorY = BLEED_PAD + PAD_Y;
+  const lobes: LiquidRailLobe[] = slots.map((slot) => {
+    const slotH = ROW_H * slot.presence;
+    const centerY = cursorY + slotH * 0.5;
+    cursorY += slotH;
+    return {
+      centerY,
+      protrusion: slot.protrusion,
+      targetProtrusion: targetProtrusionsMap[slot.id] ?? 76,
+      waveTime: renderState.waveTime,
+      phaseOffset: slot.phaseOffset
+    };
+  });
 
   const isLiquid = uiEffects === "liquid";
   const pathD = buildLiquidRailPath({
-    itemCount: safeCount,
+    itemCount: effectiveCount,
     lobes,
     originX: BLEED_PAD,
     originY: BLEED_PAD,
@@ -779,7 +978,7 @@ export function LiquidRail({
     const related = event.relatedTarget as Node | null;
     if (!related || !event.currentTarget.contains(related)) {
       clearLeaveTimer();
-      setHoveredIndex(null);
+      setHoveredId(null);
     }
   };
 
@@ -926,16 +1125,18 @@ export function LiquidRail({
         ))}
       </svg>
 
-      {/* 顶层 3：各行独立按钮，文字以左侧水柱为轴随水滴宽度同步卷轴展开 */}
+      {/* 顶层 3：各行独立按钮，支持纵向丝滑增删让位及水平水滴卷轴展开 */}
       <div
         className="md-ui-liquid-rail__items"
         style={{ paddingTop: BLEED_PAD + PAD_Y, paddingLeft: BLEED_PAD }}
       >
-        {items.map((item, index) => {
-          const rowP = renderFrame.protrusions[index] ?? 0;
-          const rowTargetP = targetProtrusions[index] ?? 76;
-          const labelW = labelWidths[index] ?? 56;
-          const isRowTarget = targetIndex === index;
+        {slots.map((slot) => {
+          const item = slot.item;
+          const rowP = slot.protrusion;
+          const rowTargetP = targetProtrusionsMap[slot.id] ?? 76;
+          const labelW =
+            measuredWidths[slot.id] ?? estimateLabelWidth(item.label);
+          const isRowTarget = !slot.exiting && targetId === slot.id;
           const isRowExpanded = rowP > 18;
 
           const revealedW = Math.max(0, rowP - 10);
@@ -950,31 +1151,53 @@ export function LiquidRail({
 
           const rowWidth =
             isRowTarget || rowP > 8 ? SPINE_W + rowTargetP : SPINE_W;
+          const rowHeight = Math.max(0, ROW_H * slot.presence);
+          const presenceFactor = Math.max(0, Math.min(1, slot.presence));
+          const isTransitioningSlot = slot.exiting || presenceFactor < 0.99;
 
           const activateRow = () => {
+            if (slot.exiting) {
+              return;
+            }
             clearLeaveTimer();
-            setHoveredIndex(index);
+            setHoveredId(slot.id);
           };
 
           const setLabelTextRef = (el: HTMLSpanElement | null) => {
-            labelTextRefs.current[index] = el;
+            labelTextRefs.current[slot.id] = el;
           };
 
           return (
             <div
-              key={item.id}
+              key={slot.id}
               className={[
                 "md-ui-liquid-rail__row",
                 isRowExpanded ? "is-row-expanded" : "",
-                isRowTarget ? "is-row-target" : ""
+                isRowTarget ? "is-row-target" : "",
+                slot.exiting ? "is-row-exiting" : ""
               ]
                 .filter(Boolean)
                 .join(" ")}
-              style={{ height: ROW_H, width: rowWidth }}
+              style={{
+                height: `${rowHeight.toFixed(2)}px`,
+                width: rowWidth,
+                overflow: isTransitioningSlot ? "hidden" : undefined
+              }}
               onPointerEnter={activateRow}
               onPointerLeave={scheduleLeave}
             >
-              {item.renderCustom ? (
+              {slot.exiting ? (
+                <div
+                  className="md-ui-liquid-rail__ghost"
+                  aria-hidden="true"
+                  style={{
+                    opacity: Math.max(0, Math.min(1, (presenceFactor - 0.1) / 0.9)),
+                    transform: `scale(${(0.72 + 0.28 * presenceFactor).toFixed(3)})`
+                  }}
+                >
+                  <span className="md-ui-liquid-rail__icon">{item.icon}</span>
+                </div>
+              ) : item.renderCustom ? (
                 item.renderCustom({
                   expanded: isRowExpanded,
                   onFocusTrigger: activateRow,
@@ -988,6 +1211,17 @@ export function LiquidRail({
                   aria-label={item.ariaLabel}
                   aria-pressed={item.ariaPressed}
                   title={item.title ?? item.label}
+                  style={
+                    isTransitioningSlot
+                      ? {
+                          opacity: Math.max(
+                            0,
+                            Math.min(1, (presenceFactor - 0.12) / 0.88)
+                          ),
+                          transform: `scale(${(0.76 + 0.24 * presenceFactor).toFixed(3)})`
+                        }
+                      : undefined
+                  }
                   onFocus={activateRow}
                   onClick={item.onClick}
                 >

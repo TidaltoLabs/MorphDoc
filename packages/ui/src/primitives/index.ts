@@ -9,6 +9,12 @@ export {
 } from "./Button";
 export { Dialog, type DialogProps } from "./Dialog";
 export { Drawer, type DrawerProps } from "./Drawer";
+export {
+  FloatingDropletPanel,
+  type FloatingDropletPanelAlign,
+  type FloatingDropletPanelProps,
+  type FloatingDropletPanelRenderContext
+} from "./FloatingDropletPanel";
 export * from "./Icons";
 export { Kbd, type KbdProps } from "./Kbd";
 export {
@@ -31,3 +37,12 @@ export {
   type SelectProps
 } from "./Select";
 export { Toast, type ToastProps, type ToastStatus } from "./Toast";
+export {
+  useAnchoredPortal,
+  type UseAnchoredPortalOptions
+} from "./useAnchoredPortal";
+export {
+  isTopModalLayer,
+  useModalLayer,
+  type UseModalLayerOptions
+} from "./useModalLayer";

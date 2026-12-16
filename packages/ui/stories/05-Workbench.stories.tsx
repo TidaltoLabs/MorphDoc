@@ -1,25 +1,36 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
+  ASSET_EXPORT_PRESETS,
+  AssetExportDialog,
   DocumentActionDialog,
   ExportSettingsDrawer,
   ExportToast,
   HostPlatformProvider,
   MarkdownToolbar,
+  PreviewMediaContextMenu,
   PrintDialog,
+  VisualBlockStudioDialog,
   WorkspaceShell,
   defaultUiExportSettings,
+  inspectEChartsYaml,
+  parseFrontMatterYaml,
+  type AssetExportOptions,
   type ExportToastState,
   type HostPlatform,
   type LogoVariant,
+  type PreviewMediaTarget,
   type PreviewMode,
+  type PreviewThemeGroup,
   type PrintJobOptions,
   type PrintPageThumbnail,
   type PrintPrinterInfo,
   type UiEffectsMode,
   type UiExportSettings,
-  type UiTheme
+  type UiTheme,
+  type VisualStudioKind
 } from "../src";
+import { renderStudioStoryPreview } from "./studio-preview";
 
 const meta: Meta = {
   title: "05 整页原型/同构工作台",
@@ -30,7 +41,16 @@ const meta: Meta = {
 
 export default meta;
 
-const defaultMarkdown = `# 墨呈 · AI 时代沉浸预览优先工作台
+const defaultMarkdown = `---
+title: 墨呈 · AI 时代沉浸预览优先工作台
+subtitle: 徽墨黛青同构外壳与可视化创作基准
+author: 数字化工程团队
+date: 2026-12-15
+version: v0.9.0
+language: zh-CN
+---
+
+# 墨呈 · AI 时代沉浸预览优先工作台
 
 > 打开即呈现居正画卷。Markdown 源码默认隐于左侧悬浮窄轨之后，按需滑出修订；全站遵循「宣纸素笺 / 端砚松烟」深浅双套令牌。
 
@@ -40,23 +60,223 @@ const defaultMarkdown = `# 墨呈 · AI 时代沉浸预览优先工作台
 - **视野绝对居中**：无论是笔记本小屏还是宽屏显示器，文档纸张始终自然安放于案几正中央。
 - **高频直达悬浮条**：主题快切、快速/精确/连续模式、页码与缩放聚于底部毛玻璃胶囊；文件与外观切换悬于左侧窄轨。
 
-## 2. 直连 PDF 分页引擎打印
+## 2. 内嵌流程图与 ECharts 图表工作流
+
+\`\`\`mermaid
+flowchart LR
+    A["编写 Markdown 与围栏块"] --> B["安全过滤与统一渲染"]
+    B --> C{"交付形式"}
+    C -- "网页 / PDF" --> D["Chromium 精密分页"]
+    C -- "Word" --> E["Pandoc DOCX"]
+\`\`\`
+
+\`\`\`echarts
+version: 1
+height: 80mm
+theme: editorial
+caption: 图 1 · 各季度核心指标交付趋势
+option:
+  title:
+    text: 各季度核心指标交付趋势
+  legend:
+    show: true
+    top: 8
+  xAxis:
+    type: category
+    name: 季度
+    data: [Q1, Q2, Q3, Q4]
+  yAxis:
+    type: value
+    name: 交付量（份）
+  series:
+    - name: 计划交付
+      type: bar
+      data: [42, 56, 68, 84]
+    - name: 实际完成
+      type: bar
+      data: [45, 60, 74, 92]
+\`\`\`
+
+$$
+\\hat{H}\\psi(x, t) = i\\hbar \\frac{\\partial}{\\partial t}\\psi(x, t)
+$$
+
+## 3. 直连 PDF 分页引擎打印
 
 点击右上角 **打印** 按钮，将跳过临时 PDF 导出，直接通过固定版本 Chromium / PDF 分页引擎渲染就绪后拉起系统打印对话框。
 
-| 输出路径 | 分页与样式来源 | 与预览一致性 |
-| --- | --- | --- |
-| 直接打印（Web / Desktop） | PDF 分页引擎内存出纸 | 100% 一致 |
-| 导出 PDF | 固定版本 Chromium | 100% 一致 |
-| 导出 DOCX | Pandoc + 媒体捕获 | 主题令牌对齐 |
-
-\`\`\`ts
-// 产品外壳按宿主能力自适应，Web / macOS / Windows 同构一套代码
-export const host = useHostCapabilities();
-\`\`\`
+![同构渲染与高清图表导出示意](./assets/morphdoc-pipeline.png)
 `;
 
-const demoThemeGroups = [
+interface DetectedFenceBlock {
+  id: string;
+  kind: VisualStudioKind;
+  lineNumber: number;
+  startOffset: number;
+  endOffset: number;
+  innerCode: string;
+  summary: string;
+}
+
+interface WorkbenchStudioSession {
+  kind: VisualStudioKind;
+  initialCode?: string | undefined;
+  blockRange?:
+    | {
+        startOffset: number;
+        endOffset: number;
+      }
+    | undefined;
+}
+
+function detectWorkbenchFences(source: string): DetectedFenceBlock[] {
+  const blocks: DetectedFenceBlock[] = [];
+  const lineOf = (offset: number) =>
+    source.slice(0, offset).split("\n").length;
+
+  const fmMatch = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(source);
+  if (fmMatch && fmMatch[1] !== undefined) {
+    const parsed = parseFrontMatterYaml(fmMatch[1]);
+    blocks.push({
+      id: "fence-front-matter-1",
+      kind: "front-matter",
+      lineNumber: 1,
+      startOffset: 0,
+      endOffset: fmMatch[0].length,
+      innerCode: fmMatch[1],
+      summary: parsed.title || "文档封面元数据"
+    });
+  }
+
+  const codeFenceRegex = /```(mermaid|echarts)\r?\n([\s\S]*?)```/g;
+  let match: RegExpExecArray | null = null;
+  while ((match = codeFenceRegex.exec(source)) !== null) {
+    const kind = match[1] as "mermaid" | "echarts";
+    const innerCode = (match[2] ?? "").replace(/\n$/, "");
+    const firstLine = innerCode.split("\n")[0]?.trim() ?? "";
+    blocks.push({
+      id: `fence-${kind}-${match.index}`,
+      kind,
+      lineNumber: lineOf(match.index),
+      startOffset: match.index,
+      endOffset: match.index + match[0].length,
+      innerCode,
+      summary:
+        kind === "echarts"
+          ? inspectEChartsYaml(innerCode).titleText || "ECharts 图表"
+          : firstLine || "Mermaid 图表"
+    });
+  }
+
+  const mathBlockRegex = /(?:^|\n)\$\$\r?\n([\s\S]*?)\r?\n\$\$/g;
+  while ((match = mathBlockRegex.exec(source)) !== null) {
+    const leadingNewline = match[0].startsWith("\n") ? 1 : 0;
+    const startOffset = match.index + leadingNewline;
+    blocks.push({
+      id: `fence-math-${startOffset}`,
+      kind: "math",
+      lineNumber: lineOf(startOffset),
+      startOffset,
+      endOffset: match.index + match[0].length,
+      innerCode: (match[1] ?? "").trim(),
+      summary: "独立公式块 $$...$$"
+    });
+  }
+
+  return blocks.sort((a, b) => a.startOffset - b.startOffset);
+}
+
+type PreviewSegment =
+  | {
+      type: "front-matter";
+      title: string;
+      subtitle: string;
+      author: string;
+      version: string;
+      date: string;
+    }
+  | { type: "h1"; text: string }
+  | { type: "h2"; text: string }
+  | { type: "quote"; text: string }
+  | { type: "mermaid"; code: string }
+  | { type: "echarts"; code: string }
+  | { type: "math"; code: string }
+  | { type: "image"; alt: string; src: string }
+  | { type: "paragraph"; text: string };
+
+function parsePreviewSegments(source: string): PreviewSegment[] {
+  const segments: PreviewSegment[] = [];
+  let cursor = 0;
+
+  const fmMatch = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(source);
+  if (fmMatch && fmMatch[1] !== undefined) {
+    const fm = parseFrontMatterYaml(fmMatch[1]);
+    segments.push({
+      type: "front-matter",
+      title: fm.title,
+      subtitle: fm.subtitle,
+      author: fm.author,
+      version: fm.version,
+      date: fm.date
+    });
+    cursor = fmMatch[0].length;
+  }
+
+  const body = source.slice(cursor);
+  const blockPattern =
+    /```(mermaid|echarts)\r?\n([\s\S]*?)```|(?:^|\n)\$\$\r?\n([\s\S]*?)\r?\n\$\$/g;
+  let lastIdx = 0;
+  let m: RegExpExecArray | null = null;
+
+  const pushPlainText = (plain: string) => {
+    for (const rawBlock of plain.split(/\n{2,}/u)) {
+      const trimmed = rawBlock.trim();
+      if (!trimmed) continue;
+      if (trimmed.startsWith("# ")) {
+        segments.push({ type: "h1", text: trimmed.slice(2) });
+      } else if (trimmed.startsWith("## ")) {
+        segments.push({ type: "h2", text: trimmed.slice(3) });
+      } else if (trimmed.startsWith("> ")) {
+        segments.push({ type: "quote", text: trimmed.slice(2) });
+      } else if (/^!\[([^\]]*)\]\(([^)]+)\)$/.test(trimmed)) {
+        const imgMatch = /^!\[([^\]]*)\]\(([^)]+)\)$/.exec(trimmed)!;
+        segments.push({
+          type: "image",
+          alt: imgMatch[1] || "文档插图",
+          src: imgMatch[2] || ""
+        });
+      } else {
+        segments.push({ type: "paragraph", text: trimmed });
+      }
+    }
+  };
+
+  while ((m = blockPattern.exec(body)) !== null) {
+    if (m.index > lastIdx) {
+      pushPlainText(body.slice(lastIdx, m.index));
+    }
+    if (m[1] === "mermaid" || m[1] === "echarts") {
+      segments.push({
+        type: m[1],
+        code: (m[2] ?? "").trim()
+      });
+    } else if (m[3] !== undefined) {
+      segments.push({
+        type: "math",
+        code: m[3].trim()
+      });
+    }
+    lastIdx = m.index + m[0].length;
+  }
+
+  if (lastIdx < body.length) {
+    pushPlainText(body.slice(lastIdx));
+  }
+
+  return segments;
+}
+
+const demoThemeGroups: PreviewThemeGroup[] = [
   {
     category: "modern",
     label: "现代简洁",
@@ -70,7 +290,8 @@ const demoThemeGroups = [
     category: "formal",
     label: "政企正式",
     themes: [
-      { id: "feasibility", name: "可研报告 · 正式" },
+      { id: "feasibility", name: "可研报告 · 正式", supportsCover: true },
+      { id: "tender-classic", name: "投标文件 · 经典", supportsCover: true },
       { id: "custom-ink", name: "自定义 · 松烟书院", source: "local" as const }
     ]
   }
@@ -149,6 +370,7 @@ function InteractiveWorkbench({
     "ready" | "loading-precise" | "needs-precise" | "error"
   >(initialError ? "error" : initialStageState);
   const [themeId, setThemeId] = useState("slate");
+  const [coverEnabled, setCoverEnabled] = useState(true);
   const [page, setPage] = useState(1);
   const [zoom, setZoom] = useState(100);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -168,19 +390,199 @@ function InteractiveWorkbench({
   const [toolbarHint, setToolbarHint] = useState<string | undefined>(undefined);
   const [inspectorControlsOpen, setInspectorControlsOpen] = useState(false);
   const [fileDropDemoOpen, setFileDropDemoOpen] = useState(false);
+  const [scrollSyncEnabled, setScrollSyncEnabled] = useState(false);
+  const [outlineOpen, setOutlineOpen] = useState(false);
+  const [outlinePinned, setOutlinePinned] = useState(false);
+  const [fenceNavigatorPinned, setFenceNavigatorPinned] = useState(false);
+  const [activeOutlineId, setActiveOutlineId] = useState<string | undefined>(
+    undefined
+  );
+  const editorTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const [undoStack, setUndoStack] = useState<string[]>([]);
+  const [redoStack, setRedoStack] = useState<string[]>([]);
+  const [studioSession, setStudioSession] =
+    useState<WorkbenchStudioSession | null>(null);
+  const [mediaMenuState, setMediaMenuState] = useState<{
+    x: number;
+    y: number;
+    target: PreviewMediaTarget;
+  } | null>(null);
+  const [assetExportSession, setAssetExportSession] = useState<{
+    target: PreviewMediaTarget;
+    code?: string | undefined;
+  } | null>(null);
+
+  const commitMarkdownChange = (nextMarkdown: string) => {
+    setMarkdown((prev) => {
+      if (prev === nextMarkdown) {
+        return prev;
+      }
+      setUndoStack((hist) => [...hist.slice(-24), prev]);
+      setRedoStack([]);
+      return nextMarkdown;
+    });
+    setUnsaved(true);
+  };
+
+  const detectedFences = useMemo(
+    () => detectWorkbenchFences(markdown),
+    [markdown]
+  );
+
+  const outlineItems = useMemo(() => {
+    const lines = markdown.split("\n");
+    const items: Array<{
+      id: string;
+      text: string;
+      level: 1 | 2 | 3 | 4 | 5 | 6;
+      pageNumber: number;
+      sourceLine: number;
+    }> = [];
+    let inFence = false;
+    let inFrontMatter = false;
+    lines.forEach((line, index) => {
+      const trimmed = line.trim();
+      if (index === 0 && trimmed === "---") {
+        inFrontMatter = true;
+        return;
+      }
+      if (inFrontMatter) {
+        if (trimmed === "---") {
+          inFrontMatter = false;
+        }
+        return;
+      }
+      if (/^```|^\$\$/.test(trimmed)) {
+        inFence = !inFence;
+        return;
+      }
+      if (inFence) {
+        return;
+      }
+      const m = /^(#{1,6})\s+(.+)$/.exec(trimmed);
+      if (m && m[1] && m[2]) {
+        items.push({
+          id: `heading-${index + 1}`,
+          text: m[2].trim(),
+          level: m[1].length as 1 | 2 | 3 | 4 | 5 | 6,
+          pageNumber: Math.max(1, Math.min(6, Math.floor(index / 18) + 1)),
+          sourceLine: index + 1
+        });
+      }
+    });
+    return items;
+  }, [markdown]);
+
+  const editorMetrics = useMemo(() => {
+    const lines = markdown.split("\n").length;
+    const chars = markdown.replace(/\s+/g, "").length;
+    return { lines, chars };
+  }, [markdown]);
   const workbenchPrintThumbnails = useMemo(
     () => createWorkbenchPrintThumbnails(),
     []
   );
 
-  const previewHtmlParagraphs = useMemo(
+  const activeThemeSupportsCover = useMemo(
     () =>
-      markdown
-        .split(/\n{2,}/u)
-        .map((block) => block.trim())
-        .filter(Boolean),
+      demoThemeGroups
+        .flatMap((g) => g.themes)
+        .some((t) => t.id === themeId && Boolean(t.supportsCover)),
+    [themeId]
+  );
+
+  const previewSegments = useMemo(
+    () => parsePreviewSegments(markdown),
     [markdown]
   );
+
+  const insertTextAtEditorCaret = (snippet: string, wrapPair?: [string, string]) => {
+    const textarea = editorTextareaRef.current;
+    if (!textarea) {
+      commitMarkdownChange(`${markdown}\n${snippet}`);
+      return;
+    }
+    const start = textarea.selectionStart ?? markdown.length;
+    const end = textarea.selectionEnd ?? markdown.length;
+    const selected = markdown.slice(start, end);
+    const inserted = wrapPair
+      ? `${wrapPair[0]}${selected || snippet}${wrapPair[1]}`
+      : snippet;
+    const next = `${markdown.slice(0, start)}${inserted}${markdown.slice(end)}`;
+    commitMarkdownChange(next);
+    window.requestAnimationFrame(() => {
+      textarea.focus();
+      const pos = start + inserted.length;
+      textarea.setSelectionRange(pos, pos);
+    });
+  };
+
+  const openStudioFromToolbar = (kind: VisualStudioKind) => {
+    setToolbarHint(kind);
+    if (kind === "front-matter") {
+      const existingFm = detectedFences.find((b) => b.kind === "front-matter");
+      if (existingFm) {
+        setStudioSession({
+          kind: "front-matter",
+          initialCode: existingFm.innerCode,
+          blockRange: {
+            startOffset: existingFm.startOffset,
+            endOffset: existingFm.endOffset
+          }
+        });
+        return;
+      }
+    }
+    setStudioSession({ kind });
+  };
+
+  const handleToolbarCommand = (cmd: string) => {
+    setToolbarHint(cmd);
+    if (cmd === "undo") {
+      setUndoStack((hist) => {
+        const last = hist[hist.length - 1];
+        if (last === undefined) return hist;
+        setRedoStack((r) => [...r, markdown]);
+        setMarkdown(last);
+        setUnsaved(true);
+        return hist.slice(0, -1);
+      });
+      return;
+    }
+    if (cmd === "redo") {
+      setRedoStack((hist) => {
+        const nextVal = hist[hist.length - 1];
+        if (nextVal === undefined) return hist;
+        setUndoStack((u) => [...u, markdown]);
+        setMarkdown(nextVal);
+        setUnsaved(true);
+        return hist.slice(0, -1);
+      });
+      return;
+    }
+    if (cmd === "bold") return insertTextAtEditorCaret("加粗文本", ["**", "**"]);
+    if (cmd === "italic") return insertTextAtEditorCaret("斜体文本", ["*", "*"]);
+    if (cmd === "strikethrough") return insertTextAtEditorCaret("删除文本", ["~~", "~~"]);
+    if (cmd === "inline-code") return insertTextAtEditorCaret("code", ["`", "`"]);
+    if (cmd === "quote") return insertTextAtEditorCaret("\n> 引用要点说明\n");
+    if (cmd === "unordered-list") return insertTextAtEditorCaret("\n- 无序列表项\n");
+    if (cmd === "ordered-list") return insertTextAtEditorCaret("\n1. 有序列表项\n");
+    if (cmd === "task-list") return insertTextAtEditorCaret("\n- [ ] 待办任务项\n");
+    if (cmd === "code-block")
+      return insertTextAtEditorCaret("\n```ts\nconsole.log('MorphDoc');\n```\n");
+    if (cmd === "link")
+      return insertTextAtEditorCaret("[参考链接](https://example.com)");
+    if (cmd === "image")
+      return insertTextAtEditorCaret("![示意图](./assets/diagram.png)");
+    if (cmd === "horizontal-rule") return insertTextAtEditorCaret("\n---\n");
+    if (cmd.startsWith("heading-")) {
+      const lvl = Number(cmd.replace("heading-", ""));
+      if (lvl >= 1 && lvl <= 6) {
+        return insertTextAtEditorCaret(`\n${"#".repeat(lvl)} ${lvl} 级标题\n`);
+      }
+      return insertTextAtEditorCaret("\n正文段落内容\n");
+    }
+  };
 
   const triggerExport = (format: "PDF" | "DOCX") => {
     setToast({
@@ -280,6 +682,65 @@ function InteractiveWorkbench({
           onEditorOpenChange={setEditorOpen}
           editorWidthRatio={editorWidthRatio}
           onEditorWidthRatioChange={setEditorWidthRatio}
+          scrollSyncEnabled={scrollSyncEnabled}
+          onToggleScrollSync={() => {
+            setScrollSyncEnabled((prev) => {
+              const next = !prev;
+              setToast({
+                status: "success",
+                title: next ? "已开启单向同步滚动" : "已解除滚动绑定",
+                detail: next
+                  ? "预览将根据标题锚点单向跟随源码位置"
+                  : "源码与预览恢复各自独立滚动"
+              });
+              return next;
+            });
+          }}
+          outlineOpen={outlineOpen}
+          onOutlineOpenChange={setOutlineOpen}
+          outlineItems={outlineItems}
+          activeOutlineId={activeOutlineId ?? outlineItems[0]?.id}
+          outlinePinned={outlinePinned}
+          onOutlinePinnedChange={setOutlinePinned}
+          onSelectOutlineItem={(item) => {
+            setActiveOutlineId(item.id);
+            setPage(item.pageNumber ?? 1);
+            setToast({
+              status: "success",
+              title: `定位标题：${item.text}`,
+              detail: `第 ${item.pageNumber ?? 1} 页 · 源码第 ${item.sourceLine ?? 1} 行`
+            });
+          }}
+          fenceBlocks={detectedFences}
+          fenceNavigatorPinned={fenceNavigatorPinned}
+          onFenceNavigatorPinnedChange={setFenceNavigatorPinned}
+          onSelectFenceBlock={(block) => {
+            const matched = detectedFences.find((item) => item.id === block.id);
+            if (!matched) {
+              return;
+            }
+            setStudioSession({
+              kind: matched.kind,
+              initialCode: matched.innerCode,
+              blockRange: {
+                startOffset: matched.startOffset,
+                endOffset: matched.endOffset
+              }
+            });
+          }}
+          editorFooter={
+            <>
+              <span>
+                {editorMetrics.chars} 字 · {editorMetrics.lines} 行 · 预计{" "}
+                {Math.max(1, Math.ceil(editorMetrics.lines / 28))} 页
+              </span>
+              <span>
+                {scrollSyncEnabled
+                  ? "单向同步跟随：开启"
+                  : "独立滚动：默认关闭"}
+              </span>
+            </>
+          }
           fileDropActive={fileDropDemoOpen}
           fileDropHint="Storybook 拖拽打开演示态"
           documentActions={docActions}
@@ -344,11 +805,12 @@ function InteractiveWorkbench({
           editorToolbar={
             <MarkdownToolbar
               activeHintId={toolbarHint}
-              onCommand={(cmd) => {
-                setToolbarHint(cmd);
-                setMarkdown((prev) => `${prev}\n<!-- 插入格式指令: ${cmd} -->`);
-                setUnsaved(true);
+              disabledCommands={{
+                undo: undoStack.length === 0,
+                redo: redoStack.length === 0
               }}
+              onOpenStudio={openStudioFromToolbar}
+              onCommand={handleToolbarCommand}
               onInsertTable={(cols, rows) => {
                 const header = `| ${Array.from({ length: cols }, (_, i) => `列${i + 1}`).join(" | ")} |`;
                 const sep = `| ${Array.from({ length: cols }, () => "---").join(" | ")} |`;
@@ -358,23 +820,24 @@ function InteractiveWorkbench({
                     `| ${Array.from({ length: cols }, (__, c) => `数据${r + 1}-${c + 1}`).join(" | ")} |`
                 ).join("\n");
                 setToolbarHint("table");
-                setMarkdown((prev) => `${prev}\n\n${header}\n${sep}\n${body}\n`);
-                setUnsaved(true);
+                insertTextAtEditorCaret(`\n${header}\n${sep}\n${body}\n`);
               }}
             />
           }
           editorContent={
             <textarea
+              ref={editorTextareaRef}
               aria-label="Markdown 源文本编辑器"
               value={markdown}
               onChange={(event) => {
-                setMarkdown(event.target.value);
-                setUnsaved(true);
+                commitMarkdownChange(event.target.value);
               }}
               style={{
+                display: "block",
                 width: "100%",
                 height: "100%",
-                padding: "18px 20px",
+                minHeight: "100%",
+                padding: "16px 20px",
                 border: 0,
                 resize: "none",
                 outline: "none",
@@ -393,6 +856,15 @@ function InteractiveWorkbench({
             themeId,
             themeGroups: demoThemeGroups,
             onThemeChange: setThemeId,
+            coverEnabled,
+            onCoverEnabledChange: (next) => {
+              setCoverEnabled(next);
+              setToast({
+                status: "success",
+                title: next ? "已开启主题独立封面页" : "已隐藏独立封面页",
+                detail: next ? "支持封面的主题将渲染专用封面首页" : "预览直接从正文首页开始"
+              });
+            },
             currentPage: page,
             totalPages: 6,
             onPageChange: setPage,
@@ -449,8 +921,255 @@ function InteractiveWorkbench({
                     {exportSettings.orientation === "portrait" ? "纵向" : "横向"}）
                   </span>
                 </div>
-                {previewHtmlParagraphs.map((block, idx) => {
-                  if (block.startsWith("# ")) {
+                {previewSegments.map((seg, idx) => {
+                  if (seg.type === "front-matter") {
+                    if (!activeThemeSupportsCover || !coverEnabled) {
+                      return null;
+                    }
+                    return (
+                      <section
+                        key={idx}
+                        data-preview-cover-page="true"
+                        aria-label="主题独立封面页"
+                        style={{
+                          minHeight: "640px",
+                          display: "flex",
+                          flexDirection: "column",
+                          justifyContent: "space-between",
+                          padding: "72px 36px 52px",
+                          marginBottom: "40px",
+                          borderBottom: "2px dashed #d6d2c7",
+                          textAlign: "center"
+                        }}
+                      >
+                        <div>
+                          <div
+                            style={{
+                              fontSize: "12px",
+                              letterSpacing: "0.18em",
+                              color: "#1d4b58",
+                              fontWeight: 700,
+                              marginBottom: "28px"
+                            }}
+                          >
+                            {themeId === "tender-classic"
+                              ? "投标文件 · 专用封面"
+                              : "可行性研究报告 · 专用封面"}
+                          </div>
+                          <h1
+                            style={{
+                              fontSize: "28px",
+                              lineHeight: 1.4,
+                              margin: "0 0 14px",
+                              color: "#111827"
+                            }}
+                          >
+                            {seg.title || "未命名文档"}
+                          </h1>
+                          {seg.subtitle ? (
+                            <p
+                              style={{
+                                fontSize: "15px",
+                                color: "#4b5563",
+                                margin: 0
+                              }}
+                            >
+                              {seg.subtitle}
+                            </p>
+                          ) : null}
+                        </div>
+
+                        <div
+                          style={{
+                            width: "72%",
+                            margin: "0 auto",
+                            paddingTop: "20px",
+                            borderTop: "1px solid #d6d2c7",
+                            display: "grid",
+                            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+                            gap: "12px",
+                            fontSize: "12px",
+                            color: "#4b5563"
+                          }}
+                        >
+                          <div>
+                            <div style={{ color: "#9ca3af", marginBottom: "2px" }}>编制单位</div>
+                            <strong>{seg.author || "研发团队"}</strong>
+                          </div>
+                          <div>
+                            <div style={{ color: "#9ca3af", marginBottom: "2px" }}>版本</div>
+                            <strong>{seg.version || "v1.0"}</strong>
+                          </div>
+                          <div>
+                            <div style={{ color: "#9ca3af", marginBottom: "2px" }}>日期</div>
+                            <strong>{seg.date || "2026-12-15"}</strong>
+                          </div>
+                        </div>
+                      </section>
+                    );
+                  }
+                  if (seg.type === "mermaid") {
+                    const mermaidIndex = previewSegments
+                      .slice(0, idx)
+                      .filter((item) => item.type === "mermaid").length;
+                    return (
+                      <div
+                        key={idx}
+                        data-preview-media="mermaid"
+                        title="右键可复制图片、复制 SVG、另存为高清图片或在工作室编辑"
+                        onContextMenu={(event) => {
+                          event.preventDefault();
+                          setMediaMenuState({
+                            x: event.clientX,
+                            y: event.clientY,
+                            target: {
+                              kind: "mermaid",
+                              title: `Mermaid 流程图 #${mermaidIndex + 1}`,
+                              blockId: `preview-mermaid-${idx}`,
+                              fenceIndex: mermaidIndex
+                            }
+                          });
+                        }}
+                        style={{
+                          margin: "16px 0",
+                          padding: "14px 16px",
+                          border: "1px solid #dce5e7",
+                          borderRadius: "10px",
+                          background: "#f8fbfc",
+                          cursor: "context-menu"
+                        }}
+                      >
+                        <div style={{ fontSize: "11px", color: "#1d4b58", fontWeight: 700, marginBottom: "8px" }}>
+                          Mermaid 图形渲染预览（右键操作）
+                        </div>
+                        <pre style={{ margin: 0, fontSize: "12px", whiteSpace: "pre-wrap", color: "#374151" }}>
+                          {seg.code}
+                        </pre>
+                      </div>
+                    );
+                  }
+                  if (seg.type === "echarts") {
+                    const ec = inspectEChartsYaml(seg.code);
+                    const echartsIndex = previewSegments
+                      .slice(0, idx)
+                      .filter((item) => item.type === "echarts").length;
+                    return (
+                      <div
+                        key={idx}
+                        data-preview-media="echarts"
+                        title="右键可复制图片、复制 SVG、另存为高清图片或在工作室编辑"
+                        onContextMenu={(event) => {
+                          event.preventDefault();
+                          setMediaMenuState({
+                            x: event.clientX,
+                            y: event.clientY,
+                            target: {
+                              kind: "echarts",
+                              title: ec.titleText || `ECharts 图表 #${echartsIndex + 1}`,
+                              blockId: `preview-echarts-${idx}`,
+                              fenceIndex: echartsIndex
+                            }
+                          });
+                        }}
+                        style={{
+                          margin: "16px 0",
+                          padding: "14px 16px",
+                          border: "1px solid #dce5e7",
+                          borderRadius: "10px",
+                          background: "#f8fbfc",
+                          cursor: "context-menu"
+                        }}
+                      >
+                        <div style={{ fontSize: "12px", fontWeight: 700, color: "#111827", textAlign: "center" }}>
+                          {ec.titleText || "ECharts 数据图表"}
+                        </div>
+                        <div style={{ fontSize: "11px", color: "#6b7280", textAlign: "center", marginBottom: "8px" }}>
+                          主题 {ec.theme} · 高度 {ec.height} · 图例：
+                          {ec.legendShow ? ec.legendPosition : "关闭"}
+                          {ec.xAxisName ? ` · X轴(${ec.xAxisName})` : ""}
+                          {ec.yAxisName ? ` · Y轴(${ec.yAxisName})` : ""}
+                        </div>
+                        <svg viewBox="0 0 360 110" width="100%" height="110" aria-hidden="true">
+                          <line x1="36" y1="92" x2="324" y2="92" stroke="#9ca3af" />
+                          <rect x="64" y="42" width="32" height="50" rx="4" fill="#1d4b58" />
+                          <rect x="134" y="28" width="32" height="64" rx="4" fill="#2c6f7e" />
+                          <rect x="204" y="18" width="32" height="74" rx="4" fill="#4690a0" />
+                          <rect x="274" y="8" width="32" height="84" rx="4" fill="#7bb3be" />
+                        </svg>
+                        {ec.caption ? (
+                          <div style={{ fontSize: "11px", color: "#4b5563", textAlign: "center", marginTop: "4px" }}>
+                            {ec.caption}
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  }
+                  if (seg.type === "image") {
+                    return (
+                      <figure
+                        key={idx}
+                        data-preview-media="image"
+                        title="右键可复制或另存为图片"
+                        onContextMenu={(event) => {
+                          event.preventDefault();
+                          setMediaMenuState({
+                            x: event.clientX,
+                            y: event.clientY,
+                            target: {
+                              kind: "image",
+                              title: seg.alt,
+                              alt: seg.alt,
+                              src: seg.src,
+                              blockId: `preview-image-${idx}`
+                            }
+                          });
+                        }}
+                        style={{
+                          margin: "16px 0",
+                          padding: "12px 14px",
+                          border: "1px solid #e5e2da",
+                          borderRadius: "10px",
+                          background: "#faf9f5",
+                          cursor: "context-menu",
+                          textAlign: "center"
+                        }}
+                      >
+                        <svg viewBox="0 0 380 86" width="100%" height="86" aria-hidden="true">
+                          <rect x="8" y="10" width="94" height="66" rx="8" fill="#1d4b58" opacity="0.14" stroke="#1d4b58" />
+                          <text x="55" y="47" textAnchor="middle" fontSize="11" fill="#1d4b58">Markdown</text>
+                          <path d="M104 43h38" stroke="#1d4b58" strokeWidth="1.8" />
+                          <rect x="144" y="10" width="92" height="66" rx="8" fill="#2c6f7e" opacity="0.16" stroke="#2c6f7e" />
+                          <text x="190" y="47" textAnchor="middle" fontSize="11" fill="#1d4b58">同源渲染</text>
+                          <path d="M238 43h38" stroke="#1d4b58" strokeWidth="1.8" />
+                          <rect x="278" y="10" width="94" height="66" rx="8" fill="#7bb3be" opacity="0.24" stroke="#1d4b58" />
+                          <text x="325" y="47" textAnchor="middle" fontSize="11" fill="#1d4b58">高清图 / PDF</text>
+                        </svg>
+                        <figcaption style={{ marginTop: "6px", fontSize: "11px", color: "#6b7280" }}>
+                          {seg.alt} · {seg.src}（右键操作）
+                        </figcaption>
+                      </figure>
+                    );
+                  }
+                  if (seg.type === "math") {
+                    return (
+                      <div
+                        key={idx}
+                        style={{
+                          margin: "14px 0",
+                          padding: "12px 16px",
+                          borderRadius: "8px",
+                          background: "#f7f5ef",
+                          textAlign: "center",
+                          fontFamily: "Georgia, serif",
+                          fontStyle: "italic",
+                          fontSize: "16px"
+                        }}
+                      >
+                        {seg.code}
+                      </div>
+                    );
+                  }
+                  if (seg.type === "h1") {
                     return (
                       <h1
                         key={idx}
@@ -460,11 +1179,11 @@ function InteractiveWorkbench({
                           color: "#111827"
                         }}
                       >
-                        {block.slice(2)}
+                        {seg.text}
                       </h1>
                     );
                   }
-                  if (block.startsWith("## ")) {
+                  if (seg.type === "h2") {
                     return (
                       <h2
                         key={idx}
@@ -476,11 +1195,11 @@ function InteractiveWorkbench({
                           color: "#1d4b58"
                         }}
                       >
-                        {block.slice(3)}
+                        {seg.text}
                       </h2>
                     );
                   }
-                  if (block.startsWith("> ")) {
+                  if (seg.type === "quote") {
                     return (
                       <blockquote
                         key={idx}
@@ -492,7 +1211,7 @@ function InteractiveWorkbench({
                           color: "#4b5563"
                         }}
                       >
-                        {block.slice(2)}
+                        {seg.text}
                       </blockquote>
                     );
                   }
@@ -505,7 +1224,7 @@ function InteractiveWorkbench({
                         fontSize: "14px"
                       }}
                     >
-                      {block}
+                      {seg.text}
                     </p>
                   );
                 })}
@@ -577,6 +1296,153 @@ function InteractiveWorkbench({
                 />
               ) : null}
               <ExportToast toast={toast} onDismiss={() => setToast(null)} />
+              <VisualBlockStudioDialog
+                open={studioSession !== null}
+                kind={studioSession?.kind ?? "mermaid"}
+                initialCode={studioSession?.initialCode}
+                editingExistingBlock={Boolean(studioSession?.blockRange)}
+                renderPreview={renderStudioStoryPreview}
+                onCopyPreviewImage={(ctx) => {
+                  setToast({
+                    status: "success",
+                    title: "已复制高清 PNG 图片到剪贴板",
+                    detail: `${ctx.kind === "mermaid" ? "Mermaid" : "ECharts"} 2x 高清位图`
+                  });
+                }}
+                onExportPreviewImage={(ctx) => {
+                  const title =
+                    ctx.kind === "echarts"
+                      ? inspectEChartsYaml(ctx.code).titleText || "echarts-chart"
+                      : "mermaid-diagram";
+                  setAssetExportSession({
+                    target: {
+                      kind: ctx.kind === "echarts" ? "echarts" : "mermaid",
+                      title
+                    },
+                    code: ctx.code
+                  });
+                }}
+                onClose={() => setStudioSession(null)}
+                onApply={(result) => {
+                  const wrapped =
+                    result.kind === "front-matter"
+                      ? `---\n${result.code}\n---\n`
+                      : result.kind === "math"
+                        ? result.mathMode === "inline"
+                          ? `$${result.code}$`
+                          : `$$\n${result.code}\n$$`
+                        : `\`\`\`${result.kind}\n${result.code}\n\`\`\``;
+
+                  const range = studioSession?.blockRange;
+                  const nextMarkdown = range
+                    ? `${markdown.slice(0, range.startOffset)}${wrapped}${markdown.slice(range.endOffset)}`
+                    : result.kind === "front-matter"
+                      ? `${wrapped}\n${markdown.replace(/^---[\s\S]*?---\s*/, "")}`
+                      : `${markdown.replace(/\n+$/, "")}\n\n${wrapped}\n`;
+
+                  commitMarkdownChange(nextMarkdown);
+                  setStudioSession(null);
+                  setToast({
+                    status: "success",
+                    title: range ? "已原地更新围栏源码" : "已将工作室内容插入文档"
+                  });
+                }}
+              />
+              <PreviewMediaContextMenu
+                open={mediaMenuState !== null}
+                x={mediaMenuState?.x ?? 0}
+                y={mediaMenuState?.y ?? 0}
+                target={mediaMenuState?.target ?? null}
+                onClose={() => setMediaMenuState(null)}
+                onCopyPng={(target) => {
+                  setToast({
+                    status: "success",
+                    title: "已复制图片（PNG）到剪贴板",
+                    detail: target.title || target.kind
+                  });
+                }}
+                onCopySvg={(target) => {
+                  setToast({
+                    status: "success",
+                    title: "已复制矢量 SVG 源码",
+                    detail: target.title || target.kind
+                  });
+                }}
+                onSaveAs={(target) => {
+                  if (target.kind === "image") {
+                    setToast({
+                      status: "success",
+                      title: "已另存为图片文件",
+                      detail: `${target.title || "image"}.png`
+                    });
+                    return;
+                  }
+                  const sameKind = detectedFences.filter((f) => f.kind === target.kind);
+                  const matched = sameKind[target.fenceIndex ?? 0];
+                  setAssetExportSession({
+                    target,
+                    code: matched?.innerCode
+                  });
+                }}
+                onEditInStudio={(target) => {
+                  if (target.kind !== "mermaid" && target.kind !== "echarts") {
+                    return;
+                  }
+                  const sameKind = detectedFences.filter((f) => f.kind === target.kind);
+                  const matched = sameKind[target.fenceIndex ?? 0];
+                  setStudioSession({
+                    kind: target.kind,
+                    initialCode: matched?.innerCode,
+                    blockRange: matched
+                      ? {
+                          startOffset: matched.startOffset,
+                          endOffset: matched.endOffset
+                        }
+                      : undefined
+                  });
+                }}
+              />
+              <AssetExportDialog
+                open={assetExportSession !== null}
+                mediaKind={assetExportSession?.target.kind ?? "echarts"}
+                mediaTitle={assetExportSession?.target.title}
+                initialFileName={assetExportSession?.target.title || "morphdoc-chart"}
+                renderThumbnail={
+                  assetExportSession?.code &&
+                  (assetExportSession.target.kind === "mermaid" ||
+                    assetExportSession.target.kind === "echarts")
+                    ? () =>
+                        renderStudioStoryPreview(
+                          {
+                            kind: assetExportSession.target.kind as "mermaid" | "echarts",
+                            code: assetExportSession.code!,
+                            frontMatter: parseFrontMatterYaml(""),
+                            mermaidLayout: "dagre",
+                            echartsTheme: "editorial",
+                            mathMode: "block"
+                          },
+                          { compact: true }
+                        )
+                    : undefined
+                }
+                onCopyPng={(opts: AssetExportOptions) => {
+                  setToast({
+                    status: "success",
+                    title: "已复制高清 PNG 到剪贴板",
+                    detail: `${opts.fileName}.${opts.format}（${opts.scale}x）`
+                  });
+                }}
+                onExport={(opts: AssetExportOptions) => {
+                  const presetSpec = ASSET_EXPORT_PRESETS.find((p) => p.id === opts.preset);
+                  setAssetExportSession(null);
+                  setToast({
+                    status: "success",
+                    title: `已导出 ${opts.format.toUpperCase()} 高清图片`,
+                    detail: `${opts.fileName || "chart-export"}.${opts.format} · ${presetSpec?.label ?? opts.preset}`
+                  });
+                }}
+                onClose={() => setAssetExportSession(null)}
+              />
             </>
           }
         />

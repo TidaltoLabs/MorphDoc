@@ -172,6 +172,7 @@
   --md-ui-liquid-rail-fg: rgba(244, 242, 236, 0.8);
   --md-ui-liquid-rail-fg-hover: #faf8f3;
   --md-ui-liquid-rail-fg-active: #9adce6;
+  --md-ui-droplet-count-bg: rgba(255, 255, 255, 0.22);
   --md-ui-liquid-rail-drop-shadow:
     drop-shadow(0 10px 24px rgba(20, 32, 37, 0.24))
     drop-shadow(0 2px 5px rgba(20, 32, 37, 0.14));
@@ -287,6 +288,7 @@
   --md-ui-liquid-rail-fg: rgba(20, 34, 40, 0.76);
   --md-ui-liquid-rail-fg-hover: #0e191e;
   --md-ui-liquid-rail-fg-active: #155362;
+  --md-ui-droplet-count-bg: rgba(20, 34, 40, 0.14);
   --md-ui-liquid-rail-drop-shadow:
     drop-shadow(0 10px 28px rgba(0, 0, 0, 0.52))
     drop-shadow(0 0 18px rgba(138, 194, 204, 0.18));

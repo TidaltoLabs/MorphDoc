@@ -1,32 +1,50 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AppTitlebar,
+  AssetExportDialog,
+  DocumentOutlinePanel,
   ExportSettingsDrawer,
+  FenceBlockActionChip,
+  FenceBlockNavigator,
   FileDropOverlay,
+  FloatingDropletPanel,
   HostPlatformProvider,
+  LiquidRail,
   LogoMark,
   MarkdownTablePopover,
   MarkdownToolbar,
+  PreviewMediaContextMenu,
   PreviewStage,
   PrintDialog,
   Select,
+  VisualBlockStudioDialog,
   WorkspaceShell,
+  appendEChartsSampleSeries,
   buildLiquidRailPath,
   buildLiquidSatelliteBeads,
   buildPrintPageRanges,
+  clampContextMenuPosition,
   clampEditorPaneWidth,
   colorTokenGroups,
   computeCenteredScrollLeft,
   defaultUiExportSettings,
   detectDefaultEffectsMode,
+  detectMermaidDiagramType,
   fontTokenList,
   formatSelectedPagesSummary,
   formatShortcut,
   getHostCapabilities,
+  inspectEChartsYaml,
   logoVariantCatalog,
+  parseFrontMatterYaml,
+  patchEChartsYaml,
   resolveSubmenuPlacement,
+  serializeFrontMatterYaml,
+  setMermaidFlowchartDirection,
   type UiExportSettings
 } from "../src";
 
@@ -1101,5 +1119,1288 @@ describe("@tidaltolabs/morphdoc-ui 设计系统基础测试", () => {
     const workspace = container.querySelector(".md-ui-workspace");
     expect(workspace?.classList.contains("is-file-dragging")).toBe(true);
     expect(container.querySelector('[data-file-drop-overlay="true"]')).not.toBeNull();
+  });
+
+  it("WorkspaceShell 仅在编辑区展开时显示默认关闭的同步滚动开关，并支持大纲卡片与状态栏", () => {
+    const onToggleScrollSync = vi.fn();
+    const onOutlineOpenChange = vi.fn();
+    const onSelectOutlineItem = vi.fn();
+
+    const baseProps = {
+      onEditorOpenChange: () => undefined,
+      documentActions: {
+        onOpenMarkdown: () => undefined,
+        onNewMarkdown: () => undefined,
+        onSaveMarkdown: () => undefined
+      },
+      uiTheme: "light" as const,
+      onToggleUiTheme: () => undefined,
+      onOpenSettings: () => undefined,
+      editorContent: <div />,
+      editorFooter: <span>120 字 · 12 行</span>,
+      onToggleScrollSync,
+      onOutlineOpenChange,
+      outlineItems: [
+        { id: "sec-1", text: "引言", level: 1 as const, pageNumber: 1 },
+        { id: "sec-2", text: "架构设计", level: 2 as const, pageNumber: 2 }
+      ],
+      activeOutlineId: "sec-1",
+      onSelectOutlineItem,
+      titlebar: {
+        documentName: "大纲测试.md",
+        unsaved: false,
+        statusText: "就绪",
+        exportCommands: []
+      },
+      preview: {
+        previewMode: "quick" as const,
+        onPreviewModeChange: () => undefined,
+        themeId: "slate",
+        themeGroups: [],
+        onThemeChange: () => undefined,
+        currentPage: 1,
+        totalPages: 2,
+        onPageChange: () => undefined,
+        zoomPercent: 100,
+        onZoomChange: () => undefined
+      }
+    };
+
+    act(() => {
+      root.render(
+        <HostPlatformProvider platform="web">
+          <WorkspaceShell {...baseProps} editorOpen={false} outlineOpen={false} />
+        </HostPlatformProvider>
+      );
+    });
+    expect(
+      container.querySelector('button[aria-label="开启源码跟随同步滚动"]')
+    ).toBeNull();
+    expect(
+      container.querySelector('button[aria-label="展开文档大纲"]')
+    ).not.toBeNull();
+
+    act(() => {
+      root.render(
+        <HostPlatformProvider platform="web">
+          <WorkspaceShell
+            {...baseProps}
+            editorOpen
+            scrollSyncEnabled={false}
+            outlineOpen
+            outlinePinned={false}
+          />
+        </HostPlatformProvider>
+      );
+    });
+
+    const syncBtn = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="开启源码跟随同步滚动"]'
+    );
+    expect(syncBtn).not.toBeNull();
+    expect(syncBtn?.getAttribute("aria-pressed")).toBe("false");
+    act(() => {
+      syncBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(onToggleScrollSync).toHaveBeenCalledTimes(1);
+
+    expect(
+      container.querySelector(".md-ui-editor-pane__footer")?.textContent
+    ).toContain("120 字");
+
+    const dropletBtn = container.querySelector<HTMLButtonElement>(
+      "button.md-ui-outline-droplet"
+    );
+    expect(dropletBtn).not.toBeNull();
+    expect(container.querySelector(".md-ui-outline-panel")).toBeNull();
+
+    // 展开左上角水滴胶囊
+    act(() => {
+      dropletBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    const outlineHeading = container.querySelector<HTMLButtonElement>(
+      ".md-ui-outline-panel__item.is-level-2"
+    );
+    expect(outlineHeading?.textContent).toContain("架构设计");
+    act(() => {
+      outlineHeading?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(onSelectOutlineItem).toHaveBeenCalledTimes(1);
+    // 非固定状态下点击条目自动回落为左上角水滴胶囊，而非彻底关闭
+    expect(onOutlineOpenChange).not.toHaveBeenCalledWith(false);
+    expect(container.querySelector("button.md-ui-outline-droplet")).not.toBeNull();
+  });
+
+  it("DocumentOutlinePanel 支持 Esc 关闭且空文档给出引导", () => {
+    const onClose = vi.fn();
+    act(() => {
+      root.render(
+        <DocumentOutlinePanel
+          open
+          items={[]}
+          pinned
+          onSelectItem={() => undefined}
+          onClose={onClose}
+        />
+      );
+    });
+    expect(container.textContent).toContain("暂无结构化标题");
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("ECharts 与 Mermaid 工作室协议纯函数可无损读写图表元素与识别图类型", () => {
+    const baseYaml = [
+      "version: 1",
+      "height: 80mm",
+      "theme: editorial",
+      "option:",
+      "  title:",
+      "    text: 原标题",
+      "  legend:",
+      "    show: true",
+      "    top: 8",
+      "  xAxis:",
+      "    type: category",
+      "    name: 季度",
+      "    data: [Q1, Q2, Q3, Q4]",
+      "  yAxis:",
+      "    type: value",
+      "    name: 万元",
+      "  series:",
+      "    - name: 收入",
+      "      type: bar",
+      "      data: [10, 20, 30, 40]"
+    ].join("\n");
+
+    const updated = patchEChartsYaml(baseYaml, {
+      titleText: "季度营收",
+      caption: "图 1 · 营收总览",
+      legendPosition: "bottom",
+      xAxisName: "财季",
+      yAxisName: "亿元",
+      dualYAxis: true,
+      yAxisRightName: "增速（%）",
+      dataLabelShow: true,
+      height: "100mm",
+      theme: "tech-blue"
+    });
+    const inspected = inspectEChartsYaml(updated);
+    expect(inspected.titleText).toBe("季度营收");
+    expect(inspected.caption).toBe("图 1 · 营收总览");
+    expect(inspected.legendPosition).toBe("bottom");
+    expect(inspected.xAxisName).toBe("财季");
+    expect(inspected.yAxisName).toBe("亿元");
+    expect(inspected.dualYAxis).toBe(true);
+    expect(inspected.yAxisRightName).toBe("增速（%）");
+    expect(inspected.dataLabelShow).toBe(true);
+    expect(inspected.height).toBe("100mm");
+    expect(inspected.theme).toBe("tech-blue");
+    expect(updated).toContain("data: [10, 20, 30, 40]");
+
+    const withMoreSeries = appendEChartsSampleSeries(updated);
+    expect(inspectEChartsYaml(withMoreSeries).seriesCount).toBe(2);
+
+    expect(detectMermaidDiagramType("sequenceDiagram\n  A->>B: hi")).toBe("sequence");
+    expect(detectMermaidDiagramType("classDiagram\n  class A")).toBe("class");
+    expect(detectMermaidDiagramType("stateDiagram-v2\n  [*] --> A")).toBe("state");
+    expect(detectMermaidDiagramType("gantt\n  title X")).toBe("gantt");
+    expect(detectMermaidDiagramType("erDiagram\n  A ||--o{ B : x")).toBe("er");
+    const flipped = setMermaidFlowchartDirection("flowchart LR\n  A --> B", "TD");
+    expect(flipped).toContain("flowchart TD");
+
+    // 回归验证：Mermaid 在光标默认处于索引 0 处插入行级图元时，不破坏首行 `erDiagram` 声明
+    const mermaidApply = vi.fn();
+    act(() => {
+      root.render(
+        <VisualBlockStudioDialog
+          open
+          kind="mermaid"
+          initialCode={"erDiagram\n    DOCUMENT ||--o{ CHAPTER : has"}
+          onApply={mermaidApply}
+          onClose={() => undefined}
+        />
+      );
+    });
+    const erTextarea = container.querySelector<HTMLTextAreaElement>("textarea.md-ui-studio-dialog__code");
+    erTextarea?.setSelectionRange(0, 0);
+    const oneToManyBtn = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".md-ui-chip")
+    ).find((btn) => btn.textContent?.includes("一对多"));
+    expect(oneToManyBtn).not.toBeUndefined();
+    act(() => {
+      oneToManyBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(erTextarea?.value.startsWith("erDiagram")).toBe(true);
+    expect(erTextarea?.value).toContain("DOCUMENT ||--o{ CHAPTER : has");
+  });
+
+  it("MarkdownToolbar 保留既有选择符并发射链接/图片与四大工作室入口", () => {
+    const onCommand = vi.fn();
+    const onOpenStudio = vi.fn();
+    act(() => {
+      root.render(
+        <MarkdownToolbar
+          activeCommands={{ bold: true, mermaid: true }}
+          onCommand={onCommand}
+          onOpenStudio={onOpenStudio}
+          onInsertTable={() => undefined}
+        />
+      );
+    });
+
+    expect(container.querySelector("button.command-bold.is-active")).not.toBeNull();
+    expect(container.querySelector("button.command-undo")).not.toBeNull();
+    expect(container.querySelector("button.command-table")).not.toBeNull();
+    expect(container.querySelector('button[aria-label="插入链接"]')).not.toBeNull();
+    expect(container.querySelector('button[aria-label="插入图片"]')).not.toBeNull();
+    expect(container.querySelector("button.command-front-matter")).not.toBeNull();
+    expect(container.querySelector("button.command-math")).not.toBeNull();
+    expect(container.querySelector("button.command-echarts")).not.toBeNull();
+
+    const mermaidBtn = container.querySelector<HTMLButtonElement>(
+      "button.command-mermaid"
+    );
+    expect(mermaidBtn?.classList.contains("is-active")).toBe(true);
+    act(() => {
+      mermaidBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(onOpenStudio).toHaveBeenCalledWith("mermaid");
+  });
+
+  it("VisualBlockStudioDialog 支持四类工作室、分组工具条与 Front Matter 无损往返", () => {
+    const parsed = parseFrontMatterYaml(
+      [
+        "title: 专项验收",
+        "customTag: keep-me",
+        "document:",
+        "  profile: official",
+        "  issuer: 办公室",
+        "  number: 文〔2026〕1号",
+        "  customNested: stay"
+      ].join("\n")
+    );
+    expect(parsed.profile).toBe("official");
+    expect(parsed.officialNumber).toBe("文〔2026〕1号");
+    const serialized = serializeFrontMatterYaml(parsed);
+    expect(serialized).toContain("customTag: keep-me");
+    expect(serialized).toContain("profile: official");
+    expect(serialized).toContain("customNested: stay");
+
+    const onApply = vi.fn();
+    const onClose = vi.fn();
+    act(() => {
+      root.render(
+        <VisualBlockStudioDialog
+          open
+          kind="math"
+          initialCode="E = mc^2"
+          onApply={onApply}
+          onClose={onClose}
+        />
+      );
+    });
+
+    const snippetBtn = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".md-ui-chip")
+    ).find((btn) => btn.textContent === "分式");
+    expect(snippetBtn).not.toBeUndefined();
+    act(() => {
+      snippetBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    // 切换到「矩阵与环境」分组插入分段函数
+    const envTab = Array.from(
+      container.querySelectorAll<HTMLButtonElement>("button.md-ui-segmented__item")
+    ).find((btn) => btn.textContent?.includes("矩阵与环境"));
+    act(() => {
+      envTab?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    const casesBtn = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".md-ui-chip")
+    ).find((btn) => btn.textContent === "分段函数");
+    act(() => {
+      casesBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true })
+      );
+    });
+    expect(onApply).toHaveBeenCalledTimes(1);
+    expect(onApply.mock.calls[0]?.[0]?.code).toContain("\\frac{a}{b}");
+    expect(onApply.mock.calls[0]?.[0]?.code).toContain("\\begin{cases}");
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("DocumentOutlinePanel 取消固定时若指针仍在面板内则保持展开，移出后播放平滑收拢动画", () => {
+    vi.useFakeTimers();
+    try {
+      const renderOutline = (pinned: boolean) => {
+        act(() => {
+          root.render(
+            <DocumentOutlinePanel
+              open
+              pinned={pinned}
+              effects="liquid"
+              items={[{ id: "h1", text: "第一章", level: 1, pageNumber: 1 }]}
+              onPinnedChange={(nextPinned) => renderOutline(nextPinned)}
+              onSelectItem={() => undefined}
+              onClose={() => undefined}
+            />
+          );
+        });
+      };
+
+      renderOutline(true);
+      const anchor = container.querySelector<HTMLElement>(".md-ui-outline-anchor");
+      expect(anchor).not.toBeNull();
+      act(() => {
+        anchor?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+      });
+
+      const unpinBtn = container.querySelector<HTMLButtonElement>(
+        'button[aria-label="取消固定大纲"]'
+      );
+      expect(unpinBtn).not.toBeNull();
+      act(() => {
+        unpinBtn?.dispatchEvent(
+          new MouseEvent("click", { bubbles: true, detail: 1 })
+        );
+      });
+
+      // 指针仍在展开卡片有效区域内，绝不瞬收，且不进入 collapsing
+      const panelAfterUnpin = container.querySelector(".md-ui-outline-panel");
+      expect(panelAfterUnpin).not.toBeNull();
+      expect(panelAfterUnpin?.classList.contains("is-collapsing")).toBe(false);
+      expect(container.querySelector("button.md-ui-outline-droplet")).toBeNull();
+
+      // 指针真正移出后：220ms 触发平滑收拢过渡态，再过 240ms 完全收拢为水滴
+      act(() => {
+        anchor?.dispatchEvent(new MouseEvent("mouseout", { bubbles: true }));
+      });
+      act(() => {
+        vi.advanceTimersByTime(230);
+      });
+      expect(
+        container.querySelector(".md-ui-outline-panel")?.classList.contains("is-collapsing")
+      ).toBe(true);
+      expect(
+        container.querySelector(".md-ui-outline-droplet.is-underlay")
+      ).not.toBeNull();
+
+      // 收缩动画期间即便再次收到 mouseout，也应严格幂等，不重新延迟退场
+      act(() => {
+        anchor?.dispatchEvent(new MouseEvent("mouseout", { bubbles: true }));
+      });
+      act(() => {
+        vi.advanceTimersByTime(260);
+      });
+      expect(container.querySelector(".md-ui-outline-panel")).toBeNull();
+      const settledDroplet = container.querySelector(
+        "button.md-ui-outline-droplet"
+      );
+      expect(settledDroplet).not.toBeNull();
+      expect(settledDroplet?.classList.contains("is-initial-enter")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("primitives.css 与 shell.css 严禁使用暗色后代穿透选择器，保证嵌套主题作用域隔离", () => {
+    const primitivesCss = readFileSync(
+      resolve(__dirname, "../src/primitives/primitives.css"),
+      "utf8"
+    );
+    const shellCss = readFileSync(
+      resolve(__dirname, "../src/shell/shell.css"),
+      "utf8"
+    );
+    const descendantThemeRegex =
+      /\.md-ui-root\[data-md-theme="(?:dark|light)"\]\s+\.md-ui-/;
+    expect(descendantThemeRegex.test(primitivesCss)).toBe(false);
+    expect(descendantThemeRegex.test(shellCss)).toBe(false);
+  });
+
+  it("LiquidRail 增删条目时支持连续浮点水柱高度且离场幽灵节点隔离无障碍查询", () => {
+    const floatPath = buildLiquidRailPath({
+      itemCount: 4.35,
+      lobes: [],
+      organic: true
+    });
+    expect(floatPath.startsWith("M ")).toBe(true);
+    expect(floatPath.endsWith(" Z")).toBe(true);
+
+    const baseItems = [
+      { id: "files", label: "文件", icon: <span>F</span>, ariaLabel: "文件" },
+      { id: "editor", label: "源码", icon: <span>E</span>, ariaLabel: "源码" },
+      { id: "theme", label: "主题", icon: <span>T</span>, ariaLabel: "主题" }
+    ];
+    const withSync = [
+      baseItems[0]!,
+      baseItems[1]!,
+      {
+        id: "scroll-sync",
+        label: "同步滚动",
+        icon: <span>S</span>,
+        ariaLabel: "开启源码跟随同步滚动"
+      },
+      baseItems[2]!
+    ];
+
+    act(() => {
+      root.render(<LiquidRail items={baseItems} uiEffects="liquid" />);
+    });
+    expect(
+      container.querySelector('button[aria-label="开启源码跟随同步滚动"]')
+    ).toBeNull();
+
+    // 展开编辑区：新增 scroll-sync
+    act(() => {
+      root.render(<LiquidRail items={withSync} uiEffects="liquid" />);
+    });
+    expect(
+      container.querySelector('button[aria-label="开启源码跟随同步滚动"]')
+    ).not.toBeNull();
+
+    // 收起编辑区：scroll-sync 进入纯视觉离场幽灵槽位，按钮语义已清理
+    act(() => {
+      root.render(<LiquidRail items={baseItems} uiEffects="liquid" />);
+    });
+    expect(
+      container.querySelector('button[aria-label="开启源码跟随同步滚动"]')
+    ).toBeNull();
+    expect(
+      container.querySelector('.md-ui-liquid-rail__ghost[aria-hidden="true"]')
+    ).not.toBeNull();
+  });
+
+  it("VisualBlockStudioDialog 从 open=false 切换为四类 studio open=true 再关闭不触发 Hooks 顺序异常", () => {
+    const kinds = ["front-matter", "mermaid", "echarts", "math"] as const;
+    for (const kind of kinds) {
+      act(() => {
+        root.render(
+          <VisualBlockStudioDialog
+            open={false}
+            kind={kind}
+            onApply={() => undefined}
+            onClose={() => undefined}
+          />
+        );
+      });
+      expect(container.querySelector(".md-ui-studio-dialog")).toBeNull();
+
+      act(() => {
+        root.render(
+          <VisualBlockStudioDialog
+            open
+            kind={kind}
+            onApply={() => undefined}
+            onClose={() => undefined}
+          />
+        );
+      });
+      expect(container.querySelector(".md-ui-studio-dialog")).not.toBeNull();
+
+      act(() => {
+        root.render(
+          <VisualBlockStudioDialog
+            open={false}
+            kind={kind}
+            onApply={() => undefined}
+            onClose={() => undefined}
+          />
+        );
+      });
+      expect(container.querySelector(".md-ui-studio-dialog")).toBeNull();
+    }
+  });
+
+  it("FenceBlockActionChip 支持展示围栏类型行号并响应点击直达工作室", () => {
+    const onClick = vi.fn();
+    act(() => {
+      root.render(
+        <FenceBlockActionChip
+          kind="echarts"
+          lineNumber={42}
+          summary="季度指标趋势"
+          onClick={onClick}
+        />
+      );
+    });
+    const chip = container.querySelector<HTMLButtonElement>(
+      'button[data-fence-kind="echarts"]'
+    );
+    expect(chip).not.toBeNull();
+    expect(chip?.textContent).toContain("编辑 ECharts");
+    expect(chip?.textContent).toContain("L42");
+    act(() => {
+      chip?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("FloatingDropletPanel 支持左右锚定及可选关闭按钮控制", () => {
+    act(() => {
+      root.render(
+        <FloatingDropletPanel
+          open
+          align="right"
+          defaultExpanded
+          dropletIcon={<span>I</span>}
+          dropletLabel="测试"
+          badgeCount={3}
+          dropletAriaLabel="展开右侧测试水滴"
+          panelAriaLabel="右侧测试卡片"
+          panelTitle="右侧悬浮卡片"
+        >
+          {() => <div>卡片主体内容</div>}
+        </FloatingDropletPanel>
+      );
+    });
+
+    const anchor = container.querySelector(".md-ui-droplet-anchor--right");
+    const card = container.querySelector(".md-ui-droplet-card--right");
+    expect(anchor).not.toBeNull();
+    expect(card).not.toBeNull();
+    expect(container.querySelector(".md-ui-droplet-ink-beads--right")).not.toBeNull();
+    // 未传 onClose 时不渲染关闭按钮
+    expect(container.querySelector('button[aria-label="关闭面板"]')).toBeNull();
+  });
+
+  it("FenceBlockNavigator 在无围栏时自动彻底隐藏，有围栏时呈现右上角水滴且点击直达后平滑收拢", () => {
+    vi.useFakeTimers();
+    try {
+      const onSelectBlock = vi.fn();
+      const blocks = [
+        {
+          id: "b-1",
+          kind: "mermaid" as const,
+          lineNumber: 15,
+          summary: "flowchart LR"
+        },
+        {
+          id: "b-2",
+          kind: "echarts" as const,
+          lineNumber: 28,
+          summary: "营收趋势"
+        }
+      ];
+
+      // 0 围栏块时完全隐藏
+      act(() => {
+        root.render(
+          <FenceBlockNavigator blocks={[]} onSelectBlock={onSelectBlock} />
+        );
+      });
+      expect(container.innerHTML).toBe("");
+
+      // 渲染围栏水滴（默认收起在右上角）
+      const renderNav = (pinned: boolean) => {
+        act(() => {
+          root.render(
+            <FenceBlockNavigator
+              blocks={blocks}
+              pinned={pinned}
+              effects="liquid"
+              onPinnedChange={(nextPinned) => renderNav(nextPinned)}
+              onSelectBlock={onSelectBlock}
+            />
+          );
+        });
+      };
+
+      renderNav(false);
+      const trigger = container.querySelector<HTMLButtonElement>(
+        "button.md-ui-fence-nav-droplet"
+      );
+      expect(trigger).not.toBeNull();
+      expect(trigger?.textContent).toContain("围栏");
+      expect(trigger?.textContent).toContain("2");
+      expect(container.querySelector(".md-ui-fence-nav-panel")).toBeNull();
+
+      // 点击水滴展开后点击条目触发直达并播放单次平滑收拢
+      act(() => {
+        trigger?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      });
+      const chartBtn = container.querySelector<HTMLButtonElement>(
+        '.md-ui-fence-nav__item[data-fence-kind="echarts"]'
+      );
+      expect(chartBtn?.textContent).toContain("L28");
+      act(() => {
+        chartBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      });
+      expect(onSelectBlock).toHaveBeenCalledWith(blocks[1]);
+      expect(
+        container.querySelector(".md-ui-fence-nav-panel")?.classList.contains("is-collapsing")
+      ).toBe(true);
+
+      act(() => {
+        vi.advanceTimersByTime(260);
+      });
+      expect(container.querySelector(".md-ui-fence-nav-panel")).toBeNull();
+      expect(container.querySelector("button.md-ui-fence-nav-droplet")).not.toBeNull();
+
+      // 固定后取消固定若指针仍在区域内则保持展开
+      renderNav(true);
+      const anchor = container.querySelector<HTMLElement>(".md-ui-fence-nav-anchor");
+      act(() => {
+        anchor?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+      });
+      const unpinBtn = container.querySelector<HTMLButtonElement>(
+        'button[aria-label="取消固定围栏块面板"]'
+      );
+      act(() => {
+        unpinBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+      });
+      expect(container.querySelector(".md-ui-fence-nav-panel")).not.toBeNull();
+      expect(
+        container.querySelector(".md-ui-fence-nav-panel")?.classList.contains("is-collapsing")
+      ).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("WorkspaceShell 按 editorOpen 与 fenceBlocks 联动展示编辑区右上角围栏水滴", () => {
+    const onSelectFenceBlock = vi.fn();
+    const fenceBlocks = [
+      {
+        id: "f-math",
+        kind: "math" as const,
+        lineNumber: 9,
+        summary: "公式块"
+      }
+    ];
+    const shellProps = {
+      onEditorOpenChange: () => undefined,
+      documentActions: {
+        onOpenMarkdown: () => undefined,
+        onNewMarkdown: () => undefined,
+        onSaveMarkdown: () => undefined
+      },
+      uiTheme: "light" as const,
+      onToggleUiTheme: () => undefined,
+      onOpenSettings: () => undefined,
+      editorContent: <div>editor</div>,
+      onSelectFenceBlock,
+      titlebar: {
+        documentName: "围栏联动.md",
+        unsaved: false,
+        statusText: "就绪",
+        exportCommands: []
+      },
+      preview: {
+        previewMode: "quick" as const,
+        onPreviewModeChange: () => undefined,
+        themeId: "slate",
+        themeGroups: [],
+        onThemeChange: () => undefined,
+        currentPage: 1,
+        totalPages: 1,
+        onPageChange: () => undefined,
+        zoomPercent: 100,
+        onZoomChange: () => undefined
+      }
+    };
+
+    // 编辑区关闭时不渲染
+    act(() => {
+      root.render(<WorkspaceShell {...shellProps} editorOpen={false} fenceBlocks={fenceBlocks} />);
+    });
+    expect(container.querySelector("button.md-ui-fence-nav-droplet")).toBeNull();
+
+    // 编辑区打开且无围栏时不渲染
+    act(() => {
+      root.render(<WorkspaceShell {...shellProps} editorOpen fenceBlocks={[]} />);
+    });
+    expect(container.querySelector("button.md-ui-fence-nav-droplet")).toBeNull();
+
+    // 编辑区打开且有围栏时出现并可直达
+    act(() => {
+      root.render(<WorkspaceShell {...shellProps} editorOpen fenceBlocks={fenceBlocks} />);
+    });
+    const droplet = container.querySelector<HTMLButtonElement>(
+      "button.md-ui-fence-nav-droplet"
+    );
+    expect(droplet).not.toBeNull();
+    act(() => {
+      droplet?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    const itemBtn = container.querySelector<HTMLButtonElement>(".md-ui-fence-nav__item");
+    act(() => {
+      itemBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(onSelectFenceBlock).toHaveBeenCalledWith(fenceBlocks[0]);
+  });
+
+  it("VisualBlockStudioDialog 在 renderPreview 对 front-matter 返回 undefined 时回退展示内置封面预览卡", () => {
+    act(() => {
+      root.render(
+        <VisualBlockStudioDialog
+          open
+          kind="front-matter"
+          initialCode={"title: 封面预览回退验收\nsubtitle: 空值安全保护"}
+          renderPreview={(ctx) =>
+            ctx.kind === "front-matter" ? undefined : <div>custom-preview</div>
+          }
+          onApply={() => undefined}
+          onClose={() => undefined}
+        />
+      );
+    });
+
+    const coverPreview = container.querySelector(".md-ui-studio-cover-preview");
+    expect(coverPreview).not.toBeNull();
+    expect(coverPreview?.textContent).toContain("封面预览回退验收");
+  });
+
+  it("PreviewMediaContextMenu 支持视口边界夹紧、图表与普通图片差异化菜单及 Esc 关闭", () => {
+    const clamped = clampContextMenuPosition(1240, 760, 1280, 800, 228, 200);
+    expect(clamped.left).toBe(1040);
+    expect(clamped.top).toBe(588);
+
+    const onCopyPng = vi.fn();
+    const onCopySvg = vi.fn();
+    const onSaveAs = vi.fn();
+    const onEditInStudio = vi.fn();
+    const onClose = vi.fn();
+
+    // 图表类型展示完整 4 项动作
+    act(() => {
+      root.render(
+        <PreviewMediaContextMenu
+          open
+          x={120}
+          y={160}
+          target={{ kind: "echarts", title: "营收图表", fenceIndex: 0 }}
+          onCopyPng={onCopyPng}
+          onCopySvg={onCopySvg}
+          onSaveAs={onSaveAs}
+          onEditInStudio={onEditInStudio}
+          onClose={onClose}
+        />
+      );
+    });
+    const chartItems = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".md-ui-context-menu__item")
+    );
+    expect(chartItems.map((b) => b.textContent?.trim())).toEqual([
+      "复制图片（PNG）",
+      "复制矢量 SVG",
+      "另存为高清图片…",
+      "在工作室中编辑此图表"
+    ]);
+
+    act(() => {
+      chartItems[3]?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(onEditInStudio).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    // 普通图片只展示复制 PNG 与另存为图片，不展示矢量 SVG 和工作室入口
+    onClose.mockClear();
+    act(() => {
+      root.render(
+        <PreviewMediaContextMenu
+          open
+          x={80}
+          y={90}
+          target={{ kind: "image", title: "flow.png" }}
+          onCopyPng={onCopyPng}
+          onCopySvg={onCopySvg}
+          onSaveAs={onSaveAs}
+          onEditInStudio={onEditInStudio}
+          onClose={onClose}
+        />
+      );
+    });
+    const imageItems = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".md-ui-context-menu__item")
+    );
+    expect(imageItems.map((b) => b.textContent?.trim())).toEqual([
+      "复制图片（PNG）",
+      "另存为图片"
+    ]);
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("AssetExportDialog 支持 5 档预设联动、JPEG 禁选透明底与表单提交", () => {
+    const onExport = vi.fn();
+    const onCopyPng = vi.fn();
+
+    act(() => {
+      root.render(
+        <AssetExportDialog
+          open
+          mediaKind="mermaid"
+          mediaTitle="架构流程"
+          initialFileName="arch-flow"
+          onExport={onExport}
+          onCopyPng={onCopyPng}
+          onClose={() => undefined}
+        />
+      );
+    });
+
+    const presetButtons = container.querySelectorAll(".md-ui-asset-preset");
+    expect(presetButtons.length).toBe(5);
+
+    // 先选透明底，再切 JPEG，应自动禁选透明底并安全回落 white
+    const transparentBtn = container.querySelector<HTMLButtonElement>(
+      'button[data-bg-mode="transparent"]'
+    );
+    act(() => {
+      transparentBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(transparentBtn?.getAttribute("aria-pressed")).toBe("true");
+
+    const jpegBtn = Array.from(
+      container.querySelectorAll<HTMLButtonElement>("button.md-ui-segmented__item")
+    ).find((b) => b.textContent?.includes("JPEG"));
+    act(() => {
+      jpegBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(transparentBtn?.disabled).toBe(true);
+    expect(
+      container
+        .querySelector<HTMLButtonElement>('button[data-bg-mode="white"]')
+        ?.getAttribute("aria-pressed")
+    ).toBe("true");
+
+    // 切至印刷 300 DPI（scale=3, padding=32）并改文件名导出
+    const printPreset = container.querySelector<HTMLButtonElement>(
+      'button[data-preset-id="print-300dpi"]'
+    );
+    act(() => {
+      printPreset?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    const exportBtn = Array.from(
+      container.querySelectorAll<HTMLButtonElement>("button")
+    ).find((b) => b.textContent?.trim() === "导出图片");
+    act(() => {
+      exportBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    expect(onExport).toHaveBeenCalledWith(
+      expect.objectContaining({
+        format: "jpeg",
+        preset: "print-300dpi",
+        background: "white",
+        scale: 3,
+        padding: 32,
+        fileName: "arch-flow"
+      })
+    );
+  });
+
+  it("VisualBlockStudioDialog 仅在图表类工作室显示预览快捷复制与导出按钮", () => {
+    const onCopyPreviewImage = vi.fn();
+    const onExportPreviewImage = vi.fn();
+
+    act(() => {
+      root.render(
+        <VisualBlockStudioDialog
+          open
+          kind="front-matter"
+          onCopyPreviewImage={onCopyPreviewImage}
+          onExportPreviewImage={onExportPreviewImage}
+          onApply={() => undefined}
+          onClose={() => undefined}
+        />
+      );
+    });
+    expect(container.querySelector(".md-ui-studio-dialog__pane-actions")?.textContent).not.toContain(
+      "导出图片"
+    );
+
+    act(() => {
+      root.render(
+        <VisualBlockStudioDialog
+          open
+          kind="echarts"
+          onCopyPreviewImage={onCopyPreviewImage}
+          onExportPreviewImage={onExportPreviewImage}
+          onApply={() => undefined}
+          onClose={() => undefined}
+        />
+      );
+    });
+    const copyBtn = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".md-ui-studio-dialog__pane-actions button")
+    ).find((b) => b.textContent?.includes("复制图片"));
+    const exportBtn = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".md-ui-studio-dialog__pane-actions button")
+    ).find((b) => b.textContent?.includes("导出图片"));
+    expect(copyBtn).not.toBeUndefined();
+    expect(exportBtn).not.toBeUndefined();
+
+    act(() => {
+      copyBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      exportBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(onCopyPreviewImage).toHaveBeenCalledTimes(1);
+    expect(onExportPreviewImage).toHaveBeenCalledTimes(1);
+  });
+
+  it("PreviewStage 底部指挥条按所选主题 supportsCover 能力自动显隐封面开关并响应切换", () => {
+    const onCoverEnabledChange = vi.fn();
+    const themeGroups = [
+      {
+        category: "modern",
+        label: "现代",
+        themes: [{ id: "slate", name: "Slate" }]
+      },
+      {
+        category: "formal",
+        label: "政企正式",
+        themes: [{ id: "feasibility", name: "可研报告", supportsCover: true }]
+      }
+    ];
+
+    const renderStage = (themeId: string, coverEnabled: boolean) => {
+      act(() => {
+        root.render(
+          <PreviewStage
+            previewMode="quick"
+            onPreviewModeChange={vi.fn()}
+            themeId={themeId}
+            themeGroups={themeGroups}
+            onThemeChange={vi.fn()}
+            coverEnabled={coverEnabled}
+            onCoverEnabledChange={onCoverEnabledChange}
+            currentPage={1}
+            totalPages={3}
+            onPageChange={vi.fn()}
+            zoomPercent={100}
+            onZoomChange={vi.fn()}
+          >
+            <div>正文</div>
+          </PreviewStage>
+        );
+      });
+    };
+
+    // 普通主题（无 supportsCover）底部不渲染封面开关
+    renderStage("slate", true);
+    expect(container.querySelector(".md-ui-studio-dock__cover-toggle")).toBeNull();
+
+    // 切至 supportsCover=true 主题：显示「关闭封面页」切换按钮
+    renderStage("feasibility", true);
+    const closeCoverBtn = container.querySelector<HTMLButtonElement>(
+      'button.md-ui-studio-dock__cover-toggle[aria-label="关闭封面页"]'
+    );
+    expect(closeCoverBtn).not.toBeNull();
+    expect(closeCoverBtn?.getAttribute("aria-pressed")).toBe("true");
+    act(() => {
+      closeCoverBtn?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(onCoverEnabledChange).toHaveBeenCalledWith(false);
+
+    // 关闭封面后开关文案变为「开启封面页」且 aria-pressed="false"
+    renderStage("feasibility", false);
+    const openCoverBtn = container.querySelector<HTMLButtonElement>(
+      'button.md-ui-studio-dock__cover-toggle[aria-label="开启封面页"]'
+    );
+    expect(openCoverBtn).not.toBeNull();
+    expect(openCoverBtn?.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("useModalLayer 在叠加弹窗时仅顶层响应 Esc 与 Mod+Enter 且忽略输入法组合键", () => {
+    const onCloseStudio = vi.fn();
+    const onApplyStudio = vi.fn();
+    const onCloseExport = vi.fn();
+    const onConfirmExport = vi.fn();
+
+    act(() => {
+      root.render(
+        <HostPlatformProvider platform="windows">
+          <div className="md-ui-root">
+            <VisualBlockStudioDialog
+              open
+              kind="echarts"
+              onApply={onApplyStudio}
+              onClose={onCloseStudio}
+            />
+            <AssetExportDialog
+              open
+              mediaKind="echarts"
+              onExport={onConfirmExport}
+              onClose={onCloseExport}
+            />
+          </div>
+        </HostPlatformProvider>
+      );
+    });
+
+    // Windows 平台快捷键显示为 Ctrl 组合而非 ⌘
+    const studioFooterHint = container.querySelector(
+      ".md-ui-studio-dialog__shortcut"
+    )?.textContent;
+    expect(studioFooterHint).toContain("Ctrl");
+    expect(studioFooterHint).toContain("Enter");
+
+    // 输入法组合中按 Esc / Ctrl+Enter 不应关闭或触发提交
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          isComposing: true,
+          bubbles: true
+        })
+      );
+    });
+    expect(onCloseExport).not.toHaveBeenCalled();
+    expect(onCloseStudio).not.toHaveBeenCalled();
+
+    // 顶层 AssetExportDialog 打开时：Ctrl+Enter 与 Esc 仅命中顶层，不穿透到底层工作室
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Enter",
+          ctrlKey: true,
+          bubbles: true
+        })
+      );
+    });
+    expect(onConfirmExport).toHaveBeenCalledTimes(1);
+    expect(onApplyStudio).not.toHaveBeenCalled();
+
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          bubbles: true
+        })
+      );
+    });
+    expect(onCloseExport).toHaveBeenCalledTimes(1);
+    expect(onCloseStudio).not.toHaveBeenCalled();
+  });
+
+  it("Mermaid/FrontMatter/ECharts YAML 辅助器保持幂等性、转义对称性与未知结构保留", () => {
+    // 1. Mermaid 跳过 YAML front-matter 并识别已知与未知图种；重复切换方向不重复插行
+    const withFm = "---\ntitle: Demo\n---\npie title Share\n  \"A\" : 40\n";
+    expect(detectMermaidDiagramType(withFm)).toBe("unknown");
+
+    const flow = "flowchart LR\n  A --> B";
+    const toggledSame = setMermaidFlowchartDirection(flow, "LR");
+    expect(toggledSame.match(/flowchart/g)?.length).toBe(1);
+    const toggledTd = setMermaidFlowchartDirection(toggledSame, "TD");
+    expect(toggledTd).toContain("flowchart TD");
+    expect(toggledTd.match(/flowchart/g)?.length).toBe(1);
+
+    // 2. Front Matter 保留未知嵌套块、注释、reversed profile 顺序与反斜杠/换行对称转义
+    const rawFm = [
+      "# header comment",
+      "document:",
+      "  profile: feasibility",
+      "  customNested:",
+      "    deepFlag: true",
+      "profile: feasibility",
+      'title: "A\\\\B\\nC: \\"D\\""',
+      "customPlugin:",
+      "  enabled: true"
+    ].join("\n");
+    const parsedFm = parseFrontMatterYaml(rawFm);
+    expect(parsedFm.title).toBe('A\\B\nC: "D"');
+    const serializedFm = serializeFrontMatterYaml(parsedFm);
+    expect(serializedFm).toContain("customNested:");
+    expect(serializedFm).toContain("deepFlag: true");
+    expect(serializedFm).toContain("customPlugin:");
+    expect(serializedFm).toContain("# header comment");
+    expect(parseFrontMatterYaml(serializedFm).title).toBe('A\\B\nC: "D"');
+
+    // 3. ECharts 显式 theme、保留 yAxis min/max、允许清空双轴单位、拒绝 sankey 追加序列、展开流式对象
+    const echartsYaml = [
+      "theme: document",
+      "option:",
+      "  title:",
+      "    text: 营收趋势",
+      "  yAxis:",
+      "    - name: 万元",
+      "      min: 0",
+      "      max: 500",
+      "    - name: 增长率",
+      "  series:",
+      "    - { type: line, name: 营收, data: [10, 20] }"
+    ].join("\n");
+    const inspected = inspectEChartsYaml(echartsYaml);
+    expect(inspected.explicitTheme).toBe("document");
+    expect(inspected.theme).toBe("document");
+    expect(inspected.canAppendSeries).toBe(true);
+
+    const patched = patchEChartsYaml(echartsYaml, {
+      yAxisName: "",
+      yAxisRightName: "",
+      dataLabelShow: true
+    });
+    expect(patched).toContain("min: 0");
+    expect(patched).toContain("max: 500");
+    expect(patched).not.toContain("name: 万元");
+    expect(patched).not.toContain("name: 增长率");
+    expect(patched).toContain("show: true");
+
+    const sankeyYaml = "option:\n  series:\n    - type: sankey\n      data: []\n";
+    expect(inspectEChartsYaml(sankeyYaml).canAppendSeries).toBe(false);
+    expect(appendEChartsSampleSeries(sankeyYaml)).toBe(sankeyYaml);
+  });
+
+  it("VisualBlockStudioDialog 按 sessionKey 重置草稿、保留空现有块且校验 AssetExportDialog 位图禁用 SVG", () => {
+    const onApply = vi.fn();
+    const onClose = vi.fn();
+
+    act(() => {
+      root.render(
+        <HostPlatformProvider platform="macos">
+          <div className="md-ui-root">
+            <VisualBlockStudioDialog
+              open
+              kind="mermaid"
+              sessionKey="fence-1"
+              editingExistingBlock
+              initialCode=""
+              onApply={onApply}
+              onClose={onClose}
+            />
+          </div>
+        </HostPlatformProvider>
+      );
+    });
+
+    const textarea = container.querySelector<HTMLTextAreaElement>(
+      "textarea.md-ui-studio-dialog__code"
+    );
+    expect(textarea?.value).toBe("");
+
+    // 切换到新会话 sessionKey 且带有显式 echartsTheme 时应刷新表单与主题选项
+    act(() => {
+      root.render(
+        <HostPlatformProvider platform="macos">
+          <div className="md-ui-root">
+            <VisualBlockStudioDialog
+              open
+              kind="echarts"
+              sessionKey="fence-2"
+              editingExistingBlock
+              initialCode={"option:\n  title:\n    text: 自定义\n"}
+              initialEChartsTheme="midnight-glass"
+              onApply={onApply}
+              onClose={onClose}
+            />
+          </div>
+        </HostPlatformProvider>
+      );
+    });
+    expect(
+      container.querySelector<HTMLTextAreaElement>(
+        "textarea.md-ui-studio-dialog__code"
+      )?.value
+    ).toContain("text: 自定义");
+
+    // 位图场景 svgSupported=false 应禁用 SVG 按钮并保持当前非 SVG 格式
+    const onExport = vi.fn();
+    act(() => {
+      root.render(
+        <HostPlatformProvider platform="macos">
+          <div className="md-ui-root">
+            <AssetExportDialog
+              open
+              mediaKind="image"
+              svgSupported={false}
+              onExport={onExport}
+              onClose={onClose}
+            />
+          </div>
+        </HostPlatformProvider>
+      );
+    });
+    const svgBtn = Array.from(
+      container.querySelectorAll<HTMLButtonElement>("button")
+    ).find((btn) => btn.textContent?.includes("SVG"));
+    expect(svgBtn?.disabled).toBe(true);
+  });
+
+  it("Select Portal 弹出时依据触发器坐标精确定位，不会被视口宽度钳死在左侧", () => {
+    const originalInnerWidth = window.innerWidth;
+    const originalInnerHeight = window.innerHeight;
+    Object.defineProperty(window, "innerWidth", {
+      configurable: true,
+      value: 1440
+    });
+    Object.defineProperty(window, "innerHeight", {
+      configurable: true,
+      value: 900
+    });
+
+    try {
+      act(() => {
+        root.render(
+          <HostPlatformProvider platform="macos">
+            <div className="md-ui-root">
+              <Select
+                ariaLabel="文档形态"
+                value="standard"
+                popoverMinWidth={180}
+                onChange={vi.fn()}
+                options={[
+                  { value: "standard", label: "标准文档" },
+                  { value: "official", label: "红头公文" }
+                ]}
+              />
+            </div>
+          </HostPlatformProvider>
+        );
+      });
+
+      const trigger = container.querySelector<HTMLButtonElement>(
+        '[role="combobox"][aria-label="文档形态"]'
+      );
+      expect(trigger).not.toBeNull();
+      vi.spyOn(trigger!, "getBoundingClientRect").mockReturnValue({
+        x: 520,
+        y: 640,
+        left: 520,
+        top: 640,
+        right: 640,
+        bottom: 670,
+        width: 120,
+        height: 30,
+        toJSON: () => ({})
+      } as DOMRect);
+
+      act(() => {
+        trigger!.click();
+      });
+
+      const popover = container.querySelector<HTMLElement>(
+        ".md-ui-select__popover.is-portaled"
+      );
+      expect(popover).not.toBeNull();
+      expect(popover?.style.left).toBe("520px");
+      expect(popover?.style.minWidth).toBe("180px");
+    } finally {
+      Object.defineProperty(window, "innerWidth", {
+        configurable: true,
+        value: originalInnerWidth
+      });
+      Object.defineProperty(window, "innerHeight", {
+        configurable: true,
+        value: originalInnerHeight
+      });
+    }
   });
 });

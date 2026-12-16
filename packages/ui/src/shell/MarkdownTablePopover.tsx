@@ -9,6 +9,9 @@ import {
   type MouseEvent
 } from "react";
 import { createPortal } from "react-dom";
+import { IconTable } from "../primitives/Icons";
+import { useAnchoredPortal } from "../primitives/useAnchoredPortal";
+import { useModalLayer } from "../primitives/useModalLayer";
 
 export interface MarkdownTablePopoverProps {
   /** 是否处于可编辑状态 */
@@ -43,13 +46,13 @@ export function MarkdownTablePopover({
 }: MarkdownTablePopoverProps) {
   const [open, setOpen] = useState(false);
   const [size, setSize] = useState({ columns: 3, rows: 3 });
-  const [portalHost, setPortalHost] = useState<HTMLElement | null>(null);
   const [portalStyle, setPortalStyle] = useState<CSSProperties | undefined>(
     undefined
   );
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const ignoreOutsideRefs = useRef([rootRef, panelRef]);
 
   const focusCell = (columns: number, rows: number) => {
     window.requestAnimationFrame(() => {
@@ -88,58 +91,37 @@ export function MarkdownTablePopover({
     });
   }, []);
 
+  const closeOutside = useCallback(() => {
+    setOpen(false);
+    setPortalStyle(undefined);
+  }, []);
+
+  const { portalHost } = useAnchoredPortal({
+    open,
+    hostAnchorRef: rootRef,
+    onClose: closeOutside,
+    ignoreOutsideRefs: ignoreOutsideRefs.current,
+    onReposition: updatePortalPosition
+  });
+
+  useModalLayer({
+    open,
+    onEscape: () => {
+      closeOutside();
+      triggerRef.current?.focus();
+    }
+  });
+
   useEffect(() => {
     if (!enabled) {
-      setOpen(false);
-      setPortalStyle(undefined);
+      closeOutside();
     }
-  }, [enabled]);
-
-  useLayoutEffect(() => {
-    if (!open || !portalHost) {
-      return;
-    }
-    updatePortalPosition();
-    window.addEventListener("resize", updatePortalPosition);
-    window.addEventListener("scroll", updatePortalPosition, { capture: true });
-    return () => {
-      window.removeEventListener("resize", updatePortalPosition);
-      window.removeEventListener("scroll", updatePortalPosition, {
-        capture: true
-      });
-    };
-  }, [open, portalHost, updatePortalPosition]);
+  }, [enabled, closeOutside]);
 
   useEffect(() => {
-    if (!open) {
-      return;
+    if (open) {
+      focusCell(size.columns, size.rows);
     }
-    focusCell(size.columns, size.rows);
-
-    const handlePointerDown = (event: PointerEvent) => {
-      if (
-        event.target instanceof Node &&
-        !rootRef.current?.contains(event.target) &&
-        !panelRef.current?.contains(event.target)
-      ) {
-        setOpen(false);
-        setPortalStyle(undefined);
-      }
-    };
-    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setOpen(false);
-        setPortalStyle(undefined);
-        triggerRef.current?.focus();
-      }
-    };
-    document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
   }, [open]);
 
   const moveSelection = (
@@ -246,17 +228,13 @@ export function MarkdownTablePopover({
         onMouseDown={preserveSelection}
         onClick={() => {
           if (open) {
-            setOpen(false);
-            setPortalStyle(undefined);
+            closeOutside();
             return;
           }
-          setPortalHost(
-            rootRef.current?.closest<HTMLElement>(".md-ui-root") ?? null
-          );
           setOpen(true);
         }}
       >
-        表格
+        <IconTable size={14} />
       </button>
 
       {panelNode

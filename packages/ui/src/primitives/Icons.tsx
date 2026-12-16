@@ -319,3 +319,231 @@ export function IconHand(props: IconProps) {
     </BaseIcon>
   );
 }
+
+/** 同步滚动绑定图标（锁链相连）。 */
+export function IconLinkSync(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M6.8 9.2 9.2 6.8" />
+      <path d="M9.4 9.8 7.8 11.4a2.4 2.4 0 1 1-3.4-3.4L6 6.4" />
+      <path d="M6.6 6.2 8.2 4.6a2.4 2.4 0 0 1 3.4 3.4L10 9.6" />
+    </BaseIcon>
+  );
+}
+
+/** 独立滚动未绑定图标（断开锁链）。 */
+export function IconLinkUnlink(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M9.4 9.8 7.8 11.4a2.4 2.4 0 1 1-3.4-3.4L6 6.4" />
+      <path d="M6.6 6.2 8.2 4.6a2.4 2.4 0 0 1 3.4 3.4L10 9.6" />
+      <path d="M2.6 2.6 13.4 13.4" />
+    </BaseIcon>
+  );
+}
+
+/** 文档大纲目录图标（层级标尺）。 */
+export function IconOutline(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M3 4h10M5.5 7.5h7.5M5.5 11h6" />
+      <circle cx="3.3" cy="7.5" r=".7" fill="currentColor" stroke="none" />
+      <circle cx="3.3" cy="11" r=".7" fill="currentColor" stroke="none" />
+    </BaseIcon>
+  );
+}
+
+/** 固定图钉图标（大纲面板常驻开关）。 */
+export function IconPin(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M5.5 3.2h5l-.8 3.6 1.8 1.9v.8H8.6v3.7L8 14l-.6-.8V9.5H4.5v-.8l1.8-1.9-.8-3.6Z" />
+    </BaseIcon>
+  );
+}
+
+/** 加粗线性图标。 */
+export function IconBold(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path strokeWidth={1.7} d="M4.6 3.2h3.9a2.2 2.2 0 0 1 0 4.4H4.6V3.2Z" />
+      <path strokeWidth={1.7} d="M4.6 7.6h4.4a2.4 2.4 0 0 1 0 4.8H4.6V7.6Z" />
+    </BaseIcon>
+  );
+}
+
+/** 斜体线性图标。 */
+export function IconItalic(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M6.8 3.2h4.4M4.8 12.8h4.4M9 3.2 7 12.8" />
+    </BaseIcon>
+  );
+}
+
+/** 删除线线性图标。 */
+export function IconStrikethrough(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M2.6 8h10.8" />
+      <path d="M10.8 4.8c-.4-1-1.4-1.6-2.8-1.6-1.5 0-2.5.7-2.5 1.8 0 .8.5 1.3 1.4 1.6" />
+      <path d="M5.2 11.1c.4 1 1.5 1.7 2.9 1.7 1.6 0 2.7-.8 2.7-1.9 0-.5-.2-.9-.5-1.2" />
+    </BaseIcon>
+  );
+}
+
+/** 行内代码尖括号图标。 */
+export function IconInlineCode(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M5.6 4.8 2.6 8l3 3.2M10.4 4.8 13.4 8l-3 3.2" />
+    </BaseIcon>
+  );
+}
+
+/** 代码块图标（带框线代码块）。 */
+export function IconCodeBlock(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <rect x="2" y="2.6" width="12" height="10.8" rx="1.6" />
+      <path d="M5.4 6.2 3.8 8l1.6 1.8M10.6 6.2 12.2 8l-1.6 1.8M8.7 5.6 7.3 10.4" />
+    </BaseIcon>
+  );
+}
+
+/** 引用块线性图标。 */
+export function IconQuote(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M3.2 3.4v9.2M6.4 5h6.4M6.4 8h5.2M6.4 11h3.8" />
+    </BaseIcon>
+  );
+}
+
+/** 无序列表线性图标。 */
+export function IconListBullet(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <circle cx="3.3" cy="4.3" r=".85" fill="currentColor" stroke="none" />
+      <circle cx="3.3" cy="8" r=".85" fill="currentColor" stroke="none" />
+      <circle cx="3.3" cy="11.7" r=".85" fill="currentColor" stroke="none" />
+      <path d="M6 4.3h7M6 8h7M6 11.7h7" />
+    </BaseIcon>
+  );
+}
+
+/** 有序列表线性图标。 */
+export function IconListOrdered(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M2.6 3.5h1v2.2M2.5 5.7h1.4M2.4 7.7h1.5l-1.5 1.9h1.6M2.4 11.4h1.5v2H2.4M2.6 12.4h1.2" />
+      <path d="M6.2 4.4h6.8M6.2 8h6.8M6.2 11.6h6.8" />
+    </BaseIcon>
+  );
+}
+
+/** 任务列表复选线性图标。 */
+export function IconListTask(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <rect x="2.4" y="3.2" width="3.8" height="3.8" rx="0.8" />
+      <path d="M3.4 5.1 4.2 5.9l1.2-1.4" />
+      <rect x="2.4" y="9" width="3.8" height="3.8" rx="0.8" />
+      <path d="M8.2 5.1h5.2M8.2 10.9h5.2" />
+    </BaseIcon>
+  );
+}
+
+/** 插入超链接图标。 */
+export function IconLink(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M6.4 8h3.2" />
+      <path d="M6.8 5.4H5a2.6 2.6 0 0 0 0 5.2h1.8" />
+      <path d="M9.2 5.4H11a2.6 2.6 0 0 1 0 5.2H9.2" />
+    </BaseIcon>
+  );
+}
+
+/** 插入图片线性图标。 */
+export function IconImage(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <rect x="2.2" y="2.8" width="11.6" height="10.4" rx="1.6" />
+      <circle cx="5.5" cy="6" r="1" />
+      <path d="M3 11.6 6.2 8.5l2.3 2.1 2-1.8 2.5 2.8" />
+    </BaseIcon>
+  );
+}
+
+/** 插入表格网格图标。 */
+export function IconTable(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <rect x="2.2" y="2.8" width="11.6" height="10.4" rx="1.4" />
+      <path d="M2.2 6.3h11.6M2.2 9.7h11.6M6.1 6.3v6.9M9.9 6.3v6.9" />
+    </BaseIcon>
+  );
+}
+
+/** 分割线线性图标。 */
+export function IconHorizontalRule(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M4.5 4.2h7M2.4 8h11.2M4.5 11.8h7" />
+    </BaseIcon>
+  );
+}
+
+/** Front Matter 封面元数据文档图标。 */
+export function IconFrontMatter(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <rect x="2.6" y="2.2" width="10.8" height="11.6" rx="1.4" />
+      <path d="M2.6 5.8h10.8M5 4h2.5M5 8.2h6M5 10.6h4.2" />
+    </BaseIcon>
+  );
+}
+
+/** KaTeX 数学公式线性图标（Σ）。 */
+export function IconMathFormula(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M11.8 3.4H4.2L8.4 8l-4.2 4.6h7.6" />
+      <path d="M11.8 3.4v1.1M11.8 11.5v1.1" />
+    </BaseIcon>
+  );
+}
+
+/** Mermaid 流程图线性图标。 */
+export function IconMermaidDiagram(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <rect x="5.8" y="2.3" width="4.4" height="2.8" rx="0.7" />
+      <rect x="2.2" y="10.7" width="4.2" height="2.8" rx="0.7" />
+      <rect x="9.6" y="10.7" width="4.2" height="2.8" rx="0.7" />
+      <path d="M8 5.1v2.6M4.3 10.7V8.4a.7.7 0 0 1 .7-.7h6a.7.7 0 0 1 .7.7v2.3" />
+    </BaseIcon>
+  );
+}
+
+/** ECharts 数据可视化图表图标。 */
+export function IconEChartsChart(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M2.6 2.8v10.4h10.8" />
+      <path d="M5.4 13.2V8.8M8.4 13.2V6.4M11.4 13.2V4.5" />
+      <path d="m4.8 6.4 3.4-2.1 3.4-1.4" />
+    </BaseIcon>
+  );
+}
+
+/** 复制到剪贴板线性图标。 */
+export function IconCopy(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <rect x="5.5" y="5.5" width="8" height="8" rx="1.6" />
+      <path d="M3.5 10.5H3a1.5 1.5 0 0 1-1.5-1.5V3A1.5 1.5 0 0 1 3 1.5h6A1.5 1.5 0 0 1 10.5 3v.5" />
+    </BaseIcon>
+  );
+}
