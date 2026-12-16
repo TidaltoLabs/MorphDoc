@@ -2,12 +2,31 @@
 title: 墨呈实时进度与交接日志
 type: progress
 status: active
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 
 # 墨呈进度
 
-最后更新：2026-12-15
+最后更新：2026-12-16
+
+## M04（`0.9.0`）工作台效率升级与可视化工作室阶段完成（待提交与发版）（2026-12-16）
+
+- **全阶段研发闭环完成（`feat/m04-workbench-studios` 未提交变更）**：
+  - **阶段 0–1（文档治理与 `@tidaltolabs/morphdoc-ui`）**：落盘调研 [[02-m04-workbench-studios-and-sync]]、校准 [[A2-isomorphic-ui-shell]]（`C23`–`C29`）与 [[M04-workbench-studios-and-editing]]；在 `packages/ui` 完成全套线性 SVG 图标、通用 `FloatingDropletPanel`（复用于 `DocumentOutlinePanel` 与 `FenceBlockNavigator`）、编辑态按需显现且默认关闭的滚动绑定、四大双栏 `VisualBlockStudioDialog`、`PreviewMediaContextMenu`、`AssetExportDialog` 与条件主题封面开关，并通过 Storybook 双主题及降级态验收。
+  - **阶段 1.5（`0.6.0` 基线升级与 BFF 代理）**：全仓 `@tidaltolabs/*` 包与 `deploy/` 基座镜像统一升至 `0.6.0`，`apps/server` 新增 `/api/validate/{mermaid,echarts}` 与 `/api/render/{mermaid,echarts}` BFF 代理路由与单测。
+  - **阶段 2–3（Web / Desktop 全链路集成）**：落地编辑区驱动的单向标题锚点分段线性滚动同步、悬浮大纲与「围栏块直达」水滴、底部统计栏与中文化 CM6 搜替框、四类工作室实时预览与写回、快速/连续预览右键图表复制与高清导出、Web 会话贴图与 Desktop 同目录 `assets/` 原生 IPC 原子落盘及剪贴板导出（共 `DESKTOP_SAVE_PASTED_IMAGE` / `DESKTOP_COPY_IMAGE_PNG` / `DESKTOP_SAVE_IMAGE_ASSET` 三条受检通道）。
+- **全仓深度代码审查、同构重构与全场景真实 E2E 闭环（2026-12-16）**：
+  - **同构 UI 与弹窗层栈治理（`packages/ui`）**：新增 `useModalLayer`、`useAnchoredPortal`（传送 `.md-ui-root` + `ResizeObserver` / 滚动边界夹紧）统一治理叠加弹窗 `Esc`/`Mod+Enter` 与输入法状态；拆分 `shell/studio/*`（`yaml-scalar`、`studio-meta`、`front-matter-yaml`、`echarts-yaml`、`mermaid-helpers`、`math-snippets` 及各快捷栏组件），修复 YAML 转义、流式数组展开、未知嵌套块保真、`LiquidRail` `lockedId` 锁定与空/暗/响应/降级态 CSS，`ui` 40 项单测与 Storybook 构建全绿。
+  - **Web 宿主领域解耦与安全隔离（`apps/web`）**：拆出 `usePreviewOutlineAndSync`（`suppressEditorSyncUntilRef` + `y: "start"` 根治大纲跳转回弹）、`useVisualBlockStudio`、`usePreviewMediaExport`（含 `AbortController` 取消与 `resolveServerMermaidPreset` 规范化映射）与 `usePastedImageResources`；抽离 CommonMark O(1) 围栏状态机、修复 BOM / CRLF 写回与词内下划线解析；引入 `<SvgBlobPreview>`（`Blob + URL.createObjectURL + <img>`）彻底消灭弹窗缩略图/工作室的 `dangerouslySetInnerHTML`，收紧离屏 Canvas 面积上限（`67_108_864` 像素）；`web` 33 个文件 150 项单测与类型检查全绿。
+  - **5 端封面一致性、BFF / Desktop IPC 与部署加固（`apps/server`、`packages/application`、`apps/desktop`、`deploy/`）**：贯通预览、Web PDF、Desktop PDF（白名单校验 `HIDE_COVER_EXTRA_CSS`）、Web DOCX 与 Desktop DOCX 的封面开关一致性（含 `/api/pdf` `hideCover` + `includeCover` 冲突消解与 `semanticDocument.regions` 封面剥离）；完善 BFF 请求体与 `1 MB` 源码校验、`withClientAbort`、`engine-client` `AbortSignal.any` 超时与 `401/403 -> 502` 收敛、SVG `sandbox CSP + nosniff` 头；补充桌面端 `lstat` 符号链接提前阻断、`IHDR` 像素上限及导出格式魔数校验；对齐 `deploy/nginx.conf`（`24m`）与 `deploy/compose.yaml` `ENGINE_SERVER_API_KEY`；全端单测与 `typecheck` 全绿。
+  - **真实 E2E 与最终门禁**：新增 [m04-workbench-studios.spec.ts](../e2e/tests/m04-workbench-studios.spec.ts) 覆盖空文档/极短文档、28 标题 CRLF 长文档跳转不回弹、四大工作室写回与 `0.6.0` 导图、第 2+ 页/连续右键菜单、粘贴 PNG、PDF 导出、条件封面开关联动与 `1440/1000/640` 明暗降级多视口零重叠；全量 Playwright E2E `131 passed, 7 skipped`（7 项仅 Linux 视觉基线跳过），`node scripts/coverage.mjs --update` 刷新全包棘轮阈值（`ui` 行 `69.03%`、`web` 行 `59.07%`），`pnpm run ci:local` 与 `git diff --check` 全绿；待用户确认后提交与 `v0.9.0` 跨平台发版。
+  - **视觉实测复核与 Electron 桌面端真实启动验收（2026-12-16）**：针对内置浏览器实测检出的 4 项视觉与定位缺陷完成定根与修复——① 重置 `.md-ui-select__popover.is-portaled` 的 `min-width: 0` 与视口钳位解决 Portal 下拉吸附左缘；② 补充 `.studio-live-preview__img` 等比限宽与公式安全居中滚览，并在 `studio-preview-renderer.tsx` 对校验/渲染同源语法错误进行语义去重与简洁引导；③ 改用 `@container md-ui-preview-desk` 让底部悬浮指挥条仅在预览区实际窄幅下折行，重排 `<= 720px` 窄屏下编辑抽屉、墨水柱与大纲位置避免三方重叠，并扩充 `LiquidRail` 气泡右侧留白（`LABEL_RIGHT_PAD = 26`）；④ 为编辑器 `.cm-content` 首行增加顶部安全留白以避开右上角「围栏」水滴。完成后再次经内置浏览器（`1440×900` / `1000×800` / `640×800` 明暗双态零控制台报错，截图与坐标测量全部达标）与 Electron 桌面端真实启动（`apps/desktop/dist/main.js` 离线加载、15 套主题、`darwin` 融合标题栏与零 `pageerror`）双重实测通过。
+  - **全仓单测覆盖率 `>= 75%` 棘轮提升与跨平台 E2E / Electron CI 基线补齐（2026-12-16）**：
+    - **全工作区单测覆盖率达标（全部 6 包行覆盖率门槛 `>= 75%`）**：未放宽任何 `coverage.exclude` 规则，为 `packages/ui`（`studio-helpers.test.ts`、`shell-interactions.test.tsx`）、`apps/web`（`paged-preview-frame.test.ts`、`precise-pdf-preview.test.tsx`、`studio-preview-renderer.test.tsx`、`hooks-media-and-commands.test.tsx`、`app-interactions.test.tsx`、`visual-studio-and-pasted.test.tsx`）与 `apps/desktop`（`app-preload.test.ts`、`pdf-preload.test.ts`、`electron-docx-media-engine.test.ts`、`desktop-application-controller.test.ts`）补齐核心单测；刷新 `coverage-thresholds.json` 后实测与棘轮 `lines` 分别为：`document-visual-diff` `92.01%`（门槛 `91`）、`application` `77.03%`（门槛 `76`）、`ui` `79.58%`（门槛 `78`）、`web` `77.98%`（门槛 `76`）、`web-server` `88.11%`（门槛 `88`）、`desktop` `78.54%`（门槛 `77`）。
+    - **跨三平台 Web E2E 几何不变量与 Electron 离线冒烟矩阵**：新增跨平台 `e2e/electron-smoke.mjs` 并注册 `pnpm run test:e2e:electron`；在 `e2e/tests/m04-workbench-studios.spec.ts` 新增跨平台「场景 7」DOM 几何不变量测试（覆盖 Select Portal 对齐、ECharts 限宽与去重单行报错、`1000×800` 单行 Dock 与 `640×800` 窄屏三方零重叠）；同步将 `.github/workflows/e2e.yml` 升级为 `ubuntu-latest` / `macos-latest` / `windows-latest` 三平台并行的 `Web E2E` + `Electron Smoke`（Linux 下配 `xvfb-run`）双矩阵，同步更新 `docs/WORKFLOW.md`。
+- **四层验证与真实应用复验闭环**：
+  - 修复内置浏览器实机验收检出的 4 项问题（`0.6.0` 校验返回体无 `errors`/`warnings` 导致的 `warnings is not iterable` 异常、Paged.js 第 2..N 页移去 `#write` 后大纲页码/跳转与右键菜单/双击漏检、以及中窄屏编辑态墨水柱与大纲定位冲突），并再次经内置浏览器 0 报错复验通过。
+  - 覆盖率检查全 6 包达标并完成 `coverage-thresholds.json` 棘轮更新，Playwright E2E 全绿（`125 passed, 7 skipped`），`pnpm run ci:local`（`docs:check`、`version:check`、`typecheck`、`test`、`build`、`build:storybook`）与 `git diff --check` 全项通过；待用户确认后进入提交与 `v0.9.0` 跨平台发版流程。
 
 ## v0.8.1 维护版发布：预览区拖拽与工具栏弹层修复及工程化收口（2026-12-15）
 

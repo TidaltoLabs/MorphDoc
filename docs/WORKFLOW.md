@@ -2,7 +2,7 @@
 title: 开发工作流与 CI/CD
 type: guide
 status: active
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 
 # 开发工作流与 CI/CD
@@ -64,8 +64,7 @@ pnpm run ci:local
 | `Test (windows-latest)` | Windows | `pnpm test` |
 | `Coverage` | Linux | `pnpm run test:coverage`，与阈值比较 |
 
-另有独立的 [`E2E`](../.github/workflows/e2e.yml) 工作流（任务名 `E2E (Linux)`）
-和 [`Stability`](../.github/workflows/stability.yml) 工作流，见第 4 节。
+另有独立的 [`E2E`](../.github/workflows/e2e.yml) 工作流，跨 `ubuntu-latest`、`macos-latest` 与 `windows-latest` 三平台并行运行 `Web E2E` 与 `Electron Smoke`（其中 Linux 额外维护像素级视觉基线），以及 [`Stability`](../.github/workflows/stability.yml) 工作流，见第 4 节。
 
 说明：
 
@@ -98,7 +97,7 @@ node scripts/coverage.mjs --update  按实测抬高阈值
   来源，不要在别处另写一份。
 - 阈值保存在 `coverage-thresholds.json`，按实测下浮 1 个百分点锁定，`--update`
   **只升不降**。覆盖率提高后运行一次 `--update` 并提交，阈值就随之抬高。
-- 统计范围是各包 `src/**` 下的 `.ts`、`.tsx`，不通过缩小范围美化数字。各包实时门槛以仓库根目录 [`coverage-thresholds.json`](../coverage-thresholds.json) 为唯一事实源；`desktop` 等重宿主交互包因依赖真实原生窗口与浏览器环境，单元测试覆盖率相对较低，这部分由 E2E 与真机实测补充。
+- 统计范围是各包 `src/**` 下的 `.ts`、`.tsx`，不通过缩小范围美化数字。全工作区 6 个包的行覆盖率棘轮阈值已全部抬升至 `>= 75%`，各包实时门槛以仓库根目录 [`coverage-thresholds.json`](../coverage-thresholds.json) 为唯一事实源；Electron 真机原生窗口与离线 IPC 链路同时由跨平台 `test:e2e:electron` 冒烟验证共同守护。
 
 ### 4.2 稳定性检测
 
@@ -132,19 +131,21 @@ node scripts/stability.mjs --runs 10
 - 视觉基线入库前必须逐张目视审阅，并优先选择会暴露错误的内容（例如带根号的公式），
   避免把错误固化为基线。
 
-### 4.5 端到端与视觉基线
+### 4.5 端到端、Electron 桌面冒烟与视觉基线
 
 ```text
 pnpm run build:web-runtime && pnpm --filter @tidaltolabs/morphdoc-web-server run build
 pnpm run test:e2e
+
+pnpm run build
+pnpm run test:e2e:electron
 ```
 
-`e2e/` 用 Playwright 启动真实应用栈，加载夹具并断言预览帧内的真实结构，同时验证
-恶意输入不执行脚本。以预览帧的 `rendering`、`rendered` 消息判断渲染稳定，不使用
-固定睡眠；不重试。
+`e2e/` 包含两类端到端验证：
+1. **Web Playwright E2E（`pnpm run test:e2e`）**：在 `ubuntu-latest`、`macos-latest` 与 `windows-latest` 三平台上启动真实应用栈，加载夹具并断言预览帧内的真实结构、防 XSS 脚本拦截、内容守恒以及工作室/浮层/多视口的跨平台 DOM 几何不变量。以预览帧的 `rendering`、`rendered` 消息判断渲染稳定，不使用固定睡眠；不重试。
+2. **Electron 桌面端离线冒烟（`pnpm run test:e2e:electron`，脚本 [`e2e/electron-smoke.mjs`](../e2e/electron-smoke.mjs)）**：使用隔离临时 `--user-data-dir` 在三平台上直接拉起编译后的 `apps/desktop/dist/main.js`（Linux CI 使用 `xvfb-run` 提供虚拟帧缓冲），验证 `morphDocDesktop` 预加载桥接、离线内置主题加载、Portal 下拉左缘对齐以及 ECharts 工作室离线预览适配，全程零 `pageerror`。
 
-**视觉基线只在 Linux 上比对。** 不同系统的字体栅格化不同，跨平台比较会持续误报，
-因此视觉用例在其他系统上自动跳过，`.gitignore` 也排除了 darwin、win32 的基线。
+**像素级视觉基线只在 Linux 上比对。** 不同系统的字体栅格化不同，跨平台像素比对会持续误报，因此 `preview.spec.ts` 中的像素级基线用例在 macOS 与 Windows 上自动跳过（由跨平台 DOM 几何不变量接替结构回归校验），`.gitignore` 也排除了 darwin、win32 的基线。
 
 更新视觉基线有两种情形，**取图的位置不同**：
 
