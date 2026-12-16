@@ -302,7 +302,9 @@ describe("DesktopApplicationController IPC 全通道与窗口生命周期回归"
     ipcHandlers.clear();
     browserWindows.length = 0;
     vi.clearAllMocks();
-    tempDir = mkdtempSync(path.join(os.tmpdir(), "morphdoc-ctrl-test-"));
+    tempDir = realpathSync.native(
+      mkdtempSync(path.join(os.tmpdir(), "morphdoc-ctrl-test-"))
+    );
 
     controller = new DesktopApplicationController({
       applicationService: mockAppService as never,
@@ -605,7 +607,9 @@ describe("DesktopApplicationController IPC 全通道与窗口生命周期回归"
     expect(browserWindows).toHaveLength(2);
 
     await ipcHandlers.get(DESKTOP_OPEN_DOCUMENT_LINK)!(fakeEvent, "./note.txt");
-    expect(mockShellOpenPath).toHaveBeenCalledWith(realpathSync(noteTxtPath));
+    expect(mockShellOpenPath).toHaveBeenCalledWith(
+      realpathSync.native(noteTxtPath)
+    );
 
     // 3. 外部文件变更检测（修改重载与删除报错）
     const baseNow = Date.now();
