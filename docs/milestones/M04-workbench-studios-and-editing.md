@@ -1,7 +1,7 @@
 ---
 title: M04 · 工作台效率提升与可视化块工作室
 type: milestone
-status: active
+status: completed
 updated: 2026-12-16
 version_range: 0.9.0
 related:
@@ -124,7 +124,7 @@ related:
 
 - [x] `pnpm run ci:local`（空白检查、依赖校验、全仓 `typecheck`、全仓 `test`、全端 `build`、`build:storybook`）全部通过。
 - [x] `pnpm run test:coverage` 达标并按 `coverage-thresholds.json` 规则完成棘轮更新；`pnpm run test:e2e` 全绿。
-- [ ] 完成 `apps/web` 与 `apps/desktop` 实机/容器回归、文档审计与 `v0.9.0` 正式发版。
+- [x] 完成 `apps/web` 与 `apps/desktop` 实机/容器回归、文档审计与 `v0.9.0` 正式发版。
 
 ---
 
@@ -145,4 +145,4 @@ related:
 - `2026-12-16 · 阶段 2B`：`apps/web` 完成四大可视化块工作室真实实时渲染与校验绑定（Front Matter 5 画像封面预览 / Mermaid / ECharts / KaTeX）、右键预览图表/图片宿主菜单（复制高清 PNG / 复制矢量 SVG / 高清预设另存为 / 跳转工作室）、剪贴板图片粘贴会话资源管理，并通过 `apps/web` 144 项单测与类型检查。
 - `2026-12-16 · 阶段 3`：`apps/desktop` 完成 `DESKTOP_SAVE_PASTED_IMAGE`（同目录 `assets/` 原子落盘与符号链接穿越拦截）、`DESKTOP_COPY_IMAGE_PNG` 与 `DESKTOP_SAVE_IMAGE_ASSET` 三条受 Origin 守卫的离线 IPC 通道，并通过 `apps/desktop` 新增单元测试验证。
 - `2026-12-16 · 阶段 4`：完成全仓覆盖率门禁与 `coverage-thresholds.json` 单向棘轮更新，Playwright E2E 全量通过（`125 passed, 7 skipped`）；经内置浏览器在 `http://localhost:5173/` 完成真实应用全链路核验，闭环修复并复验 4 项问题（`0.6.0` 校验接口返回体缺省 `errors`/`warnings` 归一化、Paged.js 第 2..N 页大纲页码/跳转与图表右键菜单兼容 `:is(#write, [data-paging-document], [data-id="write"])`、中窄屏编辑态墨水柱与大纲防重叠布局），最终全仓复跑覆盖率检查与 `pnpm run ci:local` 全部通过。
-- `2026-12-16 · 全仓代码审查同构重构与全场景 E2E 加固`：针对 UI、Web、Server/Application、Desktop 与部署契约实施系统性架构收敛与 60+ 项稳健性加固——抽取 `useModalLayer` / `useAnchoredPortal` 与 `shell/studio/*` 子模块；在 `apps/web` 拆出 `usePreviewOutlineAndSync`、`useVisualBlockStudio`、`usePreviewMediaExport` 与 `usePastedImageResources` 四大领域 Hook 并根治大纲跳转回弹，通过 `<SvgBlobPreview>` 与服务端 SVG `CSP sandbox` 头彻底隔离非信任 SVG；贯通预览 / Web PDF / Desktop PDF·打印 / Web DOCX / Desktop DOCX 5 端封面控制一致性并校准 Mermaid 服务端预设映射；补充 `apps/desktop` 落盘 `lstat` 符号链接与 `IHDR` 校验；新增 `e2e/tests/m04-workbench-studios.spec.ts` 6 大真实场景用例并全绿通过（全套 E2E `131 passed, 7 skipped`），同步完成 `coverage-thresholds.json` 棘轮更新与全仓 `pnpm run ci:local`、`git diff --check` 验证（待用户确认后提交与 `v0.9.0` 发版）。
+- `2026-12-16 · 跨平台 CI 补齐、PR #46 全绿合入与 v0.9.0 发版`：完成全工作区 6 包单测覆盖率提升至 `77.03%–92.01%`（门槛全数 `>= 76%`），新增 `e2e/electron-smoke.mjs`（`pnpm run test:e2e:electron`）与 `m04-workbench-studios.spec.ts` 跨平台 DOM 几何不变量「场景 7」；将 `.github/workflows/e2e.yml` 与 `main` 分支保护同步升级为 14 项跨三平台检查；PR #46 全套 14 项检查与 `Release` 发布演练（运行 `49726866304`，覆盖三端安装包与双架构 Docker `0.6.0-full` 冒烟）全部通过并 Squash 合入 `main`，完成 `M04` 验收与 `v0.9.0` 发版。
