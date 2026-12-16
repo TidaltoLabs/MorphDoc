@@ -211,7 +211,7 @@ vi.mock("electron", () => {
 
   return {
     app: {
-      getVersion: () => "0.8.1"
+      getVersion: () => "0.0.0-test"
     },
     BrowserWindow: MockBrowserWindow,
     clipboard: {
