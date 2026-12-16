@@ -8,7 +8,7 @@ import {
 
 test("识别纯文档与治理白名单路径，绝不误放行代码或夹具路径", () => {
   assert.equal(isAlwaysNonRuntimeDocPath("docs/PROGRESS.md"), true);
-  assert.equal(isAlwaysNonRuntimeDocPath("docs/releases/v0.9.0.md"), true);
+  assert.equal(isAlwaysNonRuntimeDocPath("docs/releases/v1.2.4.md"), true);
   assert.equal(isAlwaysNonRuntimeDocPath("README.md"), true);
   assert.equal(isAlwaysNonRuntimeDocPath("CHANGELOG.md"), true);
   assert.equal(isAlwaysNonRuntimeDocPath("ROADMAP.md"), true);
@@ -27,19 +27,19 @@ test("识别纯文档与治理白名单路径，绝不误放行代码或夹具�
 test("精确区分 package.json 仅改 version 与实质依赖/脚本变更", () => {
   const basePkg = JSON.stringify({
     name: "morphdoc",
-    version: "0.8.1",
+    version: "1.2.3",
     scripts: { test: "vitest run" },
     dependencies: { zod: "4.6.7" }
   });
   const versionOnlyPkg = JSON.stringify({
     name: "morphdoc",
-    version: "0.9.0",
+    version: "1.2.4",
     scripts: { test: "vitest run" },
     dependencies: { zod: "4.6.7" }
   });
   const scriptChangedPkg = JSON.stringify({
     name: "morphdoc",
-    version: "0.9.0",
+    version: "1.2.4",
     scripts: { test: "vitest run --bail=1" },
     dependencies: { zod: "4.6.7" }
   });
@@ -50,10 +50,10 @@ test("精确区分 package.json 仅改 version 与实质依赖/脚本变更", ()
 });
 
 test("纯文档 PR 与仅改 version + 发行说明的发版 PR 判定跳过重型 E2E", () => {
-  const baseRoot = JSON.stringify({ name: "morphdoc", version: "0.8.1" });
-  const headRoot = JSON.stringify({ name: "morphdoc", version: "0.9.0" });
-  const baseDesktop = JSON.stringify({ name: "desktop", version: "0.8.1" });
-  const headDesktop = JSON.stringify({ name: "desktop", version: "0.9.0" });
+  const baseRoot = JSON.stringify({ name: "morphdoc", version: "1.2.3" });
+  const headRoot = JSON.stringify({ name: "morphdoc", version: "1.2.4" });
+  const baseDesktop = JSON.stringify({ name: "desktop", version: "1.2.3" });
+  const headDesktop = JSON.stringify({ name: "desktop", version: "1.2.4" });
 
   const releaseDecision = shouldRunE2E({
     eventName: "pull_request",
@@ -65,7 +65,7 @@ test("纯文档 PR 与仅改 version + 发行说明的发版 PR 判定跳过重�
       "docs/PROGRESS.md",
       "docs/WORKFLOW.md",
       "docs/milestones/M04-workbench-studios-and-editing.md",
-      "docs/releases/v0.9.0.md"
+      "docs/releases/v1.2.4.md"
     ],
     readBaseAndHead: (filePath) =>
       filePath === "package.json"
@@ -95,8 +95,8 @@ test("混入源码、夹具、工作流或非 version 的 package.json 修改时
     eventName: "pull_request",
     changedFiles: ["package.json", "docs/PROGRESS.md"],
     readBaseAndHead: () => ({
-      baseText: JSON.stringify({ version: "0.9.0", dependencies: { a: "1.0.0" } }),
-      headText: JSON.stringify({ version: "0.9.1", dependencies: { a: "1.1.0" } })
+      baseText: JSON.stringify({ version: "1.2.3", dependencies: { a: "1.0.0" } }),
+      headText: JSON.stringify({ version: "1.2.4", dependencies: { a: "1.1.0" } })
     })
   });
   assert.equal(depDecision.runE2E, true);
