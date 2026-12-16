@@ -8,34 +8,34 @@
       "branches": 80
     },
     "application": {
-      "lines": 75,
-      "statements": 75,
+      "lines": 76,
+      "statements": 76,
       "functions": 86,
-      "branches": 60
+      "branches": 61
     },
     "web": {
-      "lines": 53,
-      "statements": 52,
-      "functions": 55,
-      "branches": 50
+      "lines": 76,
+      "statements": 76,
+      "functions": 77,
+      "branches": 64
     },
     "web-server": {
-      "lines": 87,
-      "statements": 86,
-      "functions": 83,
-      "branches": 75
+      "lines": 88,
+      "statements": 87,
+      "functions": 88,
+      "branches": 76
     },
     "desktop": {
-      "lines": 37,
-      "statements": 37,
-      "functions": 35,
-      "branches": 36
+      "lines": 77,
+      "statements": 77,
+      "functions": 77,
+      "branches": 69
     },
     "ui": {
-      "lines": 66,
-      "statements": 65,
-      "functions": 54,
-      "branches": 58
+      "lines": 78,
+      "statements": 78,
+      "functions": 69,
+      "branches": 70
     }
   }
 }
