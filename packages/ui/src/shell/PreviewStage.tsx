@@ -16,6 +16,7 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconCursorSelect,
+  IconFrontMatter,
   IconHand,
   IconMinus,
   IconPlus,
@@ -59,6 +60,8 @@ export interface PreviewThemeOption {
   id: string;
   name: string;
   source?: "bundled" | "local" | undefined;
+  /** 该主题是否支持独立封面页展示 */
+  supportsCover?: boolean | undefined;
 }
 
 export interface PreviewThemeGroup {
@@ -79,6 +82,10 @@ export interface PreviewStageProps {
   themeId: string;
   themeGroups: PreviewThemeGroup[];
   onThemeChange: (themeId: string) => void;
+  /** 可选：是否开启封面页（仅当所选主题 `supportsCover === true` 时在底部指挥条显现开关） */
+  coverEnabled?: boolean | undefined;
+  /** 可选：切换封面页开关回调 */
+  onCoverEnabledChange?: ((enabled: boolean) => void) | undefined;
   /** 页码与缩放状态 */
   currentPage: number;
   totalPages: number;
@@ -119,6 +126,8 @@ interface PreviewFloatingBarProps
     | "themeId"
     | "themeGroups"
     | "onThemeChange"
+    | "coverEnabled"
+    | "onCoverEnabledChange"
     | "currentPage"
     | "totalPages"
     | "onPageChange"
@@ -143,6 +152,8 @@ export function PreviewFloatingBar({
   themeId,
   themeGroups,
   onThemeChange,
+  coverEnabled = true,
+  onCoverEnabledChange,
   currentPage,
   totalPages,
   onPageChange,
@@ -218,6 +229,24 @@ export function PreviewFloatingBar({
           <Badge tone="accent">本地</Badge>
         ) : null}
       </div>
+
+      {selectedTheme?.supportsCover && onCoverEnabledChange ? (
+        <button
+          type="button"
+          className={`md-ui-studio-dock__cover-toggle${coverEnabled ? " is-active" : ""}`}
+          aria-pressed={Boolean(coverEnabled)}
+          aria-label={coverEnabled ? "关闭封面页" : "开启封面页"}
+          title={
+            coverEnabled
+              ? "当前主题已开启独立封面页（点击关闭）"
+              : "当前主题支持独立封面页（点击开启）"
+          }
+          onClick={() => onCoverEnabledChange(!coverEnabled)}
+        >
+          <IconFrontMatter size={13} />
+          <span>封面</span>
+        </button>
+      ) : null}
 
       <span className="md-ui-studio-dock__divider" aria-hidden="true" />
 
@@ -369,6 +398,8 @@ export function PreviewStage({
   themeId,
   themeGroups,
   onThemeChange,
+  coverEnabled = true,
+  onCoverEnabledChange,
   currentPage,
   totalPages,
   onPageChange,
@@ -701,6 +732,8 @@ export function PreviewStage({
             themeId={themeId}
             themeGroups={themeGroups}
             onThemeChange={onThemeChange}
+            coverEnabled={coverEnabled}
+            onCoverEnabledChange={onCoverEnabledChange}
             currentPage={currentPage}
             totalPages={totalPages}
             onPageChange={onPageChange}

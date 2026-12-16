@@ -1,8 +1,10 @@
 import {
   app,
   BrowserWindow,
+  clipboard,
   dialog,
   ipcMain,
+  nativeImage,
   screen,
   shell,
   type IpcMainInvokeEvent,
@@ -28,6 +30,7 @@ import {
 } from "@tidaltolabs/markdown-docx/engine";
 import {
   DESKTOP_CONSUME_PENDING_MARKDOWN,
+  DESKTOP_COPY_IMAGE_PNG,
   DESKTOP_CREATE_NEW_WINDOW,
   DESKTOP_DISCARD_PENDING_MARKDOWN,
   DESKTOP_GENERATE_PDF,
@@ -44,8 +47,10 @@ import {
   DESKTOP_REFRESH_THEMES,
   DESKTOP_RENDER_MARKDOWN,
   DESKTOP_RESOLVE_WINDOW_CLOSE,
+  DESKTOP_SAVE_IMAGE_ASSET,
   DESKTOP_SAVE_MARKDOWN,
   DESKTOP_SAVE_MARKDOWN_AS,
+  DESKTOP_SAVE_PASTED_IMAGE,
   DESKTOP_SAVE_PDF,
   DESKTOP_EXPORT_DOCX,
   DESKTOP_SET_DOCUMENT_DIRTY,
@@ -62,6 +67,13 @@ import {
   type DesktopDocxExportOutcome
 } from "./docx-contract.js";
 import { saveDesktopDocx } from "./desktop-docx-save.js";
+import {
+  parseClipboardPngBytes,
+  parseSaveImageAssetInput,
+  parseSavePastedImageInput,
+  saveDesktopImageAsset,
+  savePastedImageToDocumentAssets
+} from "./desktop-image-assets.js";
 import { ElectronDocxMediaEngine } from "./electron-docx-media-engine.js";
 import {
   parseMarkdownRenderRequest,
@@ -1209,6 +1221,70 @@ export class DesktopApplicationController {
         } finally {
           event.sender.removeListener("destroyed", abort);
         }
+      }
+    );
+
+    ipcMain.handle(
+      DESKTOP_SAVE_PASTED_IMAGE,
+      async (event, unsafeInput: unknown) => {
+        const session = this.#getSession(event);
+        if (!session.documentRoot) {
+          return undefined;
+        }
+        const parsed = parseSavePastedImageInput(unsafeInput);
+        const saved = await savePastedImageToDocumentAssets(
+          session.documentRoot,
+          parsed.bytes,
+          parsed.extension
+        );
+        return { relativePath: saved.relativePath };
+      }
+    );
+
+    ipcMain.handle(
+      DESKTOP_COPY_IMAGE_PNG,
+      async (event, unsafePngBytes: unknown) => {
+        this.#getSession(event);
+        const pngBuffer = parseClipboardPngBytes(unsafePngBytes);
+        const image = nativeImage.createFromBuffer(pngBuffer);
+        if (image.isEmpty()) {
+          throw new Error("PNG 图片数据无效，无法写入系统剪贴板");
+        }
+        clipboard.writeImage(image);
+      }
+    );
+
+    ipcMain.handle(
+      DESKTOP_SAVE_IMAGE_ASSET,
+      async (event, unsafeInput: unknown) => {
+        const session = this.#getSession(event);
+        if (session.window.isDestroyed()) {
+          return false;
+        }
+        const parsed = parseSaveImageAssetInput(unsafeInput);
+        const selection = await dialog.showSaveDialog(session.window, {
+          title: "另存为图片",
+          defaultPath: await this.#saveLocationStore.resolveDefaultPath(
+            session.currentFilePath,
+            parsed.suggestedFileName
+          ),
+          filters: [
+            {
+              name: parsed.filterName,
+              extensions: parsed.extensions
+            }
+          ]
+        });
+        if (selection.canceled || !selection.filePath) {
+          return false;
+        }
+        const saved = await saveDesktopImageAsset(
+          selection.filePath,
+          parsed.format,
+          parsed.bytes
+        );
+        await this.#recordSuccessfulFile(saved.targetPath);
+        return true;
       }
     );
   }

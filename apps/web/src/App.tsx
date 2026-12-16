@@ -4,6 +4,7 @@ import {
   lazy,
   Suspense,
   useCallback,
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -18,14 +19,20 @@ import {
 } from "@tidaltolabs/markdown-document/config";
 import type { DocxCapability } from "@tidaltolabs/markdown-docx/config";
 import {
+  AssetExportDialog,
   DocumentActionDialog,
   ExportSettingsDrawer,
   ExportToast,
   HostPlatformProvider,
   MarkdownToolbar,
+  PreviewMediaContextMenu,
   PrintDialog,
+  VisualBlockStudioDialog,
   WorkspaceShell,
   buildPrintPageRanges,
+  type AssetExportOptions,
+  type DocumentOutlineItem,
+  type EditorFenceBlockItem,
   type ExportToastState,
   type HostPlatform,
   type PreviewMode,
@@ -33,10 +40,12 @@ import {
   type PrintJobOptions,
   type PrintPageThumbnail,
   type PrintPrinterInfo,
+  type StudioPreviewContext,
   type TitlebarExportCommand,
   type TitlebarSampleGroup,
   type UiEffectsMode,
-  type UiTheme
+  type UiTheme,
+  type VisualStudioKind
 } from "@tidaltolabs/morphdoc-ui";
 import {
   loadExportConfig,
@@ -73,7 +82,22 @@ import {
   hasDraggedFiles,
   pickDroppedMarkdownFile
 } from "./file-drop";
-import { getSyncedScrollTop } from "./scroll-sync";
+import {
+  HIDE_COVER_EXTRA_CSS,
+  themeSupportsCover
+} from "./application-backend";
+import { SvgBlobPreview } from "./SvgBlobPreview";
+import { usePastedImageResources } from "./hooks/usePastedImageResources";
+import { usePreviewMediaExport } from "./hooks/usePreviewMediaExport";
+import { usePreviewOutlineAndSync } from "./hooks/usePreviewOutlineAndSync";
+import { useVisualBlockStudio } from "./hooks/useVisualBlockStudio";
+import { extractMarkdownHeadings } from "./scroll-sync";
+import {
+  computeMarkdownStats,
+  extractEditableBlocks,
+  toEditorFenceBlockItems
+} from "./markdown-fences";
+import { StudioLivePreview } from "./studio-preview-renderer";
 import {
   loadPreviewZoom,
   savePreviewZoom
@@ -114,8 +138,9 @@ import {
   type MarkdownEditorHandle
 } from "./MarkdownEditor";
 import {
-  getMarkdownEditorCommand,
   executeMarkdownEditorCommand,
+  getActiveToolbarState,
+  getMarkdownEditorCommand,
   insertMarkdownTable
 } from "./markdown-editor-commands";
 import {
@@ -154,7 +179,6 @@ type DocumentDialogState =
       action: PendingDocumentAction;
     };
 
-const noImageResources: never[] = [];
 const startsWithBlankMarkdown =
   Boolean(window.morphDocDesktop) &&
   new URLSearchParams(window.location.search).get("new") === "1";
@@ -176,6 +200,8 @@ const toolbarCommandIds = [
   "unordered-list",
   "ordered-list",
   "task-list",
+  "link",
+  "image",
   "table",
   "horizontal-rule"
 ] as const;
@@ -278,6 +304,11 @@ export function App() {
     current: 0,
     total: 0
   });
+  const [scrollSyncEnabled, setScrollSyncEnabled] = useState(false);
+  const [outlineOpen, setOutlineOpen] = useState(false);
+  const [outlinePinned, setOutlinePinned] = useState(false);
+  const [fenceNavigatorPinned, setFenceNavigatorPinned] = useState(false);
+  const [coverEnabled, setCoverEnabled] = useState(true);
 
   const editorRef = useRef<MarkdownEditorHandle>(null);
   const markdownFileInputRef = useRef<HTMLInputElement>(null);
@@ -286,10 +317,9 @@ export function App() {
   const previewRequestIdRef = useRef(0);
   const pdfRequestKeyRef = useRef("");
   const previewModeRef = useRef<PreviewMode>("quick");
-  const scrollSyncFrameRef = useRef<number | undefined>(undefined);
-  const scrollSyncOriginRef = useRef<
-    "editor" | "preview" | undefined
-  >(undefined);
+  const scrollSyncEnabledRef = useRef(false);
+  const editorOpenRef = useRef(editorOpen);
+  const previewScaleRef = useRef(1);
   const documentDirty = markdown !== savedMarkdown;
   const documentDirtyRef = useRef(documentDirty);
   const themeRefreshTargetRef = useRef<number | undefined>(undefined);
@@ -300,7 +330,30 @@ export function App() {
   const dropHandlerRef = useRef<
     (files: FileList | readonly File[] | null | undefined) => Promise<void>
   >(async () => undefined);
+  const previewCallbacksRef = useRef({
+    dismissMediaOverlays: () => undefined as void,
+    doubleClickSync: (_payload: {
+      headingIndex?: number | undefined;
+      textSnippet: string;
+    }) => undefined as void,
+    openMediaContextMenu: (_msg: {
+      kind: "mermaid" | "echarts" | "image";
+      clientX: number;
+      clientY: number;
+      fenceIndex?: number | undefined;
+      title?: string | undefined;
+      alt?: string | undefined;
+      src?: string | undefined;
+      svgMarkup?: string | undefined;
+    }) => undefined as void,
+    refreshOutlineMeasurements: () => undefined as void,
+    synchronizeScrollFromEditor: () => undefined as void,
+    updatePreviewCurrentPage: () => undefined as void,
+    updateActiveOutlineHeading: () => undefined as void
+  });
   documentDirtyRef.current = documentDirty;
+  scrollSyncEnabledRef.current = scrollSyncEnabled;
+  editorOpenRef.current = editorOpen;
 
   const activateFileDrop = useCallback((itemCount = 0) => {
     fileDropActiveRef.current = true;
@@ -324,8 +377,147 @@ export function App() {
     []
   );
 
+  const showMediaErrorToast = useCallback((title: string, detail: string) => {
+    setExportToast({
+      status: "error",
+      title,
+      detail
+    });
+  }, []);
+
+  const {
+    pastedResources,
+    clearPastedResources,
+    handlePasteImage
+  } = usePastedImageResources({
+    documentKind,
+    onSetStatus: setStatus,
+    onShowErrorToast: showMediaErrorToast
+  });
+
+  const deferredMarkdown = useDeferredValue(markdown);
+  const markdownHeadings = useMemo(
+    () => extractMarkdownHeadings(deferredMarkdown),
+    [deferredMarkdown]
+  );
+  const editableBlocks = useMemo(
+    () => extractEditableBlocks(deferredMarkdown),
+    [deferredMarkdown]
+  );
+  const fenceBlockItems = useMemo<EditorFenceBlockItem[]>(
+    () => toEditorFenceBlockItems(editableBlocks),
+    [editableBlocks]
+  );
+  const markdownStats = useMemo(
+    () => computeMarkdownStats(deferredMarkdown),
+    [deferredMarkdown]
+  );
+
+  const defaultMermaidLayout =
+    exportConfig.mermaid?.layout === "dagre" ? "dagre" : "elk";
+  const defaultMermaidTheme = exportConfig.mermaid?.theme || "default";
+  const defaultEChartsTheme =
+    exportConfig.echartsTheme === "document"
+      ? "light"
+      : exportConfig.echartsTheme || "light";
+
+  const {
+    studioState,
+    studioDiagnostics,
+    setStudioDiagnostics,
+    studioRenderedSvgRef,
+    openVisualStudio,
+    handleSelectFenceBlock,
+    handleApplyVisualStudio,
+    closeVisualStudio
+  } = useVisualBlockStudio({
+    markdown,
+    editableBlocks,
+    editorRef,
+    setEditorOpen,
+    defaultMermaidLayout,
+    defaultEChartsTheme,
+    onSyncMermaidLayout: (layout) => {
+      setExportConfig((current) => ({
+        ...current,
+        mermaid: {
+          ...current.mermaid,
+          layout
+        }
+      }));
+    },
+    onReplaceFallbackMarkdown: (nextMarkdown) => {
+      setMarkdown(nextMarkdown.replace(/\r\n/gu, "\n"));
+      setEditorDocumentVersion((version) => version + 1);
+    },
+    onSetStatus: setStatus
+  });
+
+  const {
+    mediaContextMenu,
+    assetExportDialog,
+    setAssetExportDialog,
+    mediaBusyAction,
+    exportingAsset,
+    dismissMediaOverlays,
+    openMediaContextMenu,
+    handleCopyPngForMedia,
+    handleCopySvgForMedia,
+    handleOpenAssetExportForContext,
+    handleConfirmAssetExport
+  } = usePreviewMediaExport({
+    editableBlocks,
+    previewFrameRef,
+    defaultMermaidLayout,
+    defaultMermaidTheme,
+    defaultEChartsTheme,
+    themeBackgroundColor: uiTheme === "dark" ? "#191c20" : "#fcfaf5",
+    onSetStatus: setStatus,
+    onShowToast: setExportToast
+  });
+
+  const previewPageChangeRef = useRef<(pageNumber: number) => void>(
+    () => undefined
+  );
+  const updatePreviewPageRef = useRef<() => void>(() => undefined);
+
+  const {
+    activeOutlineId,
+    previewHeadingPages,
+    refreshOutlineMeasurements,
+    updateActiveOutlineHeading,
+    synchronizeScrollFromEditor,
+    handleSelectOutlineItem,
+    handleDoubleClickSource
+  } = usePreviewOutlineAndSync({
+    previewMode,
+    previewZoom,
+    editorOpen,
+    setEditorOpen,
+    scrollSyncEnabled,
+    uiEffects,
+    markdown,
+    markdownHeadings,
+    editorRef,
+    previewScrollRef,
+    previewFrameRef,
+    onNavigatePrecisePage: (pageNumber) =>
+      previewPageChangeRef.current(pageNumber),
+    onSyncQuickPageNumber: (pageNumber) =>
+      setPreviewPagination((pagination) => ({
+        ...pagination,
+        current: pageNumber
+      })),
+    onUpdatePreviewCurrentPage: () => updatePreviewPageRef.current(),
+    onSetStatus: setStatus
+  });
+
   function replaceMarkdownDocument(content: string) {
-    setMarkdown(content);
+    setMarkdown(content.replace(/\r\n/gu, "\n"));
+    clearPastedResources();
+    dismissMediaOverlays();
+    setAssetExportDialog(null);
+    closeVisualStudio();
     setEditorDocumentVersion((version) => version + 1);
   }
 
@@ -573,6 +765,21 @@ export function App() {
     };
   }, [hostPlatform]);
 
+  const shortcutStateRef = useRef({
+    documentDialog,
+    save: () => handleSaveMarkdown(),
+    saveAs: () => handleSaveMarkdownAs(),
+    requestNew: () => requestNewMarkdown(),
+    requestClose: () => requestDocumentClose(false)
+  });
+  shortcutStateRef.current = {
+    documentDialog,
+    save: () => handleSaveMarkdown(),
+    saveAs: () => handleSaveMarkdownAs(),
+    requestNew: () => requestNewMarkdown(),
+    requestClose: () => requestDocumentClose(false)
+  };
+
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const shortcut = getDocumentShortcut(
@@ -583,7 +790,8 @@ export function App() {
         return;
       }
       event.preventDefault();
-      if (documentDialog) {
+      const latest = shortcutStateRef.current;
+      if (latest.documentDialog) {
         return;
       }
       if (shortcut === "toggle-editor") {
@@ -597,18 +805,18 @@ export function App() {
       } else if (shortcut === "print") {
         void printHandlerRef.current();
       } else if (shortcut === "save") {
-        void handleSaveMarkdown();
+        void latest.save();
       } else if (shortcut === "save-as") {
-        void handleSaveMarkdownAs();
+        void latest.saveAs();
       } else if (shortcut === "new") {
-        requestNewMarkdown();
+        latest.requestNew();
       } else {
-        requestDocumentClose(false);
+        latest.requestClose();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [documentDialog, documentDirty, fileName, markdown]);
+  }, []);
 
   const handleThemesLoaded = useCallback(
     (availableThemes: ThemeSummary[], loadedRefreshKey: number) => {
@@ -640,15 +848,6 @@ export function App() {
     setMermaidError("");
   }, []);
 
-  const { error: renderError, result } = useMarkdownRender(
-    markdown,
-    "zh-CN",
-    noImageResources,
-    {
-      onRenderStart: handleRenderStart,
-      onStatusChange: setStatus
-    }
-  );
   const {
     error: themeError,
     themeCss,
@@ -659,6 +858,23 @@ export function App() {
     themeRefreshKey
   );
 
+  const themeId = exportConfig.themeId;
+  const selectedTheme = themes.find((theme) => theme.id === themeId);
+  const selectedThemeSupportsCover = themeSupportsCover(selectedTheme);
+  const effectiveIncludeCover = selectedThemeSupportsCover && coverEnabled;
+  const shouldHideCover = selectedThemeSupportsCover && !coverEnabled;
+
+  const { error: renderError, result } = useMarkdownRender(
+    markdown,
+    "zh-CN",
+    pastedResources,
+    {
+      includeCover: effectiveIncludeCover,
+      onRenderStart: handleRenderStart,
+      onStatusChange: setStatus
+    }
+  );
+
   const error =
     renderError ||
     themeError ||
@@ -667,8 +883,6 @@ export function App() {
     mermaidError ||
     paginationError ||
     pdfError;
-  const themeId = exportConfig.themeId;
-  const selectedTheme = themes.find((theme) => theme.id === themeId);
   const themeGroups = useMemo(
     () => groupThemesByCategory(themes),
     [themes]
@@ -681,10 +895,24 @@ export function App() {
         themes: group.themes.map((theme) => ({
           id: theme.id,
           name: theme.name,
-          source: theme.source
+          source: theme.source,
+          supportsCover: themeSupportsCover(theme)
         }))
       })),
     [themeGroups]
+  );
+  const outlineItems = useMemo<DocumentOutlineItem[]>(
+    () =>
+      markdownHeadings.map((heading) => ({
+        id: heading.id,
+        text: heading.text,
+        level: heading.level,
+        sourceLine: heading.line,
+        ...(previewHeadingPages[heading.id] !== undefined
+          ? { pageNumber: previewHeadingPages[heading.id] }
+          : {})
+      })),
+    [markdownHeadings, previewHeadingPages]
   );
   const sampleThemeGroups = useMemo(
     () =>
@@ -718,6 +946,7 @@ export function App() {
     exportConfig.paper.orientation
   );
   const previewScale = previewZoom / 100;
+  previewScaleRef.current = previewScale;
   const naturalPaperWidth = millimetersToCssPixels(paperDimensions.width);
   const scaledPaperWidth = naturalPaperWidth * previewScale;
   const paperStyle = {
@@ -745,20 +974,30 @@ export function App() {
             document: result,
             fileName: effectiveFileName,
             themeCss,
+            ...(shouldHideCover ? { extraCss: HIDE_COVER_EXTRA_CSS } : {}),
             exportConfig
           })
         : undefined,
-    [effectiveFileName, exportConfig, result, themeCss]
+    [effectiveFileName, exportConfig, result, shouldHideCover, themeCss]
   );
   const pdfRequest = useMemo<PdfExportRequest>(
     () => ({
       markdown,
       fileName: effectiveFileName,
       language: "zh-CN",
-      resources: noImageResources,
-      exportConfig
+      resources: pastedResources,
+      exportConfig,
+      includeCover: effectiveIncludeCover,
+      ...(shouldHideCover ? { hideCover: true } : {})
     }),
-    [effectiveFileName, exportConfig, markdown]
+    [
+      effectiveFileName,
+      effectiveIncludeCover,
+      exportConfig,
+      markdown,
+      pastedResources,
+      shouldHideCover
+    ]
   );
   const pdfCacheKey = useMemo(
     () => createPdfExportCacheKey(pdfRequest),
@@ -839,8 +1078,11 @@ export function App() {
   useEffect(() => {
     savePreviewZoom(previewZoom);
     const frame = window.requestAnimationFrame(() => {
-      synchronizeScroll("editor");
-      updatePreviewCurrentPage();
+      if (scrollSyncEnabledRef.current) {
+        previewCallbacksRef.current.synchronizeScrollFromEditor();
+      }
+      previewCallbacksRef.current.updatePreviewCurrentPage();
+      previewCallbacksRef.current.updateActiveOutlineHeading();
     });
     return () => window.cancelAnimationFrame(frame);
   }, [previewZoom]);
@@ -902,6 +1144,24 @@ export function App() {
         return;
       }
 
+      if (event.data.type === "dismiss-overlays") {
+        previewCallbacksRef.current.dismissMediaOverlays();
+        return;
+      }
+
+      if (event.data.type === "double-click-source") {
+        previewCallbacksRef.current.doubleClickSync({
+          headingIndex: event.data.headingIndex,
+          textSnippet: event.data.textSnippet
+        });
+        return;
+      }
+
+      if (event.data.type === "media-context-menu") {
+        previewCallbacksRef.current.openMediaContextMenu(event.data);
+        return;
+      }
+
       if (event.data.requestId !== previewRequestIdRef.current) {
         return;
       }
@@ -951,8 +1211,14 @@ export function App() {
             }
       );
       window.requestAnimationFrame(() => {
-        synchronizeScroll("editor");
-        window.requestAnimationFrame(updatePreviewCurrentPage);
+        previewCallbacksRef.current.refreshOutlineMeasurements();
+        if (scrollSyncEnabledRef.current) {
+          previewCallbacksRef.current.synchronizeScrollFromEditor();
+        }
+        window.requestAnimationFrame(() => {
+          previewCallbacksRef.current.updatePreviewCurrentPage();
+          previewCallbacksRef.current.updateActiveOutlineHeading();
+        });
       });
     }
 
@@ -964,21 +1230,14 @@ export function App() {
   useEffect(() => {
     function handleWindowScroll() {
       if (getOuterPreviewScroller() === document.scrollingElement) {
-        updatePreviewCurrentPage();
+        previewCallbacksRef.current.updatePreviewCurrentPage();
+        previewCallbacksRef.current.updateActiveOutlineHeading();
       }
     }
 
     window.addEventListener("scroll", handleWindowScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleWindowScroll);
-  }, [previewMode, quickPreviewContentHeight]);
-
-  useEffect(() => {
-    return () => {
-      if (scrollSyncFrameRef.current !== undefined) {
-        window.cancelAnimationFrame(scrollSyncFrameRef.current);
-      }
-    };
-  }, []);
+  }, [previewMode, quickPreviewContentHeight, markdownHeadings]);
 
   useEffect(() => {
     const frameWindow = previewFrameRef.current?.contentWindow;
@@ -1082,34 +1341,22 @@ export function App() {
     window.requestAnimationFrame(updatePreviewCurrentPage);
   }
 
-  function synchronizeScroll(origin: "editor" | "preview") {
-    const source =
-      origin === "editor"
-        ? editorRef.current?.getScrollElement()
-        : getPreviewScroller();
-    const target =
-      origin === "editor"
-        ? getPreviewScroller()
-        : editorRef.current?.getScrollElement();
-    if (!source || !target) {
-      return;
-    }
-
-    const activeOrigin = scrollSyncOriginRef.current;
-    if (activeOrigin && activeOrigin !== origin) {
-      return;
-    }
-
-    scrollSyncOriginRef.current = origin;
-    target.scrollTop = getSyncedScrollTop(source, target);
-
-    if (scrollSyncFrameRef.current !== undefined) {
-      window.cancelAnimationFrame(scrollSyncFrameRef.current);
-    }
-    scrollSyncFrameRef.current = window.requestAnimationFrame(() => {
-      scrollSyncOriginRef.current = undefined;
-      scrollSyncFrameRef.current = undefined;
+  function handleToggleScrollSync() {
+    setScrollSyncEnabled((current) => {
+      const next = !current;
+      scrollSyncEnabledRef.current = next;
+      if (next) {
+        window.requestAnimationFrame(() => synchronizeScrollFromEditor());
+        setStatus("已开启单向同步滚动：预览跟随源码位置");
+      } else {
+        setStatus("已解除同步滚动：左右视图独立滚动");
+      }
+      return next;
     });
+  }
+
+  function handleOpenStudioEntry(kind: VisualStudioKind) {
+    openVisualStudio(kind);
   }
 
   function updatePreviewCurrentPage() {
@@ -1804,8 +2051,10 @@ export function App() {
         markdown,
         fileName: effectiveFileName,
         language: "zh-CN",
-        resources: noImageResources,
-        exportConfig
+        resources: pastedResources,
+        exportConfig,
+        includeCover: effectiveIncludeCover,
+        ...(shouldHideCover ? { hideCover: true } : {})
       };
       let diagnostics;
       if (window.morphDocDesktop) {
@@ -2019,9 +2268,22 @@ export function App() {
     }
   }
 
+  previewPageChangeRef.current = handlePreviewPageChange;
+  updatePreviewPageRef.current = updatePreviewCurrentPage;
+  previewCallbacksRef.current = {
+    dismissMediaOverlays,
+    doubleClickSync: handleDoubleClickSource,
+    openMediaContextMenu,
+    refreshOutlineMeasurements,
+    synchronizeScrollFromEditor,
+    updatePreviewCurrentPage,
+    updateActiveOutlineHeading
+  };
+
   function handlePreviewScroll() {
-    synchronizeScroll("preview");
+    // 严格遵守 C23 单向同步契约：预览区滚动绝不反向拉扯编辑区
     updatePreviewCurrentPage();
+    updateActiveOutlineHeading();
   }
 
   function handleThemeSelect(nextThemeId: string) {
@@ -2032,6 +2294,17 @@ export function App() {
       );
     }
   }
+
+  const activeToolbarState = useMemo(
+    () =>
+      editorView
+        ? getActiveToolbarState(editorView)
+        : {
+            headingCommandId: "heading-0",
+            activeCommands: {}
+          },
+    [editorView, editorStateVersion]
+  );
 
   const disabledToolbarCommands = useMemo(() => {
     const resultMap: Record<string, boolean> = {};
@@ -2178,9 +2451,41 @@ export function App() {
                 }
               : {})
           }}
+          scrollSyncEnabled={scrollSyncEnabled}
+          onToggleScrollSync={handleToggleScrollSync}
+          outlineOpen={outlineOpen}
+          onOutlineOpenChange={setOutlineOpen}
+          outlineItems={outlineItems}
+          activeOutlineId={activeOutlineId}
+          outlinePinned={outlinePinned}
+          onOutlinePinnedChange={setOutlinePinned}
+          onSelectOutlineItem={handleSelectOutlineItem}
+          fenceBlocks={fenceBlockItems}
+          onSelectFenceBlock={handleSelectFenceBlock}
+          fenceNavigatorPinned={fenceNavigatorPinned}
+          onFenceNavigatorPinnedChange={setFenceNavigatorPinned}
+          editorFooter={
+            <div className="editor-footer-stats" aria-label="文档统计与同步状态">
+              <div className="editor-footer-stats__group">
+                <span>{markdownStats.lines} 行</span>
+                <span>{markdownStats.words} 词</span>
+                <span>{markdownStats.nonWhitespaceCharacters} 字</span>
+                {previewPagination.total > 0 ? (
+                  <span>约 {previewPagination.total} 页</span>
+                ) : null}
+              </div>
+              <span
+                className={`editor-footer-stats__sync${scrollSyncEnabled ? " is-active" : ""}`}
+              >
+                {scrollSyncEnabled ? "预览单向跟随中" : "双栏独立滚动"}
+              </span>
+            </div>
+          }
           editorToolbar={
             <MarkdownToolbar
               enabled={Boolean(editorView)}
+              activeHintId={activeToolbarState.headingCommandId}
+              activeCommands={activeToolbarState.activeCommands}
               disabledCommands={disabledToolbarCommands}
               onCommand={(commandId) => {
                 if (editorView) {
@@ -2189,6 +2494,7 @@ export function App() {
                   });
                 }
               }}
+              onOpenStudio={handleOpenStudioEntry}
               onInsertTable={(columns, rows) => {
                 if (editorView) {
                   insertMarkdownTable(editorView, columns, rows);
@@ -2206,7 +2512,8 @@ export function App() {
               onViewUpdate={() =>
                 setEditorStateVersion((version) => version + 1)
               }
-              onScroll={() => synchronizeScroll("editor")}
+              onScroll={synchronizeScrollFromEditor}
+              onPasteImage={handlePasteImage}
             />
           }
           preview={{
@@ -2217,6 +2524,8 @@ export function App() {
             themeId,
             themeGroups: previewThemeGroups,
             onThemeChange: handleThemeSelect,
+            coverEnabled,
+            onCoverEnabledChange: setCoverEnabled,
             currentPage: previewPagination.current,
             totalPages: previewPagination.total,
             onPageChange: handlePreviewPageChange,
@@ -2276,6 +2585,158 @@ export function App() {
                 toast={exportToast}
                 onDismiss={dismissExportToast}
               />
+              {studioState?.open ? (
+                <VisualBlockStudioDialog
+                  open={studioState.open}
+                  sessionKey={studioState.sessionKey}
+                  kind={studioState.kind}
+                  initialCode={studioState.initialCode}
+                  editingExistingBlock={Boolean(studioState.targetBlock)}
+                  initialMathMode={studioState.mathMode}
+                  initialMermaidLayout={studioState.mermaidLayout}
+                  initialEChartsTheme={studioState.echartsTheme}
+                  echartsThemes={echartsThemes.map((item) => ({
+                    value: item.id,
+                    label: item.label
+                  }))}
+                  diagnostics={studioDiagnostics}
+                  renderPreview={(context: StudioPreviewContext) =>
+                    context.kind === "front-matter" ? null : (
+                      <StudioLivePreview
+                        context={context}
+                        mermaidTheme={exportConfig.mermaid?.theme || "default"}
+                        onDiagnosticsChange={setStudioDiagnostics}
+                        onRenderedSvgChange={(svg) => {
+                          studioRenderedSvgRef.current = svg;
+                        }}
+                      />
+                    )
+                  }
+                  onCopyPreviewImage={(context) =>
+                    void handleCopyPngForMedia({
+                      kind: context.kind === "echarts" ? "echarts" : "mermaid",
+                      title: `${context.kind}-diagram`,
+                      svgMarkup: studioRenderedSvgRef.current ?? undefined
+                    })
+                  }
+                  onExportPreviewImage={(context) =>
+                    handleOpenAssetExportForContext({
+                      mediaKind:
+                        context.kind === "echarts" ? "echarts" : "mermaid",
+                      mediaTitle:
+                        context.kind === "echarts"
+                          ? "ECharts 数据图表"
+                          : "Mermaid 流程图",
+                      fileName: `${context.kind}-diagram`,
+                      sourceCode: context.code,
+                      svgMarkup: studioRenderedSvgRef.current ?? undefined,
+                      mermaidLayout: context.mermaidLayout,
+                      echartsTheme: context.echartsTheme
+                    })
+                  }
+                  onApply={handleApplyVisualStudio}
+                  onClose={closeVisualStudio}
+                />
+              ) : null}
+              {mediaContextMenu?.open ? (
+                <PreviewMediaContextMenu
+                  open={mediaContextMenu.open}
+                  x={mediaContextMenu.x}
+                  y={mediaContextMenu.y}
+                  target={mediaContextMenu.target}
+                  busyAction={mediaBusyAction}
+                  onCopyPng={(target) =>
+                    void handleCopyPngForMedia({
+                      kind: target.kind,
+                      title: target.title || target.alt,
+                      svgMarkup: mediaContextMenu.svgMarkup,
+                      imageSrc: mediaContextMenu.imageSrc || target.src
+                    })
+                  }
+                  onCopySvg={
+                    mediaContextMenu.svgMarkup
+                      ? () =>
+                          void handleCopySvgForMedia(mediaContextMenu.svgMarkup)
+                      : undefined
+                  }
+                  onSaveAs={(target) =>
+                    handleOpenAssetExportForContext({
+                      mediaKind: target.kind,
+                      mediaTitle: target.title || target.alt || "图片导出",
+                      fileName: target.title || target.alt || `${target.kind}-export`,
+                      sourceCode: mediaContextMenu.sourceCode,
+                      svgMarkup: mediaContextMenu.svgMarkup,
+                      imageSrc: mediaContextMenu.imageSrc || target.src
+                    })
+                  }
+                  onEditInStudio={
+                    mediaContextMenu.target.kind === "mermaid" ||
+                    mediaContextMenu.target.kind === "echarts"
+                      ? (target) => {
+                          const targetKind = target.kind as "mermaid" | "echarts";
+                          const sameKindFences = editableBlocks.filter(
+                            (block) => block.kind === targetKind
+                          );
+                          const matchedFence =
+                            typeof target.fenceIndex === "number"
+                              ? sameKindFences[target.fenceIndex]
+                              : sameKindFences[0];
+                          setEditorOpen(true);
+                          if (matchedFence) {
+                            window.requestAnimationFrame(() =>
+                              editorRef.current?.scrollToLine(matchedFence.line)
+                            );
+                          }
+                          openVisualStudio(targetKind, matchedFence);
+                        }
+                      : undefined
+                  }
+                  onClose={dismissMediaOverlays}
+                />
+              ) : null}
+              {assetExportDialog?.open ? (
+                <AssetExportDialog
+                  open={assetExportDialog.open}
+                  mediaKind={assetExportDialog.mediaKind}
+                  svgSupported={Boolean(
+                    assetExportDialog.svgMarkup || assetExportDialog.sourceCode
+                  )}
+                  mediaTitle={assetExportDialog.mediaTitle}
+                  initialFileName={assetExportDialog.initialFileName}
+                  exporting={exportingAsset}
+                  renderThumbnail={
+                    assetExportDialog.svgMarkup
+                      ? () => (
+                          <div className="asset-export-thumb-svg">
+                            <SvgBlobPreview
+                              svg={assetExportDialog.svgMarkup ?? ""}
+                              alt={assetExportDialog.mediaTitle}
+                              className="asset-export-thumb-img"
+                            />
+                          </div>
+                        )
+                      : assetExportDialog.imageSrc
+                        ? () => (
+                            <img
+                              className="asset-export-thumb-img"
+                              src={assetExportDialog.imageSrc}
+                              alt={assetExportDialog.mediaTitle}
+                            />
+                          )
+                        : undefined
+                  }
+                  onCopyPng={() =>
+                    void handleCopyPngForMedia({
+                      kind: assetExportDialog.mediaKind,
+                      title: assetExportDialog.mediaTitle,
+                      svgMarkup: assetExportDialog.svgMarkup,
+                      imageSrc: assetExportDialog.imageSrc
+                    })
+                  }
+                  onExport={(options) => void handleConfirmAssetExport(options)}
+                  onClose={() => setAssetExportDialog(null)}
+                />
+              ) : null}
               <ExportSettingsDrawer
                 open={settingsOpen}
                 value={exportConfigToUiSettings(exportConfig)}

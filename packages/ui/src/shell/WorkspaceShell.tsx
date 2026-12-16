@@ -19,7 +19,10 @@ import {
   IconDroplet,
   IconEditPen,
   IconFolderOpen,
+  IconLinkSync,
+  IconLinkUnlink,
   IconMoon,
+  IconOutline,
   IconSliders,
   IconSun,
   IconTypeFormat,
@@ -32,7 +35,15 @@ import {
   type TitlebarDocumentActions,
   type TitlebarSampleGroup
 } from "./AppTitlebar";
+import {
+  DocumentOutlinePanel,
+  type DocumentOutlineItem
+} from "./DocumentOutlinePanel";
 import { FileDropOverlay } from "./FileDropOverlay";
+import {
+  FenceBlockNavigator,
+  type EditorFenceBlockItem
+} from "./FenceBlockNavigator";
 import { LiquidRail, type LiquidRailItem } from "./LiquidRail";
 import { PreviewStage, type PreviewStageProps } from "./PreviewStage";
 
@@ -95,6 +106,34 @@ export interface WorkspaceShellProps {
   editorToolbar?: ReactNode | undefined;
   /** 左侧 Markdown 编辑器插槽 */
   editorContent: ReactNode;
+  /** 左侧编辑区底部状态信息插槽（字数 / 行数 / 页数估计） */
+  editorFooter?: ReactNode | undefined;
+  /** 可选：编辑区右上角悬浮「围栏块直达」列表（为空时自动隐藏，不渲染任何水滴或占高） */
+  fenceBlocks?: EditorFenceBlockItem[] | undefined;
+  /** 可选：点击围栏块条目回调（传入后在编辑区展开且存在围栏时显示右上角水滴） */
+  onSelectFenceBlock?: ((block: EditorFenceBlockItem) => void) | undefined;
+  /** 可选：围栏块直达悬浮面板是否固定常驻 */
+  fenceNavigatorPinned?: boolean | undefined;
+  /** 可选：切换围栏块直达悬浮面板固定状态 */
+  onFenceNavigatorPinnedChange?: ((pinned: boolean) => void) | undefined;
+  /** 是否启用单向滚动同步（默认关闭；仅编辑区展开时在墨水柱显现） */
+  scrollSyncEnabled?: boolean | undefined;
+  /** 切换滚动同步回调（传入且编辑器展开时显示滚动绑定按钮） */
+  onToggleScrollSync?: (() => void) | undefined;
+  /** 是否展开悬浮文档大纲面板 */
+  outlineOpen?: boolean | undefined;
+  /** 切换文档大纲面板显隐 */
+  onOutlineOpenChange?: ((open: boolean) => void) | undefined;
+  /** 大纲标题条目列表 */
+  outlineItems?: DocumentOutlineItem[] | undefined;
+  /** 当前高亮的活跃标题 ID */
+  activeOutlineId?: string | undefined;
+  /** 是否将文档大纲固定常驻 */
+  outlinePinned?: boolean | undefined;
+  /** 切换文档大纲固定状态回调 */
+  onOutlinePinnedChange?: ((pinned: boolean) => void) | undefined;
+  /** 点击文档大纲标题跳转回调 */
+  onSelectOutlineItem?: ((item: DocumentOutlineItem) => void) | undefined;
   /** 抽屉 / 弹窗 / Toast 浮层插槽 */
   overlays?: ReactNode | undefined;
   /** 是否显示全局文件拖拽打开提示遮罩 */
@@ -127,6 +166,20 @@ export function WorkspaceShell({
   onOpenSettings,
   editorToolbar,
   editorContent,
+  editorFooter,
+  fenceBlocks = [],
+  onSelectFenceBlock,
+  fenceNavigatorPinned = false,
+  onFenceNavigatorPinnedChange,
+  scrollSyncEnabled = false,
+  onToggleScrollSync,
+  outlineOpen = false,
+  onOutlineOpenChange,
+  outlineItems = [],
+  activeOutlineId,
+  outlinePinned = false,
+  onOutlinePinnedChange,
+  onSelectOutlineItem,
   overlays,
   fileDropActive = false,
   fileDropHint
@@ -327,6 +380,42 @@ export function WorkspaceShell({
       title: editorOpen ? "收起源码" : "编辑源码",
       onClick: () => onEditorOpenChange(!editorOpen)
     },
+    ...(editorOpen && onToggleScrollSync
+      ? [
+          {
+            id: "scroll-sync",
+            label: scrollSyncEnabled ? "解除同步" : "同步滚动",
+            icon: scrollSyncEnabled ? (
+              <IconLinkSync size={16} />
+            ) : (
+              <IconLinkUnlink size={16} />
+            ),
+            ariaLabel: scrollSyncEnabled
+              ? "关闭源码与预览同步滚动"
+              : "开启源码跟随同步滚动",
+            ariaPressed: scrollSyncEnabled,
+            active: scrollSyncEnabled,
+            title: scrollSyncEnabled
+              ? "同步滚动已开启：预览单向跟随编辑位置（点击解除）"
+              : "同步滚动已关闭：左右各自独立滚动（点击开启）",
+            onClick: onToggleScrollSync
+          } satisfies LiquidRailItem
+        ]
+      : []),
+    ...(onOutlineOpenChange
+      ? [
+          {
+            id: "outline",
+            label: "文档大纲",
+            icon: <IconOutline size={16} />,
+            ariaLabel: outlineOpen ? "收起文档大纲" : "展开文档大纲",
+            ariaPressed: outlineOpen,
+            active: outlineOpen,
+            title: outlineOpen ? "收起文档大纲" : "展开文档大纲",
+            onClick: () => onOutlineOpenChange(!outlineOpen)
+          } satisfies LiquidRailItem
+        ]
+      : []),
     {
       id: "theme",
       label: uiTheme === "light" ? "端砚深色" : "宣纸浅色",
@@ -389,7 +478,7 @@ export function WorkspaceShell({
         <LiquidRail
           items={railItems}
           uiEffects={uiEffects}
-          lockedIndex={fileMenuOpen ? 0 : null}
+          lockedId={fileMenuOpen ? "files" : null}
         />
 
         {/* 常驻挂载、平滑推拉展开/收起的 Markdown 源码编辑区 */}
@@ -434,7 +523,21 @@ export function WorkspaceShell({
               </div>
             ) : null}
 
-            <div className="md-ui-editor-pane__surface">{editorContent}</div>
+            <div className="md-ui-editor-pane__stage">
+              <div className="md-ui-editor-pane__surface">{editorContent}</div>
+              {editorOpen && onSelectFenceBlock ? (
+                <FenceBlockNavigator
+                  blocks={fenceBlocks}
+                  pinned={fenceNavigatorPinned}
+                  onPinnedChange={onFenceNavigatorPinnedChange}
+                  effects={uiEffects}
+                  onSelectBlock={onSelectFenceBlock}
+                />
+              ) : null}
+            </div>
+            {editorFooter ? (
+              <div className="md-ui-editor-pane__footer">{editorFooter}</div>
+            ) : null}
           </div>
         </aside>
 
@@ -462,6 +565,20 @@ export function WorkspaceShell({
           {...preview}
           onOpenSettings={preview.onOpenSettings ?? onOpenSettings}
         />
+
+        {/* 悬浮文档大纲（未固定时收敛于左上角湿墨水滴胶囊，悬停润开） */}
+        {onOutlineOpenChange ? (
+          <DocumentOutlinePanel
+            open={outlineOpen}
+            items={outlineItems}
+            activeId={activeOutlineId}
+            pinned={outlinePinned}
+            effects={uiEffects}
+            onPinnedChange={onOutlinePinnedChange}
+            onSelectItem={(item) => onSelectOutlineItem?.(item)}
+            onClose={() => onOutlineOpenChange(false)}
+          />
+        ) : null}
       </div>
 
       {overlays}

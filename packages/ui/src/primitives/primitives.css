@@ -12,6 +12,36 @@
   text-transform: uppercase;
 }
 
+/* 按钮、分段与浮层在各主题根作用域内的语义变量（杜绝外层主题穿透内层根节点） */
+.md-ui-root,
+.md-ui-root[data-md-theme="light"] {
+  --md-ui-btn-ghost-fg: var(--md-ui-fg-secondary);
+  --md-ui-btn-ghost-opacity: 1;
+  --md-ui-btn-ghost-hover-bg: var(--md-ui-bg-hover);
+  --md-ui-segmented-inset-shadow: inset 0 1px 2px rgba(30, 29, 27, 0.045);
+  --md-ui-menu-popover-bg: var(--md-ui-glass-bg-strong);
+  --md-ui-menu-popover-border: var(--md-ui-border-default);
+  --md-ui-menu-submenu-border: var(--md-ui-border-default);
+  --md-ui-droplet-card-bg: rgba(255, 254, 250, 0.94);
+  --md-ui-droplet-card-border: var(--md-ui-border-default);
+}
+
+.md-ui-root[data-md-theme="dark"] {
+  --md-ui-btn-ghost-fg: var(--md-ui-fg-primary);
+  --md-ui-btn-ghost-opacity: 0.88;
+  --md-ui-btn-ghost-hover-bg: rgba(236, 234, 227, 0.12);
+  --md-ui-segmented-inset-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+  --md-ui-menu-popover-bg: rgba(27, 31, 38, 0.96);
+  --md-ui-menu-popover-border: rgba(236, 234, 227, 0.14);
+  --md-ui-menu-submenu-border: rgba(236, 234, 227, 0.16);
+  --md-ui-droplet-card-bg: rgba(24, 28, 34, 0.94);
+  --md-ui-droplet-card-border: rgba(236, 234, 227, 0.14);
+}
+
+.md-ui-root[data-md-effects="reduced"] {
+  --md-ui-droplet-card-bg: var(--md-ui-bg-elevated);
+}
+
 /* 按钮 */
 .md-ui-btn {
   display: inline-flex;
@@ -72,13 +102,15 @@
 .md-ui-btn--ghost {
   border-color: transparent;
   background: transparent;
-  color: var(--md-ui-fg-secondary);
+  color: var(--md-ui-btn-ghost-fg);
+  opacity: var(--md-ui-btn-ghost-opacity);
 }
 
 .md-ui-btn--ghost:hover:not(:disabled),
 .md-ui-btn--ghost.is-active {
-  background: var(--md-ui-bg-hover);
+  background: var(--md-ui-btn-ghost-hover-bg);
   color: var(--md-ui-fg-primary);
+  opacity: 1;
 }
 
 .md-ui-btn--danger {
@@ -95,10 +127,15 @@
   background: var(--md-ui-btn-danger-hover);
 }
 
-.md-ui-btn:disabled,
+.md-ui-btn:disabled:not(.is-loading),
 .md-ui-icon-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+.md-ui-btn.is-loading {
+  opacity: 0.86;
+  cursor: progress;
 }
 
 .md-ui-btn__icon,
@@ -156,7 +193,7 @@
   border: 1px solid var(--md-ui-border-subtle);
   border-radius: 10px;
   background: var(--md-ui-bg-subtle);
-  box-shadow: inset 0 1px 2px rgba(30, 29, 27, 0.045);
+  box-shadow: var(--md-ui-segmented-inset-shadow);
 }
 
 .md-ui-segmented--full {
@@ -167,10 +204,6 @@
 .md-ui-segmented--full .md-ui-segmented__item {
   flex: 1 1 0;
   min-width: 0;
-}
-
-.md-ui-root[data-md-theme="dark"] .md-ui-segmented {
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
 .md-ui-segmented__thumb {
@@ -319,9 +352,9 @@
   z-index: 60;
   min-width: 230px;
   padding: 6px;
-  border: 1px solid var(--md-ui-border-default);
+  border: 1px solid var(--md-ui-menu-popover-border);
   border-radius: var(--md-ui-radius-lg);
-  background: var(--md-ui-glass-bg-strong);
+  background: var(--md-ui-menu-popover-bg);
   backdrop-filter: var(--md-ui-glass-blur);
   box-shadow: var(--md-ui-glass-highlight), var(--md-ui-shadow-popover);
   animation: md-ui-pop-in var(--md-ui-duration-normal) var(--md-ui-ease-spring);
@@ -404,15 +437,15 @@
   position: absolute;
   top: -6px;
   right: calc(100% + 6px);
-  z-index: 65;
+  z-index: 70;
   min-width: 210px;
   max-height: 360px;
   overflow-y: auto;
   padding: 6px;
-  border: 1px solid var(--md-ui-border-default);
+  border: 1px solid var(--md-ui-menu-submenu-border);
   border-radius: var(--md-ui-radius-lg);
-  background: var(--md-ui-glass-bg-strong);
-  backdrop-filter: var(--md-ui-glass-blur);
+  background: var(--md-ui-bg-elevated);
+  backdrop-filter: none;
   box-shadow: var(--md-ui-glass-highlight), var(--md-ui-shadow-popover);
   animation: md-ui-pop-in var(--md-ui-duration-fast) var(--md-ui-ease-smooth);
 }
@@ -574,6 +607,9 @@
   top: auto;
   bottom: auto;
   left: auto;
+  min-width: 0;
+  width: max-content;
+  max-width: calc(100vw - 16px);
   z-index: 100;
 }
 
@@ -880,8 +916,390 @@
   }
 }
 
+/* ============================================================================
+ * 通用三态湿墨悬浮水滴面板（FloatingDropletPanel）
+ * ============================================================================ */
+.md-ui-droplet-anchor {
+  position: relative;
+}
+
+.md-ui-droplet-trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 6px 18px 6px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--md-ui-liquid-rail-fg);
+  cursor: pointer;
+  filter: var(--md-ui-liquid-rail-drop-shadow);
+  transition:
+    transform var(--md-ui-duration-fast) var(--md-ui-ease-spring),
+    filter var(--md-ui-duration-fast) var(--md-ui-ease-standard);
+}
+
+.md-ui-droplet-anchor--right .md-ui-droplet-trigger {
+  padding: 6px 16px 6px 18px;
+}
+
+.md-ui-droplet-trigger.is-initial-enter {
+  animation: md-ui-droplet-enter 260ms var(--md-ui-ease-spring) both;
+}
+
+.md-ui-droplet-trigger.is-underlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: auto;
+  animation: md-ui-droplet-reveal 240ms var(--md-ui-ease-smooth) both;
+}
+
+.md-ui-droplet-anchor--right .md-ui-droplet-trigger.is-underlay {
+  left: auto;
+  right: 0;
+}
+
+.md-ui-droplet-trigger:hover {
+  transform: scale(1.03);
+}
+
+.md-ui-droplet-trigger__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.md-ui-droplet-trigger__content {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--md-ui-text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.md-ui-droplet-trigger__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: var(--md-ui-radius-pill);
+  background: var(--md-ui-droplet-count-bg, rgba(123, 179, 190, 0.22));
+  font-size: var(--md-ui-text-2xs);
+  font-weight: 700;
+}
+
+.md-ui-droplet-card {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: 248px;
+  border: 1px solid var(--md-ui-droplet-card-border);
+  border-radius: var(--md-ui-radius-xl);
+  background: var(--md-ui-droplet-card-bg);
+  backdrop-filter: var(--md-ui-glass-blur);
+  box-shadow: var(--md-ui-glass-highlight), var(--md-ui-shadow-popover);
+  overflow: hidden;
+}
+
+.md-ui-droplet-card--left {
+  transform-origin: 24px 20px;
+  animation: md-ui-droplet-bloom-left 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.md-ui-droplet-card--right {
+  transform-origin: calc(100% - 24px) 20px;
+  animation: md-ui-droplet-bloom-right 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.md-ui-droplet-card.is-collapsing {
+  pointer-events: none;
+}
+
+.md-ui-droplet-card--left.is-collapsing {
+  animation: md-ui-droplet-retract-left 240ms cubic-bezier(0.4, 0, 0.7, 1) forwards;
+}
+
+.md-ui-droplet-card--right.is-collapsing {
+  animation: md-ui-droplet-retract-right 240ms cubic-bezier(0.4, 0, 0.7, 1) forwards;
+}
+
+.md-ui-droplet-ink-beads {
+  position: absolute;
+  top: 12px;
+  z-index: 4;
+  width: 36px;
+  height: 36px;
+  pointer-events: none;
+}
+
+.md-ui-droplet-ink-beads--left {
+  left: 16px;
+}
+
+.md-ui-droplet-ink-beads--right {
+  right: 16px;
+}
+
+.md-ui-droplet-ink-bead {
+  position: absolute;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle at 35% 35%,
+    var(--md-ui-accent-primary-soft),
+    var(--md-ui-accent-primary)
+  );
+  opacity: 0;
+  animation: md-ui-ink-bead-spread 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.md-ui-droplet-ink-beads--left .md-ui-droplet-ink-bead--1 {
+  top: 4px;
+  left: 4px;
+  width: 8px;
+  height: 8px;
+  --tx: 16px;
+  --ty: 14px;
+}
+
+.md-ui-droplet-ink-beads--left .md-ui-droplet-ink-bead--2 {
+  top: 2px;
+  left: 10px;
+  width: 5px;
+  height: 5px;
+  --tx: 26px;
+  --ty: 4px;
+  animation-delay: 25ms;
+}
+
+.md-ui-droplet-ink-beads--left .md-ui-droplet-ink-bead--3 {
+  top: 12px;
+  left: 2px;
+  width: 6px;
+  height: 6px;
+  --tx: 8px;
+  --ty: 24px;
+  animation-delay: 45ms;
+}
+
+.md-ui-droplet-ink-beads--right .md-ui-droplet-ink-bead--1 {
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  --tx: -16px;
+  --ty: 14px;
+}
+
+.md-ui-droplet-ink-beads--right .md-ui-droplet-ink-bead--2 {
+  top: 2px;
+  right: 10px;
+  width: 5px;
+  height: 5px;
+  --tx: -26px;
+  --ty: 4px;
+  animation-delay: 25ms;
+}
+
+.md-ui-droplet-ink-beads--right .md-ui-droplet-ink-bead--3 {
+  top: 12px;
+  right: 2px;
+  width: 6px;
+  height: 6px;
+  --tx: -8px;
+  --ty: 24px;
+  animation-delay: 45ms;
+}
+
+.md-ui-droplet-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--md-ui-border-subtle);
+  background: var(--md-ui-bg-surface);
+  flex: none;
+}
+
+.md-ui-droplet-card__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--md-ui-fg-primary);
+  font-size: var(--md-ui-text-sm);
+}
+
+.md-ui-droplet-card__title > strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.md-ui-droplet-card__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--md-ui-radius-pill);
+  background: var(--md-ui-bg-subtle);
+  color: var(--md-ui-fg-muted);
+  font-size: var(--md-ui-text-2xs);
+  font-weight: 600;
+}
+
+.md-ui-droplet-card__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+.md-ui-droplet-card__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--md-ui-border-strong) transparent;
+  padding: 8px;
+}
+
+.md-ui-droplet-card__body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.md-ui-droplet-card__body::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--md-ui-border-strong);
+}
+
+.md-ui-droplet-card__body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@keyframes md-ui-droplet-enter {
+  0% {
+    opacity: 0;
+    transform: scale(0.46);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes md-ui-droplet-reveal {
+  from {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes md-ui-droplet-bloom-left {
+  from {
+    opacity: 0.35;
+    transform: scale(0.92);
+    clip-path: circle(16px at 24px 20px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    clip-path: circle(150% at 24px 20px);
+  }
+}
+
+@keyframes md-ui-droplet-retract-left {
+  from {
+    opacity: 1;
+    transform: scale(1);
+    clip-path: circle(150% at 24px 20px);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.9);
+    clip-path: circle(14px at 24px 20px);
+  }
+}
+
+@keyframes md-ui-droplet-bloom-right {
+  from {
+    opacity: 0.35;
+    transform: scale(0.92);
+    clip-path: circle(16px at calc(100% - 24px) 20px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    clip-path: circle(150% at calc(100% - 24px) 20px);
+  }
+}
+
+@keyframes md-ui-droplet-retract-right {
+  from {
+    opacity: 1;
+    transform: scale(1);
+    clip-path: circle(150% at calc(100% - 24px) 20px);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.9);
+    clip-path: circle(14px at calc(100% - 24px) 20px);
+  }
+}
+
+@keyframes md-ui-ink-bead-spread {
+  0% {
+    opacity: 0.85;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty)) scale(0.3);
+  }
+}
+
 .md-ui-root[data-md-effects="reduced"] .md-ui-segmented__thumb {
   backdrop-filter: none;
+}
+
+.md-ui-root[data-md-effects="reduced"] .md-ui-droplet-trigger {
+  animation: none;
+  filter: none;
+  transition: none;
+}
+
+.md-ui-root[data-md-effects="reduced"] .md-ui-droplet-card,
+.md-ui-root[data-md-effects="reduced"] .md-ui-droplet-card.is-collapsing {
+  animation: none;
+  backdrop-filter: none;
+  background: var(--md-ui-bg-elevated);
+}
+
+.md-ui-root[data-md-effects="reduced"] .md-ui-droplet-ink-bead {
+  display: none;
 }
 
 .md-ui-root[data-md-effects="reduced"] .md-ui-menu__popover,

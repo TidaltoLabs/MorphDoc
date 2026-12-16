@@ -13,7 +13,10 @@ export function parseMarkdownRenderRequest(
   return {
     markdown: value.markdown,
     language: value.language,
-    resources: value.resources
+    resources: value.resources,
+    ...(value.includeCover !== undefined
+      ? { includeCover: value.includeCover }
+      : {})
   };
 }
 

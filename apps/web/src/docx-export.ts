@@ -13,6 +13,12 @@ export interface DocxExportResult {
   mermaidErrorCount: number;
 }
 
+/** 扩展前端/桌面 DOCX 导出请求载体，附带封面显隐控制开关 */
+export type DocxExportRequestPayload = DocxExportRequestInput & {
+  includeCover?: boolean;
+  hideCover?: boolean;
+};
+
 export interface DesktopDocxExportResult {
   saved: boolean;
   fileName: string;
@@ -58,7 +64,7 @@ export async function getDocxCapability(
 }
 
 export async function requestDocxExport(
-  request: DocxExportRequestInput,
+  request: DocxExportRequestPayload,
   fetcher: typeof fetch = fetch
 ): Promise<DocxExportResult> {
   const response = await fetcher("/api/docx", {
@@ -95,7 +101,7 @@ export async function requestDocxExport(
 }
 
 export async function requestDesktopDocxExport(
-  request: DocxExportRequestInput
+  request: DocxExportRequestPayload
 ): Promise<DesktopDocxExportResult> {
   const bridge = window.morphDocDesktop;
   if (!bridge) {

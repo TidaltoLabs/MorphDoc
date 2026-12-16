@@ -1,7 +1,15 @@
+// @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
+import { EditorState } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 import {
   createMarkdownCodeBlock,
+  createMarkdownImage,
+  createMarkdownLink,
   createMarkdownTable,
+  getActiveToolbarState,
+  replaceDocumentRange,
+  scrollEditorToLine,
   setMarkdownHeading,
   toggleMarkdownLinePrefix,
   wrapMarkdownSelection
@@ -105,5 +113,49 @@ describe("Markdown 编辑器命令", () => {
     });
     expect(() => createMarkdownTable(0, 2)).toThrow(RangeError);
     expect(() => createMarkdownTable(3, 11)).toThrow(RangeError);
+  });
+
+  it("构造链接与图片语法并定位 URL 选区", () => {
+    expect(createMarkdownLink("墨呈官网")).toEqual({
+      insert: "[墨呈官网](https://example.com)",
+      selectionFrom: 7,
+      selectionTo: 26
+    });
+    expect(createMarkdownLink("https://morphdoc.local")).toEqual({
+      insert: "[链接描述](https://morphdoc.local)",
+      selectionFrom: 1,
+      selectionTo: 5
+    });
+    expect(createMarkdownImage("架构图")).toEqual({
+      insert: "![架构图](./assets/image.png)",
+      selectionFrom: 7,
+      selectionTo: 25
+    });
+  });
+
+  it("在 CodeMirror 视图中支持按行跳转、区间替换及激活状态提取", () => {
+    const view = new EditorView({
+      state: EditorState.create({
+        doc: "# 标题\n> 引用段落\n正文",
+        selection: { anchor: 6 }
+      })
+    });
+
+    expect(getActiveToolbarState(view)).toEqual({
+      headingCommandId: "heading-0",
+      activeCommands: {
+        quote: true,
+        "task-list": false,
+        "unordered-list": false,
+        "ordered-list": false
+      }
+    });
+
+    scrollEditorToLine(view, 3);
+    expect(view.state.doc.lineAt(view.state.selection.main.head).number).toBe(3);
+
+    replaceDocumentRange(view, 0, 4, "## 新标题");
+    expect(view.state.doc.toString()).toBe("## 新标题\n> 引用段落\n正文");
+    view.destroy();
   });
 });

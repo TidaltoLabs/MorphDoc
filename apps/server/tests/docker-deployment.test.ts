@@ -43,19 +43,19 @@ describe("Docker 部署契约", () => {
     expect(dockerfile).toContain("COPY tsconfig.base.json product.json ./");
   });
 
-  it("基于 morphdoc-server 0.5.0 全功能官方基座镜像并校验 Pandoc 3.9.0.2", () => {
+  it("基于 morphdoc-server 0.6.0 全功能官方基座镜像并校验 Pandoc 3.9.0.2", () => {
     const dockerfile = readProjectFile("deploy/Dockerfile");
     const compose = readProjectFile("deploy/compose.yaml");
 
     expect(dockerfile).toContain(
-      "ARG ENGINE_BASE_IMAGE=ghcr.io/tidaltolabs/morphdoc-server:0.5.0-full"
+      "ARG ENGINE_BASE_IMAGE=ghcr.io/tidaltolabs/morphdoc-server:0.6.0-full"
     );
     expect(dockerfile).toContain("FROM ${ENGINE_BASE_IMAGE} AS runtime");
     expect(dockerfile).toContain(
       'test "$(pandoc --version | head -n 1)" = "pandoc 3.9.0.2"'
     );
     expect(compose).toContain(
-      "ENGINE_BASE_IMAGE: \"${MORPHDOC_ENGINE_BASE_IMAGE:-ghcr.io/tidaltolabs/morphdoc-server:0.5.0-full}\""
+      "ENGINE_BASE_IMAGE: \"${MORPHDOC_ENGINE_BASE_IMAGE:-ghcr.io/tidaltolabs/morphdoc-server:0.6.0-full}\""
     );
   });
 
@@ -204,5 +204,15 @@ describe("发布工作流契约", () => {
 
     expect(prepare).toContain("uses: actions/setup-node@v7");
     expect(prepare).toContain("node-version-file: '.nvmrc'");
+  });
+
+  it("Nginx 上传体上限对齐 24m 且 compose 透传 ENGINE_SERVER_API_KEY", () => {
+    const nginx = readProjectFile("deploy/nginx.conf");
+    const compose = readProjectFile("deploy/compose.yaml");
+
+    expect(nginx).toContain("client_max_body_size 24m;");
+    expect(compose).toContain(
+      'ENGINE_SERVER_API_KEY: "${ENGINE_SERVER_API_KEY:-}"'
+    );
   });
 });

@@ -71,6 +71,28 @@ export type PagedPreviewFrameMessage =
       scope: typeof PAGED_PREVIEW_MESSAGE_SCOPE;
       type: "file-drop";
       files: File[];
+    }
+  | {
+      scope: typeof PAGED_PREVIEW_MESSAGE_SCOPE;
+      type: "double-click-source";
+      headingIndex?: number;
+      textSnippet: string;
+    }
+  | {
+      scope: typeof PAGED_PREVIEW_MESSAGE_SCOPE;
+      type: "dismiss-overlays";
+    }
+  | {
+      scope: typeof PAGED_PREVIEW_MESSAGE_SCOPE;
+      type: "media-context-menu";
+      kind: "mermaid" | "echarts" | "image";
+      clientX: number;
+      clientY: number;
+      fenceIndex?: number;
+      title?: string;
+      alt?: string;
+      src?: string;
+      svgMarkup?: string;
     };
 
 /** 构造发往预览 iframe 的渲染请求消息 */
@@ -128,13 +150,20 @@ export function isPagedPreviewFrameMessage(
       "zoom-wheel",
       "file-drag-enter",
       "file-drag-leave",
-      "file-drop"
+      "file-drop",
+      "double-click-source",
+      "dismiss-overlays",
+      "media-context-menu"
     ].includes(candidate.type ?? "")
   ) {
     return false;
   }
 
-  if (candidate.type === "ready" || candidate.type === "file-drag-leave") {
+  if (
+    candidate.type === "ready" ||
+    candidate.type === "file-drag-leave" ||
+    candidate.type === "dismiss-overlays"
+  ) {
     return true;
   }
 
@@ -155,6 +184,51 @@ export function isPagedPreviewFrameMessage(
           typeof item === "object" &&
           typeof (item as Partial<File>).name === "string"
       )
+    );
+  }
+
+  if (candidate.type === "double-click-source") {
+    const doubleClick = candidate as Partial<
+      Extract<PagedPreviewFrameMessage, { type: "double-click-source" }>
+    >;
+    const validHeadingIndex =
+      doubleClick.headingIndex === undefined ||
+      (typeof doubleClick.headingIndex === "number" &&
+        Number.isInteger(doubleClick.headingIndex) &&
+        doubleClick.headingIndex >= 0);
+    return (
+      validHeadingIndex &&
+      typeof doubleClick.textSnippet === "string" &&
+      doubleClick.textSnippet.trim().length > 0
+    );
+  }
+
+  if (candidate.type === "media-context-menu") {
+    const menu = candidate as Partial<
+      Extract<PagedPreviewFrameMessage, { type: "media-context-menu" }>
+    >;
+    const validKind =
+      menu.kind === "mermaid" ||
+      menu.kind === "echarts" ||
+      menu.kind === "image";
+    const validFenceIndex =
+      menu.fenceIndex === undefined ||
+      (typeof menu.fenceIndex === "number" &&
+        Number.isInteger(menu.fenceIndex) &&
+        menu.fenceIndex >= 0);
+    const validOptionalStrings =
+      (menu.title === undefined || typeof menu.title === "string") &&
+      (menu.alt === undefined || typeof menu.alt === "string") &&
+      (menu.src === undefined || typeof menu.src === "string") &&
+      (menu.svgMarkup === undefined || typeof menu.svgMarkup === "string");
+    return (
+      validKind &&
+      typeof menu.clientX === "number" &&
+      Number.isFinite(menu.clientX) &&
+      typeof menu.clientY === "number" &&
+      Number.isFinite(menu.clientY) &&
+      validFenceIndex &&
+      validOptionalStrings
     );
   }
 

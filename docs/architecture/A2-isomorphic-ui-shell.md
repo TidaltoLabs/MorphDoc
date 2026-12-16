@@ -1,8 +1,8 @@
 ---
 title: A2 · 同构产品外壳与直连打印架构
 type: architecture
-status: accepted
-updated: 2026-12-15
+status: draft-v4
+updated: 2026-12-16
 ---
 
 # A2 · 同构产品外壳与直连打印架构
@@ -119,3 +119,17 @@ flowchart TD
 
 - `2026-12-14 · draft-v1`：依据阶段一 Storybook 评审定稿结果，确立「徽墨黛青」深浅双套令牌、`@tidaltolabs/morphdoc-ui` 同构外壳隔离边界、macOS `hiddenInset` / Windows `hidden` 融合标题栏 IPC 契约，以及 Web / Desktop 直连 PDF 分页引擎打印链路。
 - `2026-12-15 · draft-v2`：完成同构交互打磨校准——新增 `PrintDialog` 分页缩略图打印预览弹窗（基于 `pdfjs-dist`、含只读排版摘要直达调整与 0 打印机兜底提示）及 `DESKTOP_LIST_PRINTERS` / 参数化 `printDocument` IPC；确立分栏拖拽 `>= 40%` 预览区宽度红线、固定物理纸张不压缩与视窗中线居中对齐、底部选择/手型（`select`/`hand`）拖拽平移工具切换、`PopoverMenu` 视口边界碰撞自适应翻转，以及全端 `FileDropOverlay` 文件拖拽打开（含 `webUtils.getPathForFile` 桥接与非 Markdown 报错 Toast 兜底）和 `morphdoc.editor-width-ratio` 本地分栏持久化。
+- `2026-12-15 · draft-v3`：启动 M04 工作台效率与可视化工作室校准，新增 `C23`–`C27` 约束，明确单向滚动同步、浮动玻璃大纲卡、四类可视化工作室插槽边界与贴图安全边界。
+- `2026-12-16 · draft-v4`：补充通用湿墨水滴原语与围栏自动导航约束 `C28`，以及基于 `morphdoc-server@0.6.0` 围栏转图的预览区图类右键菜单与双端高清图导出分流边界 `C29`。
+
+## 八、M04 校准：同步滚动、大纲、可视化工作室、贴图与围栏转图边界（draft-v4）
+
+| 编号 | 约束 | 类型 | 来源 |
+| --- | --- | --- | --- |
+| C23 | **单向标题锚点滚动同步（默认关闭）**：`LiquidRail` 仅在 `editorOpen === true` 时显示滚动绑定开关且默认关闭（双方独立滚动）；开启后仅允许左侧 Markdown 编辑区通过标题锚点分段线性插值（无标题时回退比例插值）单向驱动右侧预览滚动，禁止预览滚动反向拉扯编辑区。 | 工程 | [[02-m04-workbench-studios-and-sync]] 与用户交互约定 |
+| C24 | **三态湿墨大纲胶囊与非挤压舞台**：`DocumentOutlinePanel` 支持「隐藏 ↔ 左上角湿墨水滴胶囊 ↔ 图钉常驻面板」三态流转（未固定时在预览舞台左上角以湿墨水滴轻栖，悬停润开、点击跳转或移出后自动回落水滴，随 `uiEffects` 自动降级；展开分栏时随分栏右移且底部保留安全高度），不得挤压居中 A4 纸张舞台或遮挡底部悬浮指挥条。 | 工程 | [[A2-isomorphic-ui-shell]] C18、C20 与 [[02-m04-workbench-studios-and-sync]] |
+| C25 | **统一可视化工作室插槽、场景化快捷工具、封面按需显隐与选择符兼容**：`VisualBlockStudioDialog` 为 Front Matter（覆盖默认与 `DocumentProfile` 四类扩展形态）、Mermaid（按图类型切换专属元素栏与流向开关）、ECharts（严格对齐 `@tidaltolabs/markdown-echarts` 的 `version: 1` + `option:` 协议读写标题/图注/图例/轴单位/双 Y 轴/数值标签）与 KaTeX 数学公式（三分组快捷符号）提供统一居中双栏弹窗，在 `@tidaltolabs/morphdoc-ui` 内只暴露 `renderPreview` 渲染插槽与 `diagnostics` 状态，不引入重型图表或公式运行库；预览正文顶部不额外展示非封面主题元数据横块，支持封面的主题由引擎渲染独立封面页并在 `PreviewStage` 底部指挥条按主题 `supportsCover` 能力按需显现「开启/关闭封面页」切换按钮；`MarkdownToolbar` 必须保留既有 `aria-label` 与 `command-*` 类名供既有端到端测试稳定定位。 | 工程 | [[A2-isomorphic-ui-shell]] 模块边界与 [[02-m04-workbench-studios-and-sync]] |
+| C26 | **单源源码回写与 `#write` 隔离延展**：工作室弹窗与 CodeMirror 围栏快捷入口只向当前编辑器回写规范化 Markdown/YAML 文本并交由公有渲染管线重绘，不得直接修改 `preview-frame.html` 内 `#write` DOM 节点或维护第二套解析逻辑。 | 工程 | [[A2-isomorphic-ui-shell]] C18 与 [开发规约 §6.1](../../AGENTS.md#61-预览与-pdf-一致性) |
+| C27 | **剪贴板贴图零历史与受控路径边界**：`Ctrl/⌘+V` 贴图在 Web 端以当前会话内存 `MarkdownImageResource[]` 流转，不建立服务端文件库；在 Desktop 端必须经 Origin 校验的 `DESKTOP_SAVE_PASTED_IMAGE` IPC 写入当前已保存文档同级受控 `assets/` 子目录并校验扩展名与大小上限，未关联本地路径的草稿回退内存资源且严禁路径穿越。 | 工程 | [开发规约 §6.3](../../AGENTS.md#63-安全与隐私) 与 [[02-m04-workbench-studios-and-sync]] |
+| C28 | **通用湿墨水滴原语与编辑区围栏自动显隐导航**：三态悬浮水滴面板（`FloatingDropletPanel`）以最近 `.md-ui-root` 作用域语义变量控制明暗主题且禁止主题后代穿透选择器，支持左右双向径向扩散与 `reduced` 降级，同时承担预览大纲（`DocumentOutlinePanel`）与编辑区右上角围栏直达（`FenceBlockNavigator`）；文档无任何可编辑围栏块时 `FenceBlockNavigator` 须彻底隐去，不占位、不留空壳。 | 工程 | [[A2-isomorphic-ui-shell]] C20、C24 与 [[D3-storybook-first-ui-design-system]] |
+| C29 | **预览图类右键菜单与双端高清导出分流**：在快速分页、连续预览及工作室预览区中针对 Mermaid、ECharts 与普通图片提供的「复制图片 / 复制矢量 SVG / 另存为高清图片 / 在工作室中编辑」能力，由同源隔离消息与宿主浮层 `PreviewMediaContextMenu` / `AssetExportDialog` 统一承担，严禁污染 `#write` DOM 排版几何；「复制图片（PNG）」优先走本地 SVG/图片高分栅格化以满足浏览器剪贴板用户激活时效（纯 HTTP 环境不可写剪贴板时自动降级下载提示，Desktop 走 `clipboard.writeImage`）；「另存为高清图片」Web 端通过薄壳 BFF 透传 `morphdoc-server@0.6.0` `/api/v1/render/*` 预设能力，Desktop 端走本地离线高分渲染与原生保存对话框；精确 PDF 预览模式因渲染为栅格页面，诚实限定不支持图类 DOM 右键并提示切换模式或从工作室导出。 | 工程 | [[A2-isomorphic-ui-shell]] C18、[[02-m04-workbench-studios-and-sync]] S6 与 [开发规约 §6.1](../../AGENTS.md#61-预览与-pdf-一致性) |

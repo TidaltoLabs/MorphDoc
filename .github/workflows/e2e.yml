@@ -1,6 +1,7 @@
 name: E2E
 
-# 在真实浏览器中加载 Markdown 夹具，验证预览渲染功能，并在 Linux 上做视觉回归。
+# 跨三平台（Linux / macOS / Windows）在真实浏览器验证 Web 工作台功能与几何不变量、
+# 在 Linux 上维护像素级视觉基线，并并行拉起 Electron 桌面客户端完成真实离线冒烟验收。
 on:
   pull_request:
     branches: [main]
@@ -21,10 +22,14 @@ permissions:
   contents: read
 
 jobs:
-  e2e:
-    name: E2E (Linux)
-    runs-on: ubuntu-latest
+  web-e2e:
+    name: Web E2E (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -33,24 +38,27 @@ jobs:
 
       # 端到端测试启动真实应用栈，需要已构建的前端运行时与服务端
       - name: Build web runtime and server
+        shell: bash
         run: pnpm run build:web-runtime && pnpm --filter @tidaltolabs/morphdoc-web-server run build
 
       # 缺少基线时 Playwright 的默认行为是写入实际图片并让该用例失败，不会悄悄通过；
-      # 只有手动触发并勾选 update_snapshots 时才会覆盖已有基线。
-      - name: Run E2E
+      # 仅 Linux 运行像素比对，macOS 与 Windows 自动跳过仅 Linux 视觉块而执行功能与几何不变量校验。
+      - name: Run Web E2E
+        shell: bash
         env:
           UPDATE_SNAPSHOTS: ${{ inputs.update_snapshots }}
+          RUNNER_OS: ${{ runner.os }}
         run: |
           set -euo pipefail
-          if [ "${UPDATE_SNAPSHOTS:-false}" = "true" ]; then
+          if [ "${RUNNER_OS:-}" = "Linux" ] && [ "${UPDATE_SNAPSHOTS:-false}" = "true" ]; then
             pnpm run test:e2e --update-snapshots
           else
             pnpm run test:e2e
           fi
 
-      # 视觉基线始终上传，便于在更新基线后直接下载并提交
+      # Linux 视觉基线始终上传，便于在更新基线后直接下载并提交
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: always() && runner.os == 'Linux'
         with:
           name: e2e-screenshots
           path: e2e/__screenshots__
@@ -61,9 +69,48 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: e2e-report
+          name: e2e-report-${{ matrix.os }}
           path: |
             e2e/playwright-report
             e2e/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+  electron-smoke:
+    name: Electron Smoke (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          # Linux 容器复用 Playwright 依赖安装补全 Electron 所需的 Chromium/GTK 共享库；macOS/Windows 跳过额外下载
+          playwright: ${{ matrix.os == 'ubuntu-latest' && 'true' || 'false' }}
+
+      - name: Build desktop workspace
+        shell: bash
+        run: pnpm run build
+
+      - name: Run Electron smoke test
+        shell: bash
+        env:
+          RUNNER_OS: ${{ runner.os }}
+        run: |
+          set -euo pipefail
+          if [ "${RUNNER_OS:-}" = "Linux" ]; then
+            xvfb-run --auto-servernum --server-args="-screen 0 1440x900x24" pnpm run test:e2e:electron
+          else
+            pnpm run test:e2e:electron
+          fi
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: electron-smoke-${{ matrix.os }}
+          path: e2e/test-results
           if-no-files-found: ignore
           retention-days: 7

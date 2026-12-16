@@ -6,6 +6,7 @@ import {
   type ReactNode
 } from "react";
 import { IconChevronRight } from "./Icons";
+import { useModalLayer } from "./useModalLayer";
 import { Kbd } from "./Kbd";
 
 export interface SubmenuPlacementRect {
@@ -169,6 +170,14 @@ export function PopoverMenu({
     onOpenChange?.(next);
   };
 
+  useModalLayer({
+    open,
+    onEscape: () => {
+      updateOpen(false);
+      setActiveSubmenuId(undefined);
+    }
+  });
+
   useEffect(() => {
     if (!open) {
       return;
@@ -182,17 +191,9 @@ export function PopoverMenu({
         setActiveSubmenuId(undefined);
       }
     };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        updateOpen(false);
-        setActiveSubmenuId(undefined);
-      }
-    };
     window.addEventListener("pointerdown", handlePointerDown);
-    window.addEventListener("keydown", handleKeyDown);
     return () => {
       window.removeEventListener("pointerdown", handlePointerDown);
-      window.removeEventListener("keydown", handleKeyDown);
     };
   }, [open]);
 

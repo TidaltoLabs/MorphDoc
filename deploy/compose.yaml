@@ -7,7 +7,7 @@ services:
       dockerfile: deploy/Dockerfile
       args:
         NODE_BASE_IMAGE: "node:26.13.1-bookworm-slim"
-        ENGINE_BASE_IMAGE: "${MORPHDOC_ENGINE_BASE_IMAGE:-ghcr.io/tidaltolabs/morphdoc-server:0.5.0-full}"
+        ENGINE_BASE_IMAGE: "${MORPHDOC_ENGINE_BASE_IMAGE:-ghcr.io/tidaltolabs/morphdoc-server:0.6.0-full}"
     image: "${MORPHDOC_IMAGE:-ghcr.io/tidaltolabs/morphdoc:latest}"
     init: true
     ports:
@@ -17,6 +17,7 @@ services:
       PORT: 3001
       EMBEDDED_ENGINE_SERVER: "${EMBEDDED_ENGINE_SERVER:-1}"
       ENGINE_SERVER_URL: "${ENGINE_SERVER_URL:-http://127.0.0.1:3000}"
+      ENGINE_SERVER_API_KEY: "${ENGINE_SERVER_API_KEY:-}"
       LOCAL_THEMES_DIR: /opt/morphdoc/.local/themes
       PDF_CONCURRENCY: "${PDF_CONCURRENCY:-1}"
       PDF_MAX_QUEUE: "${PDF_MAX_QUEUE:-4}"

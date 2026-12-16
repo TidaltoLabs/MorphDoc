@@ -25,7 +25,7 @@ related:
 | 外壳拆分与公有引擎收敛 | `0.8.0-beta.1` → `0.8.0-beta.2` | 剥离内部核包迁至 `markdown-kit` 与 `morphdoc-server`，全面代理至公有引擎 | ✅ 已发布 | [[D2-markdown-kit-workspace]] · [[A1-rendering-packages]] §14 |
 | **M03** · [[M03-ink-wash-ui-and-direct-print]] | `0.8.0-beta.3` → `0.8.0` | 建立「Storybook 设计先行」规范，回填徽墨黛青同构外壳与直连打印 | ✅ 已验收 | 内部四项 + 外部能力核查 · [[R2-isomorphic-ui-release-audit]] |
 | **M03 维护轮次** | `0.8.1` | 修复预览区文件拖拽穿透、编辑区工具栏弹层裁切与焦点丢失，并完善工程化治理与 Storybook CI 门禁 | ✅ 已发布 | 见 [0.8.1 发行说明](docs/releases/v0.8.1.md) |
-| **M04** · 待规划（Storybook 新功能迭代） | 待需求定版 | 工程化体系完善后基于 Storybook 开展下一轮新功能设计与交付 | ⏳ 待规划 | 须先完成需求对齐与前置调研 |
+| **M04** · [[M04-workbench-studios-and-editing]] | `0.9.0` | 基于 Storybook 先行设计推进单向滚动同步、悬浮大纲、工具栏重构、Front Matter/Mermaid/ECharts/公式四类可视化工作室与编辑体验升级 | 🔄 进行中 | [[02-m04-workbench-studios-and-sync]] · Storybook 先行设计 |
 | 首个稳定大版本 | `1.0.0` | 达成正式对外稳定接口与全端能力完备基线 | ⏳ 待规划 | — |
 
 状态图例：`⏳ 待规划 / 待开工` · `🔄 进行中` · `✅ 已验收 / 已发布` · `⛔ 阻塞`
@@ -37,8 +37,9 @@ related:
 | 类别 | 文档 | 说明 |
 | --- | --- | --- |
 | 架构基线 | [[A1-rendering-packages]] | 通用渲染包依赖方向、统一内容块注册、媒体布局契约与 `markdown-kit` 迁出边界（`C1`–`C16`） |
-| 架构基线 | [[A2-isomorphic-ui-shell]] | 徽墨黛青同构外壳隔离（`.md-ui-root` vs `#write`）、跨端融合标题栏 IPC 与直连打印（`C17`–`C22`） |
+| 架构基线 | [[A2-isomorphic-ui-shell]] | 徽墨黛青同构外壳隔离（`.md-ui-root` vs `#write`）、跨端融合标题栏 IPC、直连打印与 M04 工作室扩展（`C17`–`C27`） |
 | 历史调研 | [[01-rendering-package-baseline]] | 独立渲染包必须匹配的历史主题、分页与多格式输出证据 |
+| 前置调研 | [[02-m04-workbench-studios-and-sync]] | M04 单向滚动同步锚点、Front Matter 4 类 Profile、可视化工作室运行时与 CM6 扩展前置核查 |
 | 审查归档 | [[R1-rendering-bootstrap-audit]] | 独立渲染包工程文档初审 |
 | 审查归档 | [[R2-isomorphic-ui-release-audit]] | 同构外壳、`README` 与 `M03` 冻结前全库一致性审查 |
 
@@ -64,3 +65,4 @@ related:
 | 2026-12-14 | 新增 `D2`、`D3`、`A2` 与 `M03`，确立公有生态底座与「Storybook 设计先行」双端同构路线 |
 | 2026-12-15 | `M03` 验收封箱；升级工程化体系与存量文档索引结构，明确后续 `0.y.z` 大里程碑与 `z` 位修复规则，预留 `M04` 规划入口 |
 | 2026-12-15 | 签发 `M03` 维护版 `0.8.1`（修复预览区拖拽与工具栏弹层/焦点缺陷，并合入工程化校验与 Storybook CI 门禁） |
+| 2026-12-15 | 启动 `M04`（绑定 `0.9.0`），落盘 `[[02-m04-workbench-studios-and-sync]]` 与 `[[A2-isomorphic-ui-shell]]` `draft-v3`（`C23`–`C27`） |

@@ -74,6 +74,37 @@ function createEngineClient(
       mermaidErrorsCount: 0
     })),
     generateDocx: vi.fn(async () => generatedDocx()),
+    validateMermaid: vi.fn(async () => ({
+      valid: true,
+      diagramType: "flowchart" as const,
+      theme: "default",
+      layout: "dagre" as const
+    })),
+    validateECharts: vi.fn(async () => ({
+      valid: true,
+      theme: "editorial",
+      seriesTypes: ["bar"]
+    })),
+    renderMermaidAsset: vi.fn(async () => ({
+      data: Buffer.from("<svg/>"),
+      contentType: "image/svg+xml",
+      format: "svg",
+      width: 400,
+      height: 200,
+      scale: 2,
+      renderMs: 12,
+      blockedRequests: 0
+    })),
+    renderEChartsAsset: vi.fn(async () => ({
+      data: Buffer.from("<svg/>"),
+      contentType: "image/svg+xml",
+      format: "svg",
+      width: 400,
+      height: 200,
+      scale: 2,
+      renderMs: 12,
+      blockedRequests: 0
+    })),
     close: vi.fn(async () => undefined),
     ...overrides
   };

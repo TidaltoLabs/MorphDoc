@@ -454,4 +454,197 @@ describe("MorphdocEngineClient", () => {
     expect(capability.expectedVersion).toBe(DOCX_PANDOC_VERSION);
     await client.close();
   });
+
+  it("转发 0.6.0 静态校验与高清围栏转图请求并解析图像元信息响应头", async () => {
+    const svgBuffer = Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'/>");
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            valid: true,
+            diagramType: "flowchart",
+            theme: "default",
+            layout: "dagre"
+          }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(svgBuffer, {
+          status: 200,
+          headers: {
+            "content-type": "image/svg+xml; charset=utf-8",
+            "content-disposition": 'inline; filename="chart.svg"',
+            "x-asset-format": "svg",
+            "x-image-width": "1920",
+            "x-image-height": "1080",
+            "x-image-scale": "2",
+            "x-theme-id": "editorial",
+            "x-render-ms": "18",
+            "x-blocked-requests": "0",
+            "server-timing": "asset;dur=18.0"
+          }
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ message: "超出限流" }), {
+          status: 429,
+          headers: { "retry-after": "9" }
+        })
+      );
+
+    const client = createMorphdocEngineClient({
+      engineUrl: "http://127.0.0.1:3000",
+      engineApiKey: "asset-key",
+      fetchImpl: fetchMock
+    });
+
+    const validation = await client.validateMermaid({ code: "flowchart LR\n A-->B" });
+    expect(validation).toMatchObject({ valid: true, diagramType: "flowchart" });
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      "http://127.0.0.1:3000/api/v1/validate/mermaid",
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({ authorization: "Bearer asset-key" })
+      })
+    );
+
+    const rendered = await client.renderEChartsAsset({ yaml: "version: 1" });
+    expect(rendered.data).toEqual(svgBuffer);
+    expect(rendered.format).toBe("svg");
+    expect(rendered.width).toBe(1920);
+    expect(rendered.height).toBe(1080);
+    expect(rendered.scale).toBe(2);
+    expect(rendered.themeId).toBe("editorial");
+
+    await expect(client.renderMermaidAsset({ code: "bad" })).rejects.toMatchObject({
+      statusCode: 503,
+      code: "ASSET_QUEUE_FULL",
+      retryable: true,
+      retryAfter: "9"
+    });
+
+    // 补全不同异常状态码映射（504 超时 / 413 过载 / 400 参数非法 / 503 不可用 / 网络错误）
+    const errorFetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ message: "超时" }), { status: 504 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ message: "太大" }), { status: 413 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: "SYNTAX", message: "语法错误" }), { status: 400 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ message: "不可用" }), { status: 503 }))
+      .mockRejectedValueOnce(new Error("ECONNREFUSED"));
+
+    const errorClient = createMorphdocEngineClient({
+      engineUrl: "http://127.0.0.1:3000",
+      fetchImpl: errorFetchMock
+    });
+
+    await expect(errorClient.validateECharts({ yaml: "x" })).rejects.toMatchObject({
+      statusCode: 504,
+      code: "ASSET_RENDER_TIMEOUT"
+    });
+    await expect(errorClient.renderEChartsAsset({ yaml: "x" })).rejects.toMatchObject({
+      statusCode: 413,
+      code: "ASSET_PAYLOAD_TOO_LARGE"
+    });
+    await expect(errorClient.validateMermaid({ code: "x" })).rejects.toMatchObject({
+      statusCode: 400,
+      code: "SYNTAX"
+    });
+    await expect(errorClient.renderMermaidAsset({ code: "x" })).rejects.toMatchObject({
+      statusCode: 503,
+      code: "RENDER_ENGINE_UNAVAILABLE"
+    });
+    await expect(errorClient.renderMermaidAsset({ code: "x" })).rejects.toMatchObject({
+      statusCode: 503,
+      code: "RENDER_ENGINE_UNAVAILABLE"
+    });
+
+    // 覆盖 abort 中断、429 缺失 retry-after 默认 "5"、及未覆盖响应头组合
+    const abortFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ message: "排队" }), { status: 429 })
+      )
+      .mockResolvedValueOnce(
+        new Response("fallback", { status: 502 })
+      )
+      .mockResolvedValueOnce(
+        new Response(Buffer.from("PNG"), {
+          status: 200,
+          headers: { "content-type": "image/png" }
+        })
+      );
+    const branchClient = createMorphdocEngineClient({
+      engineUrl: "http://127.0.0.1:3000",
+      fetchImpl: abortFetch
+    });
+    await expect(branchClient.validateECharts({ yaml: "x" })).rejects.toMatchObject({
+      statusCode: 503,
+      code: "ASSET_QUEUE_FULL",
+      retryAfter: "5"
+    });
+    await expect(branchClient.renderEChartsAsset({ yaml: "x" })).rejects.toMatchObject({
+      statusCode: 502,
+      code: "ASSET_RENDER_FAILED"
+    });
+    const fallbackAsset = await branchClient.renderMermaidAsset({ code: "flowchart LR\n A-->B" });
+    expect(fallbackAsset.format).toBe("png");
+    expect(fallbackAsset.width).toBe(0);
+    expect(fallbackAsset.scale).toBe(1);
+
+    const abortController = new AbortController();
+    abortController.abort(new Error("aborted"));
+    abortFetch.mockRejectedValueOnce(new Error("aborted"));
+    await expect(
+      branchClient.validateMermaid({ code: "x" }, abortController.signal)
+    ).rejects.toMatchObject({
+      statusCode: 499,
+      code: "ASSET_REQUEST_ABORTED"
+    });
+  });
+
+  it("将上游 401/403 鉴权失败收敛映射为 502 ENGINE_AUTH_FAILED 并透传 details", async () => {
+    const authFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ message: "Unauthorized", details: { reason: "bad-key" } }),
+          { status: 401 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: "SYNTAX_ERR",
+            message: "语法错",
+            details: [{ line: 3 }]
+          }),
+          { status: 400 }
+        )
+      );
+
+    const client = createMorphdocEngineClient({
+      engineUrl: "http://127.0.0.1:3000",
+      fetchImpl: authFetch
+    });
+
+    await expect(
+      client.generatePdf({
+        markdown: "# 测试",
+        exportConfig: defaultExportConfig
+      })
+    ).rejects.toMatchObject({
+      statusCode: 502,
+      code: "ENGINE_AUTH_FAILED",
+      details: { reason: "bad-key" }
+    });
+
+    await expect(client.validateMermaid({ code: "bad" })).rejects.toMatchObject({
+      statusCode: 400,
+      code: "SYNTAX_ERR",
+      details: [{ line: 3 }]
+    });
+  });
 });

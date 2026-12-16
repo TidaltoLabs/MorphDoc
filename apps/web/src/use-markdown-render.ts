@@ -4,6 +4,7 @@ import { renderMarkdownDocument } from "./application-backend";
 import type { MarkdownImageResource } from "./application-backend";
 
 export interface MarkdownRenderCallbacks {
+  includeCover?: boolean | undefined;
   onRenderStart?: () => void;
   onStatusChange?: (status: string) => void;
 }
@@ -17,7 +18,7 @@ export function useMarkdownRender(
   const [result, setResult] =
     useState<RenderedMarkdownDocument | null>(null);
   const [error, setError] = useState("");
-  const { onRenderStart, onStatusChange } = callbacks;
+  const { includeCover, onRenderStart, onStatusChange } = callbacks;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -27,7 +28,12 @@ export function useMarkdownRender(
       setError("");
 
       void renderMarkdownDocument(
-        { markdown, language, resources },
+        {
+          markdown,
+          language,
+          resources,
+          ...(includeCover !== undefined ? { includeCover } : {})
+        },
         controller.signal
       )
         .then((payload) => {
@@ -49,6 +55,7 @@ export function useMarkdownRender(
       controller.abort();
     };
   }, [
+    includeCover,
     language,
     markdown,
     onRenderStart,

@@ -4,6 +4,7 @@ import {
   defaultExportConfig
 } from "@tidaltolabs/markdown-document/config";
 import {
+  HIDE_COVER_EXTRA_CSS,
   createElectronPdfPrintOptions,
   isAllowedPdfRuntimeUrl,
   parsePagedDocumentPayload
@@ -169,5 +170,19 @@ describe("桌面应用服务 IPC 载荷", () => {
         "morphdoc://font-pack/official-cjk/1.0.0/serif-regular/docx"
       )
     ).toThrow("字体包资源地址无效");
+  });
+
+  it("parsePagedDocumentPayload 仅白名单放行精确 HIDE_COVER_EXTRA_CSS 样式", () => {
+    const allowed = parsePagedDocumentPayload({
+      ...payload,
+      extraCss: HIDE_COVER_EXTRA_CSS
+    });
+    expect(allowed.extraCss).toBe(HIDE_COVER_EXTRA_CSS);
+
+    const stripped = parsePagedDocumentPayload({
+      ...payload,
+      extraCss: "body { background: url(https://evil.example); }"
+    });
+    expect(stripped.extraCss).toBeUndefined();
   });
 });

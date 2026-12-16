@@ -2,6 +2,9 @@
 
 import type {
   DocumentProfileName,
+  FooterConfig,
+  HeaderConfig,
+  PageMargins,
   PagedDocumentPayload,
   PagedDocumentRenderResult,
   RenderedMarkdownDocument
@@ -131,6 +134,7 @@ declare global {
         path: string;
         data: string;
       }>;
+      includeCover?: boolean;
     }): Promise<RenderedMarkdownDocument>;
     listThemes(): Promise<{
       themes: Array<{
@@ -140,6 +144,12 @@ declare global {
         description: string;
         category: ThemeCategory;
         compatibleProfiles: DocumentProfileName[];
+        pageDefaults?: {
+          margins: PageMargins;
+          header?: HeaderConfig;
+          footer?: FooterConfig;
+        };
+        defaultCover?: boolean;
         bundled: boolean;
         source: "bundled" | "local";
       }>;
@@ -156,6 +166,17 @@ declare global {
     exportDocx(
       request: DocxExportRequestInput
     ): Promise<DesktopDocxExportOutcome>;
+    savePastedImage?(input: {
+      fileName: string;
+      mimeType: string;
+      dataBase64: string;
+    }): Promise<{ relativePath: string } | undefined>;
+    copyImagePng?(pngBytes: Uint8Array): Promise<void>;
+    saveImageAsset?(input: {
+      fileName: string;
+      format: "png" | "svg" | "webp" | "jpeg";
+      bytes: Uint8Array;
+    }): Promise<boolean>;
   }
 
   interface DesktopPdfRuntimeBridge {

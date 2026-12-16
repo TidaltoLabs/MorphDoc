@@ -12,6 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { IconCheck, IconChevronDown } from "./Icons";
+import { useModalLayer } from "./useModalLayer";
 
 export interface SelectOption {
   /** 选项唯一值 */
@@ -156,8 +157,12 @@ export function Select({
     const rect = triggerEl.getBoundingClientRect();
     const gap = 5;
     const margin = 8;
+    const viewportLimit = Math.max(120, window.innerWidth - margin * 2);
     const minWidth = Math.max(rect.width, popoverMinWidth ?? 0);
-    const panelWidth = Math.max(minWidth, panelRef.current?.offsetWidth ?? 0);
+    const panelWidth = Math.min(
+      viewportLimit,
+      Math.max(minWidth, panelRef.current?.offsetWidth ?? 0)
+    );
     const measuredHeight = panelRef.current?.scrollHeight ?? 220;
     const spaceBelow = Math.max(0, window.innerHeight - rect.bottom - gap - margin);
     const spaceAbove = Math.max(0, rect.top - gap - margin);
@@ -185,6 +190,7 @@ export function Select({
         ? { bottom: `${Math.round(window.innerHeight - rect.top + gap)}px` }
         : { top: `${Math.round(rect.bottom + gap)}px` }),
       minWidth: `${Math.round(minWidth)}px`,
+      maxWidth: `${Math.round(viewportLimit)}px`,
       maxHeight: `${Math.round(maxHeight)}px`,
       zIndex: 100
     });
@@ -204,14 +210,22 @@ export function Select({
     setOpen(true);
   };
 
-  const closeMenu = (restoreFocus = false) => {
-    setOpen(false);
-    setHighlightedIndex(-1);
-    setPortalStyle(undefined);
-    if (restoreFocus && !preserveFocus) {
-      triggerRef.current?.focus();
-    }
-  };
+  const closeMenu = useCallback(
+    (restoreFocus = false) => {
+      setOpen(false);
+      setHighlightedIndex(-1);
+      setPortalStyle(undefined);
+      if (restoreFocus && !preserveFocus) {
+        triggerRef.current?.focus();
+      }
+    },
+    [preserveFocus]
+  );
+
+  useModalLayer({
+    open,
+    onEscape: () => closeMenu(true)
+  });
 
   const commitOption = (option: SelectOption) => {
     if (option.disabled) {
@@ -251,17 +265,9 @@ export function Select({
         setPortalStyle(undefined);
       }
     };
-    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        closeMenu(true);
-      }
-    };
     document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
     };
   }, [open]);
 

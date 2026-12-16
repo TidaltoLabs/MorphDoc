@@ -19,6 +19,7 @@ import {
 } from "./preview-frame-visibility";
 import { hasDraggedFiles } from "./file-drop";
 import { withHiddenWindowAnimationFrames } from "./hidden-window-animation-frame";
+import { decodeSvgDataUrl } from "./media-export";
 
 function getPreviewRoot() {
   const element = document.querySelector<HTMLElement>("#preview-root");
@@ -29,6 +30,8 @@ function getPreviewRoot() {
 }
 
 const previewRoot = getPreviewRoot();
+/** Paged.js 分页后会移除第 2..N 页重复的 `#write` ID，统一以属性选择器兼容分页与连续模式 */
+const PREVIEW_DOC_ROOT = ':is(#write, [data-paging-document], [data-id="write"])';
 const renderTarget = resolvePagedRenderTarget(window.location.search);
 const mermaidOutput = resolveMermaidOutputMode(window.location.search);
 const runtime = new PagedDocumentRuntime(previewRoot, {
@@ -82,6 +85,217 @@ document.addEventListener(
   },
   { capture: true }
 );
+
+// 预览区点按或按 Esc 时通知父窗口收起悬停右键菜单/非固定弹层，避免跨 iframe 点击无法关闭菜单
+document.addEventListener(
+  "pointerdown",
+  (event) => {
+    if (event.button === 2) {
+      return;
+    }
+    post({
+      scope: PAGED_PREVIEW_MESSAGE_SCOPE,
+      type: "dismiss-overlays"
+    });
+  },
+  { capture: true }
+);
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    post({
+      scope: PAGED_PREVIEW_MESSAGE_SCOPE,
+      type: "dismiss-overlays"
+    });
+  }
+});
+
+// 预览正文双击反查：回传标题下标或文本片段以便宿主跳转并展开编辑区对应源码行
+document.addEventListener("dblclick", (event) => {
+  const targetElement =
+    event.target instanceof Element
+      ? event.target
+      : event.target instanceof Node
+        ? event.target.parentElement
+        : null;
+  if (!targetElement) {
+    return;
+  }
+  if (
+    targetElement.closest(
+      'a, button, input, textarea, select, [data-semantic-region="cover"], [data-semantic-region="masthead"], .md-echarts, .mermaid, .katex'
+    )
+  ) {
+    return;
+  }
+
+  const block = targetElement.closest<HTMLElement>(
+    `${PREVIEW_DOC_ROOT} :is(h1, h2, h3, h4, h5, h6, p, li, blockquote, td, th, pre)`
+  );
+  if (!block) {
+    return;
+  }
+
+  const textSnippet = (block.textContent ?? "")
+    .replace(/\s+/gu, " ")
+    .trim()
+    .slice(0, 80);
+  if (!textSnippet) {
+    return;
+  }
+
+  let headingIndex: number | undefined;
+  if (/^H[1-6]$/u.test(block.tagName)) {
+    const seenHeadingIds = new Set<string>();
+    const headings = Array.from(
+      previewRoot.querySelectorAll<HTMLElement>(
+        `${PREVIEW_DOC_ROOT} :is(h1, h2, h3, h4, h5, h6)`
+      )
+    ).filter((element) => {
+      if (
+        element.closest(
+          '[data-semantic-region="cover"], [data-semantic-region="masthead"]'
+        )
+      ) {
+        return false;
+      }
+      const headingId = element.getAttribute("data-paging-heading-id");
+      if (headingId) {
+        if (seenHeadingIds.has(headingId)) {
+          return false;
+        }
+        seenHeadingIds.add(headingId);
+      }
+      return true;
+    });
+    const matchedHeading =
+      headings.indexOf(block) >= 0
+        ? block
+        : block.getAttribute("data-paging-heading-id")
+          ? headings.find(
+              (el) =>
+                el.getAttribute("data-paging-heading-id") ===
+                block.getAttribute("data-paging-heading-id")
+            )
+          : undefined;
+    const foundIndex = matchedHeading ? headings.indexOf(matchedHeading) : -1;
+    if (foundIndex >= 0) {
+      headingIndex = foundIndex;
+    }
+  }
+
+  post({
+    scope: PAGED_PREVIEW_MESSAGE_SCOPE,
+    type: "double-click-source",
+    ...(headingIndex !== undefined ? { headingIndex } : {}),
+    textSnippet
+  });
+});
+
+function extractElementTitle(element: Element): string | undefined {
+  const figureCaption = element
+    .closest("figure")
+    ?.querySelector("figcaption")
+    ?.textContent?.trim();
+  if (figureCaption) {
+    return figureCaption.slice(0, 80);
+  }
+  const aria =
+    element.getAttribute("aria-label")?.trim() ||
+    element.closest("[aria-label]")?.getAttribute("aria-label")?.trim();
+  if (aria) {
+    return aria.slice(0, 80);
+  }
+  if (element instanceof HTMLImageElement && element.alt.trim()) {
+    return element.alt.trim().slice(0, 80);
+  }
+  return undefined;
+}
+
+// 预览图类右键菜单拦截（仅作用于 Mermaid、ECharts 与正文普通图片；文字选区保持浏览器原生菜单）
+document.addEventListener("contextmenu", (event) => {
+  const targetElement =
+    event.target instanceof Element
+      ? event.target
+      : event.target instanceof Node
+        ? event.target.parentElement
+        : null;
+  if (!targetElement) {
+    return;
+  }
+
+  const mermaidNode = targetElement.closest<HTMLElement>(
+    `${PREVIEW_DOC_ROOT} .mermaid`
+  );
+  const echartsNode = mermaidNode
+    ? null
+    : targetElement.closest<HTMLElement>(`${PREVIEW_DOC_ROOT} .md-echarts`);
+
+  if (mermaidNode || echartsNode) {
+    event.preventDefault();
+    event.stopPropagation();
+    const kind: "mermaid" | "echarts" = mermaidNode ? "mermaid" : "echarts";
+    const diagramNode = (mermaidNode ?? echartsNode)!;
+    const selector =
+      kind === "mermaid"
+        ? `${PREVIEW_DOC_ROOT} .mermaid`
+        : `${PREVIEW_DOC_ROOT} .md-echarts`;
+    const allNodes = Array.from(
+      previewRoot.querySelectorAll<HTMLElement>(selector)
+    );
+    const fenceIndex = allNodes.indexOf(diagramNode);
+
+    const inlineSvg = diagramNode.querySelector("svg");
+    const svgImg = diagramNode.querySelector<HTMLImageElement>("img[src]");
+    const imgSrc = svgImg?.currentSrc || svgImg?.getAttribute("src") || undefined;
+    let svgMarkup: string | undefined;
+    if (inlineSvg) {
+      svgMarkup = new XMLSerializer().serializeToString(inlineSvg);
+    } else if (imgSrc) {
+      svgMarkup = decodeSvgDataUrl(imgSrc);
+    }
+    const title = extractElementTitle(diagramNode);
+
+    post({
+      scope: PAGED_PREVIEW_MESSAGE_SCOPE,
+      type: "media-context-menu",
+      kind,
+      clientX: event.clientX,
+      clientY: event.clientY,
+      ...(fenceIndex >= 0 ? { fenceIndex } : {}),
+      ...(title ? { title } : {}),
+      ...(imgSrc ? { src: imgSrc } : {}),
+      ...(svgMarkup ? { svgMarkup } : {})
+    });
+    return;
+  }
+
+  const imageNode = targetElement.closest<HTMLImageElement>(
+    `${PREVIEW_DOC_ROOT} img[src]`
+  );
+  if (
+    imageNode &&
+    !imageNode.closest('[data-semantic-region="cover"]')
+  ) {
+    event.preventDefault();
+    event.stopPropagation();
+    const src = imageNode.currentSrc || imageNode.getAttribute("src") || "";
+    const alt = imageNode.alt.trim();
+    const title = extractElementTitle(imageNode);
+    const svgMarkup = src ? decodeSvgDataUrl(src) : undefined;
+    post({
+      scope: PAGED_PREVIEW_MESSAGE_SCOPE,
+      type: "media-context-menu",
+      kind: "image",
+      clientX: event.clientX,
+      clientY: event.clientY,
+      ...(title ? { title } : {}),
+      ...(alt ? { alt } : {}),
+      ...(src ? { src } : {}),
+      ...(svgMarkup ? { svgMarkup } : {})
+    });
+  }
+});
 
 async function renderPagedPreview(
   requestId: number,

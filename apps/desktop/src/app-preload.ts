@@ -3,8 +3,13 @@ import type { PagedDocumentPayload } from "@tidaltolabs/markdown-document/config
 import type { DocxExportRequestInput } from "@tidaltolabs/markdown-docx/config";
 import type { MarkdownRenderRequest } from "@tidaltolabs/morphdoc-application";
 import type { ElectronDirectPrintOptions } from "./electron-pdf-generator.js";
+import type {
+  SaveImageAssetInput,
+  SavePastedImageInput
+} from "./desktop-image-assets.js";
 import {
   DESKTOP_CONSUME_PENDING_MARKDOWN,
+  DESKTOP_COPY_IMAGE_PNG,
   DESKTOP_CREATE_NEW_WINDOW,
   DESKTOP_DISCARD_PENDING_MARKDOWN,
   DESKTOP_GET_THEME_CSS,
@@ -22,8 +27,10 @@ import {
   DESKTOP_REFRESH_THEMES,
   DESKTOP_RENDER_MARKDOWN,
   DESKTOP_RESOLVE_WINDOW_CLOSE,
+  DESKTOP_SAVE_IMAGE_ASSET,
   DESKTOP_SAVE_MARKDOWN,
   DESKTOP_SAVE_MARKDOWN_AS,
+  DESKTOP_SAVE_PASTED_IMAGE,
   DESKTOP_SET_DOCUMENT_DIRTY,
   DESKTOP_START_NEW_MARKDOWN,
   DESKTOP_WINDOW_CLOSE,
@@ -120,5 +127,11 @@ contextBridge.exposeInMainWorld("morphDocDesktop", {
   getDocxCapability: () =>
     ipcRenderer.invoke(DESKTOP_GET_DOCX_CAPABILITY),
   exportDocx: (request: DocxExportRequestInput) =>
-    ipcRenderer.invoke(DESKTOP_EXPORT_DOCX, request)
+    ipcRenderer.invoke(DESKTOP_EXPORT_DOCX, request),
+  savePastedImage: (input: SavePastedImageInput) =>
+    ipcRenderer.invoke(DESKTOP_SAVE_PASTED_IMAGE, input),
+  copyImagePng: (pngBytes: Uint8Array) =>
+    ipcRenderer.invoke(DESKTOP_COPY_IMAGE_PNG, pngBytes),
+  saveImageAsset: (input: SaveImageAssetInput) =>
+    ipcRenderer.invoke(DESKTOP_SAVE_IMAGE_ASSET, input)
 });

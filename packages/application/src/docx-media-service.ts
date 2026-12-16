@@ -16,7 +16,10 @@ import {
   type DocxPngMediaResource,
   type PreparedDocxMedia
 } from "@tidaltolabs/markdown-docx/config";
-import type { PreparedDocxExport } from "./application-service.js";
+import {
+  HIDE_COVER_EXTRA_CSS,
+  type PreparedDocxExport
+} from "./application-service.js";
 
 export interface DocxMediaRenderDimensions {
   contentWidthPx: number;
@@ -175,7 +178,8 @@ export async function prepareDocxMedia(
         document: prepared.document,
         fileName: prepared.request.fileName,
         themeCss: prepared.theme.css,
-        exportConfig: prepared.request.exportConfig
+        exportConfig: prepared.request.exportConfig,
+        ...(prepared.hideCover ? { extraCss: HIDE_COVER_EXTRA_CSS } : {})
       }),
       dimensions
     },

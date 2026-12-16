@@ -21,11 +21,14 @@ import {
 } from "./image-resources.js";
 
 export const MAXIMUM_MARKDOWN_LENGTH = 1_500_000;
+export const HIDE_COVER_EXTRA_CSS =
+  '#write [data-semantic-region="cover"] { display: none !important; }';
 
 export interface MarkdownRenderRequest {
   markdown?: unknown;
   language?: unknown;
   resources?: unknown;
+  includeCover?: unknown;
 }
 
 export class ApplicationRequestError extends Error {
@@ -46,6 +49,7 @@ export interface ApplicationServiceOptions
 export interface PreparedDocxExport {
   request: DocxExportRequest;
   document: RenderedMarkdown;
+  hideCover?: boolean;
   theme: {
     manifest: ThemeManifest;
     source: "bundled" | "local";
@@ -65,7 +69,7 @@ export function createApplicationService(
     request: MarkdownRenderRequest,
     context: ImageResolutionContext = {}
   ) {
-    const { markdown, language, resources } = request;
+    const { markdown, language, resources, includeCover } = request;
     if (typeof markdown !== "string") {
       throw new ApplicationRequestError(
         400,
@@ -87,13 +91,23 @@ export function createApplicationService(
         "language 必须是字符串"
       );
     }
+    if (includeCover !== undefined && typeof includeCover !== "boolean") {
+      throw new ApplicationRequestError(
+        400,
+        "INVALID_INCLUDE_COVER",
+        "includeCover 必须是布尔值"
+      );
+    }
 
     try {
       const images = await resolveImages(markdown, resources, context);
       return renderMarkdown(markdown, {
         ...(language ? { language } : {}),
         imageSourceMap: images.sources,
-        warnings: images.warnings
+        warnings: images.warnings,
+        ...(includeCover !== undefined
+          ? { includeFallbackCover: includeCover }
+          : {})
       });
     } catch (error) {
       if (error instanceof MarkdownDocumentParseError) {
@@ -119,17 +133,22 @@ export function createApplicationService(
 
   async function listThemes() {
     return {
-      themes: (await themes.list()).map(({ manifest, source }) => ({
-        id: manifest.id,
-        name: manifest.name,
-        version: manifest.version,
-        description: manifest.description,
-        category: manifest.category,
-        compatibleProfiles: manifest.compatibleProfiles,
-        pageDefaults: manifest.pageDefaults,
-        bundled: manifest.bundled,
-        source
-      }))
+      themes: (await themes.list()).map(({ manifest, source }) => {
+        const defaultCover = (manifest as { defaultCover?: boolean })
+          .defaultCover;
+        return {
+          id: manifest.id,
+          name: manifest.name,
+          version: manifest.version,
+          description: manifest.description,
+          category: manifest.category,
+          compatibleProfiles: manifest.compatibleProfiles,
+          pageDefaults: manifest.pageDefaults,
+          ...(defaultCover !== undefined ? { defaultCover } : {}),
+          bundled: manifest.bundled,
+          source
+        };
+      })
     };
   }
 
@@ -137,6 +156,34 @@ export function createApplicationService(
     request: unknown,
     context: ImageResolutionContext = {}
   ): Promise<PreparedDocxExport> {
+    let rawIncludeCover: boolean | undefined;
+    let rawHideCover = false;
+    if (typeof request === "object" && request !== null) {
+      const record = request as Record<string, unknown>;
+      if (
+        record.includeCover !== undefined &&
+        typeof record.includeCover !== "boolean"
+      ) {
+        throw new ApplicationRequestError(
+          400,
+          "INVALID_INCLUDE_COVER",
+          "includeCover 必须是布尔值"
+        );
+      }
+      if (
+        record.hideCover !== undefined &&
+        typeof record.hideCover !== "boolean"
+      ) {
+        throw new ApplicationRequestError(
+          400,
+          "INVALID_HIDE_COVER",
+          "hideCover 必须是布尔值"
+        );
+      }
+      rawIncludeCover = record.includeCover;
+      rawHideCover = record.hideCover === true;
+    }
+
     const parsed = docxExportRequestSchema.safeParse(request);
     if (!parsed.success) {
       const firstField = parsed.error.issues[0]?.path[0];
@@ -190,8 +237,17 @@ export function createApplicationService(
       );
     }
 
-    const [document, themeCss, themeFonts, fontPack] = await Promise.all([
-      render(parsed.data, context),
+    const effectiveIncludeCover = rawHideCover ? false : rawIncludeCover;
+    const [rawDocument, themeCss, themeFonts, fontPack] = await Promise.all([
+      render(
+        {
+          ...parsed.data,
+          ...(effectiveIncludeCover !== undefined
+            ? { includeCover: effectiveIncludeCover }
+            : {})
+        },
+        context
+      ),
       themes.getCss(theme.manifest.id),
       themes.getDocxFonts(theme.manifest.id),
       themes.getFontPackStatus(theme.manifest.id)
@@ -204,9 +260,22 @@ export function createApplicationService(
       );
     }
 
+    const document: RenderedMarkdown = rawHideCover
+      ? {
+          ...rawDocument,
+          semanticDocument: {
+            ...rawDocument.semanticDocument,
+            regions: rawDocument.semanticDocument.regions.filter(
+              (region) => region.kind !== "cover"
+            )
+          }
+        }
+      : rawDocument;
+
     return {
       request: parsed.data,
       document,
+      ...(rawHideCover ? { hideCover: true } : {}),
       theme: {
         manifest: theme.manifest,
         source: theme.source,
