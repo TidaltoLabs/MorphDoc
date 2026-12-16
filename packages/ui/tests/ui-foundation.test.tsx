@@ -1648,32 +1648,67 @@ describe("@tidaltolabs/morphdoc-ui 设计系统基础测试", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it("FloatingDropletPanel 支持左右锚定及可选关闭按钮控制", () => {
-    act(() => {
-      root.render(
-        <FloatingDropletPanel
-          open
-          align="right"
-          defaultExpanded
-          dropletIcon={<span>I</span>}
-          dropletLabel="测试"
-          badgeCount={3}
-          dropletAriaLabel="展开右侧测试水滴"
-          panelAriaLabel="右侧测试卡片"
-          panelTitle="右侧悬浮卡片"
-        >
-          {() => <div>卡片主体内容</div>}
-        </FloatingDropletPanel>
-      );
-    });
+  it("FloatingDropletPanel 支持左右锚定及可选关闭按钮控制，且不生成重型 SVG 噪点滤镜", () => {
+    vi.useFakeTimers();
+    try {
+      act(() => {
+        root.render(
+          <FloatingDropletPanel
+            open
+            align="right"
+            dropletIcon={<span>I</span>}
+            dropletLabel="测试"
+            badgeCount={3}
+            dropletAriaLabel="展开右侧测试水滴"
+            panelAriaLabel="右侧测试卡片"
+            panelTitle="右侧悬浮卡片"
+          >
+            {({ requestCollapse }) => (
+              <button type="button" onClick={requestCollapse}>
+                触发收拢
+              </button>
+            )}
+          </FloatingDropletPanel>
+        );
+      });
 
-    const anchor = container.querySelector(".md-ui-droplet-anchor--right");
-    const card = container.querySelector(".md-ui-droplet-card--right");
-    expect(anchor).not.toBeNull();
-    expect(card).not.toBeNull();
-    expect(container.querySelector(".md-ui-droplet-ink-beads--right")).not.toBeNull();
-    // 未传 onClose 时不渲染关闭按钮
-    expect(container.querySelector('button[aria-label="关闭面板"]')).toBeNull();
+      const trigger = container.querySelector<HTMLButtonElement>(
+        'button[aria-label="展开右侧测试水滴"]'
+      );
+      expect(trigger).not.toBeNull();
+      // 验证液态模式下使用纯双层柔晕，不渲染 feTurbulence / feDisplacementMap
+      expect(trigger?.querySelector("filter, feTurbulence, feDisplacementMap")).toBeNull();
+
+      act(() => {
+        trigger?.click();
+      });
+
+      const anchor = container.querySelector(".md-ui-droplet-anchor--right");
+      const card = container.querySelector(".md-ui-droplet-card--right");
+      expect(anchor).not.toBeNull();
+      expect(card).not.toBeNull();
+      expect(container.querySelector(".md-ui-droplet-ink-beads--right")).not.toBeNull();
+      // 未传 onClose 时不渲染关闭按钮
+      expect(container.querySelector('button[aria-label="关闭面板"]')).toBeNull();
+
+      // 点击列表动作后应在 190ms 动画窗口内先置 is-collapsing，并在窗口结束后卸载卡片
+      const collapseBtn = Array.from(
+        container.querySelectorAll<HTMLButtonElement>("button")
+      ).find((b) => b.textContent === "触发收拢");
+      act(() => {
+        collapseBtn?.click();
+      });
+      expect(
+        container.querySelector(".md-ui-droplet-card--right.is-collapsing")
+      ).not.toBeNull();
+
+      act(() => {
+        vi.advanceTimersByTime(200);
+      });
+      expect(container.querySelector(".md-ui-droplet-card--right")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("FenceBlockNavigator 在无围栏时自动彻底隐藏，有围栏时呈现右上角水滴且点击直达后平滑收拢", () => {
