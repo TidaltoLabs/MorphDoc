@@ -50,8 +50,7 @@ pnpm run ci:local
 
 工作流文件：[`.github/workflows/ci.yml`](../.github/workflows/ci.yml)。
 
-触发条件：目标为 `main` 的 Pull Request、推送到 `main`，以及手动触发。同一 PR
-或同一分支的新运行会取消仍在进行的旧运行。
+触发条件：目标为 `main` 的 Pull Request 与手动触发（`main` 分支合入前已有 `strict: true` 与全套检查门禁，不再在合并 `push` 时重复跑一遍；主干定期健康检查交给每周 [`Stability`](../.github/workflows/stability.yml) 工作流）。同一 PR 或同一引用上的新运行会取消仍在进行的旧运行。
 
 | 任务名（即状态检查名） | 平台 | 内容 |
 | --- | --- | --- |
@@ -69,8 +68,7 @@ pnpm run ci:local
 说明：
 
 - 空白检查必须与基线比较。刚检出的干净工作区直接执行 `git diff --check`
-  永远通过，因此 PR 以 `origin/<目标分支>` 的共同祖先为基线，推送以
-  `github.event.before` 为基线。
+  永远通过，因此统一以 `origin/<目标分支>`（或 `origin/main`）的共同祖先为基线。
 - 所有任务共用 [`.github/actions/setup`](../.github/actions/setup/action.yml)：
   按 `packageManager` 安装 pnpm，按 `.nvmrc` 安装 Node.js 26.13.1，执行
   `pnpm install --frozen-lockfile`；测试任务额外安装 Playwright Chromium。
@@ -141,9 +139,10 @@ pnpm run build
 pnpm run test:e2e:electron
 ```
 
-`e2e/` 包含两类端到端验证：
+`e2e/` 包含两类端到端验证，并默认启用文件级双并发（`workers: 2`）：
 1. **Web Playwright E2E（`pnpm run test:e2e`）**：在 `ubuntu-latest`、`macos-latest` 与 `windows-latest` 三平台上启动真实应用栈，加载夹具并断言预览帧内的真实结构、防 XSS 脚本拦截、内容守恒以及工作室/浮层/多视口的跨平台 DOM 几何不变量。以预览帧的 `rendering`、`rendered` 消息判断渲染稳定，不使用固定睡眠；不重试。
 2. **Electron 桌面端离线冒烟（`pnpm run test:e2e:electron`，脚本 [`e2e/electron-smoke.mjs`](../e2e/electron-smoke.mjs)）**：使用隔离临时 `--user-data-dir` 在三平台上直接拉起编译后的 `apps/desktop/dist/main.js`（Linux CI 使用 `xvfb-run` 提供虚拟帧缓冲），验证 `morphDocDesktop` 预加载桥接、离线内置主题加载、Portal 下拉左缘对齐以及 ECharts 工作室离线预览适配，全程零 `pageerror`。
+3. **变更门控（[`scripts/ci-e2e-filter.mjs`](../scripts/ci-e2e-filter.mjs)）**：PR 触发时先经 `Detect E2E Scope` 快速判定——若全部变动仅涉及纯文档（`docs/**`、根目录 `*.md` 等）或仅改动 `package.json` 顶层 `version` 字段的纯发版 PR，则自动跳过 `web-e2e` 与 `electron-smoke` 的构建与运行步骤并秒级上报通过（保证受保护分支必需检查不阻塞）；触及任何源码、夹具、依赖或工作流文件则全量跑满三平台 E2E。手动触发不受跳过限制。
 
 **像素级视觉基线只在 Linux 上比对。** 不同系统的字体栅格化不同，跨平台像素比对会持续误报，因此 `preview.spec.ts` 中的像素级基线用例在 macOS 与 Windows 上自动跳过（由跨平台 DOM 几何不变量接替结构回归校验），`.gitignore` 也排除了 darwin、win32 的基线。
 
@@ -254,9 +253,7 @@ gh workflow run release.yml --ref <分支名>
 
 注意：
 
-- **改动发布相关文件的 PR 不会自动演练**（工作流、归集脚本、桌面打包配置、`deploy/`
-  等）。这类改动合并前，应当在 PR 分支上手动运行一次演练；CI 的 `Actionlint` 只能守住
-  工作流的语法与表达式，发现不了构建与归集阶段的问题。
+- **按需演练发布流水线**：日常功能或修复版本的正式发布可直接在合入发版 PR 后推送标签触发 `Release`（其内置 `Prepare` 发布门禁与双架构 `Build & Smoke Docker` 冒烟会在推送 GHCR 与创建 GitHub Release 前完整把关）；仅当改动涉及发布流水线或打包/容器交付本身（`release.yml`、`scripts/stage-release.mjs`、桌面打包配置、`deploy/` 等）时，应在合并前手动运行一次演练。CI 的 `Actionlint` 只检查工作流语法与表达式，发现不了构建与归集阶段的问题。
 - 同一引用上的新演练会取消仍在进行的旧演练；标签发布永不取消。
 - 演练中门禁未通过时，Prepare 只输出 `::warning::`，演练本身仍然成功。警告内容与真实发布
   会拦住的问题相同，发版前请确认演练日志中没有该警告。

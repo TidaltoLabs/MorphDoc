@@ -9,6 +9,11 @@ updated: 2026-12-16
 
 最后更新：2026-12-16
 
+## CI 与发版流水线优化（`ci/optimize-pr-and-release-flow`）（2026-12-16）
+
+- **消除重复双跑与文档/发版 PR 秒级放行**：移除 [.github/workflows/ci.yml](../.github/workflows/ci.yml) 与 [.github/workflows/e2e.yml](../.github/workflows/e2e.yml) 中多余的 `on.push.branches: [main]` 触发；在 `e2e.yml` 引入前置门控 [scripts/ci-e2e-filter.mjs](../scripts/ci-e2e-filter.mjs)（配套单测 [scripts/ci-e2e-filter.test.mjs](../scripts/ci-e2e-filter.test.mjs)），仅改纯文档与 `package.json` 顶层 `version` 的发版 PR 跳过重型三平台 E2E 与 Electron 冒烟并保持必需状态检查正常上报。
+- **E2E 文件级双并发与按需演练**：调整 [e2e/playwright.config.ts](../e2e/playwright.config.ts) 启用 `workers: 2`（保持 `fullyParallel: false`）；在 [WORKFLOW.md](WORKFLOW.md) 明确 `Release` 演练仅在修改打包/容器/发布脚本时按需触发。
+
 ## v0.9.0 正式发布：M04 工作台效率升级、四大可视化工作室与跨平台 CI 基线（2026-12-16）
 
 - **PR #46 合入与发布前全验证**：PR [#46](https://github.com/TidaltoLabs/MorphDoc/pull/46) 全部 14 项检查（`CI` 8 项 + 三平台 `Web E2E` + 三平台 `Electron Smoke`）与 `Release` 发布演练（运行 `49726866304`，包含 Windows/macOS `arm64`/`x64` 安装包、`0.6.0-full` 双架构 Docker 冒烟与产物归集）全部通过并 Squash 合入 `main`（`32f583a`），同步更新 `main` 分支保护 14 项必需检查与 [WORKFLOW.md](WORKFLOW.md)。

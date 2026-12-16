@@ -2,10 +2,10 @@ name: E2E
 
 # 跨三平台（Linux / macOS / Windows）在真实浏览器验证 Web 工作台功能与几何不变量、
 # 在 Linux 上维护像素级视觉基线，并并行拉起 Electron 桌面客户端完成真实离线冒烟验收。
+# 仅在 PR 与手动触发时运行（已取消合入 main 后的 push 重复执行）；
+# 纯文档与仅改顶层 version 字段的发版 PR 通过前置变更门控安全跳过耗时步骤并上报必需检查通过。
 on:
   pull_request:
-    branches: [main]
-  push:
     branches: [main]
   workflow_dispatch:
     inputs:
@@ -22,8 +22,28 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Detect E2E Scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run_e2e: ${{ steps.filter.outputs.run_e2e }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Evaluate changed files for E2E gate
+        id: filter
+        shell: bash
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+        run: node scripts/ci-e2e-filter.mjs
+
   web-e2e:
     name: Web E2E (${{ matrix.os }})
+    needs: changes
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -31,19 +51,29 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
+      - name: Skip E2E for docs/version-only PR
+        if: needs.changes.outputs.run_e2e != 'true'
+        shell: bash
+        run: echo "变更仅涉及纯文档或发版版本号字段，跳过跨平台 Web E2E 并放行必需检查。"
+
       - uses: actions/checkout@v7
+        if: needs.changes.outputs.run_e2e == 'true'
+
       - uses: ./.github/actions/setup
+        if: needs.changes.outputs.run_e2e == 'true'
         with:
           playwright: 'true'
 
       # 端到端测试启动真实应用栈，需要已构建的前端运行时与服务端
       - name: Build web runtime and server
+        if: needs.changes.outputs.run_e2e == 'true'
         shell: bash
         run: pnpm run build:web-runtime && pnpm --filter @tidaltolabs/morphdoc-web-server run build
 
       # 缺少基线时 Playwright 的默认行为是写入实际图片并让该用例失败，不会悄悄通过；
       # 仅 Linux 运行像素比对，macOS 与 Windows 自动跳过仅 Linux 视觉块而执行功能与几何不变量校验。
       - name: Run Web E2E
+        if: needs.changes.outputs.run_e2e == 'true'
         shell: bash
         env:
           UPDATE_SNAPSHOTS: ${{ inputs.update_snapshots }}
@@ -58,7 +88,7 @@ jobs:
 
       # Linux 视觉基线始终上传，便于在更新基线后直接下载并提交
       - uses: actions/upload-artifact@v7
-        if: always() && runner.os == 'Linux'
+        if: needs.changes.outputs.run_e2e == 'true' && runner.os == 'Linux' && (success() || failure())
         with:
           name: e2e-screenshots
           path: e2e/__screenshots__
@@ -67,7 +97,7 @@ jobs:
 
       # 失败时的差异图、trace 与 HTML 报告
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: needs.changes.outputs.run_e2e == 'true' && failure()
         with:
           name: e2e-report-${{ matrix.os }}
           path: |
@@ -78,6 +108,7 @@ jobs:
 
   electron-smoke:
     name: Electron Smoke (${{ matrix.os }})
+    needs: changes
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -85,17 +116,27 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
+      - name: Skip Electron smoke for docs/version-only PR
+        if: needs.changes.outputs.run_e2e != 'true'
+        shell: bash
+        run: echo "变更仅涉及纯文档或发版版本号字段，跳过 Electron 桌面端冒烟并放行必需检查。"
+
       - uses: actions/checkout@v7
+        if: needs.changes.outputs.run_e2e == 'true'
+
       - uses: ./.github/actions/setup
+        if: needs.changes.outputs.run_e2e == 'true'
         with:
           # Linux 容器复用 Playwright 依赖安装补全 Electron 所需的 Chromium/GTK 共享库；macOS/Windows 跳过额外下载
           playwright: ${{ matrix.os == 'ubuntu-latest' && 'true' || 'false' }}
 
       - name: Build desktop workspace
+        if: needs.changes.outputs.run_e2e == 'true'
         shell: bash
         run: pnpm run build
 
       - name: Run Electron smoke test
+        if: needs.changes.outputs.run_e2e == 'true'
         shell: bash
         env:
           RUNNER_OS: ${{ runner.os }}
@@ -108,7 +149,7 @@ jobs:
           fi
 
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: needs.changes.outputs.run_e2e == 'true' && failure()
         with:
           name: electron-smoke-${{ matrix.os }}
           path: e2e/test-results
