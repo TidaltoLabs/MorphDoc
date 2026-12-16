@@ -16,9 +16,9 @@ export default defineConfig({
   testDir: "./tests",
   snapshotDir: "./__screenshots__",
   outputDir: "./test-results",
-  // 分页计算较重，串行执行以保证结果稳定
+  // 单文件内保持串行确保无副作用竞争，不同测试文件间开启 2 路并发以压缩三平台 E2E 总耗时
   fullyParallel: false,
-  workers: 1,
+  workers: 2,
   // 不用重试掩盖不稳定：失败就应当暴露并修复
   retries: 0,
   forbidOnly: isCi,
