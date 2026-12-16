@@ -46,7 +46,7 @@ title: 墨呈 · AI 时代沉浸预览优先工作台
 subtitle: 徽墨黛青同构外壳与可视化创作基准
 author: 数字化工程团队
 date: 2026-12-15
-version: v0.9.0
+version: "1.2.0"
 language: zh-CN
 ---
 

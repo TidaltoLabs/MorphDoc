@@ -311,7 +311,12 @@ gh workflow run release.yml --ref <分支名>
 - `Test (macos-latest)`
 - `Test (windows-latest)`
 - `Coverage`
-- `E2E (Linux)`
+- `Web E2E (ubuntu-latest)`
+- `Web E2E (macos-latest)`
+- `Web E2E (windows-latest)`
+- `Electron Smoke (ubuntu-latest)`
+- `Electron Smoke (macos-latest)`
+- `Electron Smoke (windows-latest)`
 
 `E2E` 工作流在每个 PR 上都会运行（没有路径过滤），所以可以安全地设为必需检查。
 **不要**把 Release 工作流的任务设为必需检查：它只由版本标签与手动触发运行，不会在

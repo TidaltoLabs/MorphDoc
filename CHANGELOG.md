@@ -9,6 +9,13 @@ GitHub Release 页面正文的基础；构建产物、校验和及详细验收�
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-16
+
+### 新增
+
+- 实现 M04 工作台效率升级、四大可视化工作室与跨平台 CI 基线 ([#46](https://github.com/TidaltoLabs/MorphDoc/pull/46))
+
+
 ## [0.8.1] - 2026-12-15
 
 ### 修复

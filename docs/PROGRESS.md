@@ -9,7 +9,12 @@ updated: 2026-12-16
 
 最后更新：2026-12-16
 
-## M04（`0.9.0`）工作台效率升级与可视化工作室阶段完成（待提交与发版）（2026-12-16）
+## v0.9.0 正式发布：M04 工作台效率升级、四大可视化工作室与跨平台 CI 基线（2026-12-16）
+
+- **PR #46 合入与发布前全验证**：PR [#46](https://github.com/TidaltoLabs/MorphDoc/pull/46) 全部 14 项检查（`CI` 8 项 + 三平台 `Web E2E` + 三平台 `Electron Smoke`）与 `Release` 发布演练（运行 `49726866304`，包含 Windows/macOS `arm64`/`x64` 安装包、`0.6.0-full` 双架构 Docker 冒烟与产物归集）全部通过并 Squash 合入 `main`（`32f583a`），同步更新 `main` 分支保护 14 项必需检查与 [WORKFLOW.md](WORKFLOW.md)。
+- **发版定稿与 `M04` 封箱**：完成 `0.9.0` 版本标定、[v0.9.0 发行说明](releases/v0.9.0.md)、[CHANGELOG.md](../CHANGELOG.md)、[ROADMAP.md](../ROADMAP.md) 与 [M04 里程碑](milestones/M04-workbench-studios-and-editing.md) 正式验收，通过 `node scripts/version.mjs check --tag v0.9.0 --release` 与 `pnpm run ci:local` 门禁，进入发版 PR 合并与 `v0.9.0` 标签正式发布。
+
+## M04（`0.9.0`）工作台效率升级与可视化工作室阶段完成（已合入 main）（2026-12-16）
 
 - **全阶段研发闭环完成（`feat/m04-workbench-studios` 未提交变更）**：
   - **阶段 0–1（文档治理与 `@tidaltolabs/morphdoc-ui`）**：落盘调研 [[02-m04-workbench-studios-and-sync]]、校准 [[A2-isomorphic-ui-shell]]（`C23`–`C29`）与 [[M04-workbench-studios-and-editing]]；在 `packages/ui` 完成全套线性 SVG 图标、通用 `FloatingDropletPanel`（复用于 `DocumentOutlinePanel` 与 `FenceBlockNavigator`）、编辑态按需显现且默认关闭的滚动绑定、四大双栏 `VisualBlockStudioDialog`、`PreviewMediaContextMenu`、`AssetExportDialog` 与条件主题封面开关，并通过 Storybook 双主题及降级态验收。
