@@ -238,6 +238,63 @@ test.describe("M04 工作台同构交互与真实全场景 E2E", () => {
       .getByRole("button", { name: "开启源码跟随同步滚动", exact: true })
       .click();
 
+    // 验证编辑区真实滚动容器为 CodeMirror 内部 .cm-scroller 且单向跟随生效
+    const cmScroller = page.locator(".cm-scroller");
+    const previewScroller = page.locator(".md-ui-preview-stage__scroll");
+
+    const scrollerLayout = await page.evaluate(() => {
+      const surface = document.querySelector(".md-ui-editor-pane__surface");
+      const cm = document.querySelector(".cm-scroller");
+      return {
+        surfaceOverflow: surface
+          ? surface.scrollHeight - surface.clientHeight
+          : -1,
+        cmOverflow: cm ? cm.scrollHeight - cm.clientHeight : -1
+      };
+    });
+    expect(scrollerLayout.cmOverflow).toBeGreaterThan(200);
+    expect(scrollerLayout.surfaceOverflow).toBeLessThanOrEqual(1);
+
+    const cmBox = await cmScroller.boundingBox();
+    expect(cmBox).not.toBeNull();
+    await page.mouse.move(cmBox!.x + cmBox!.width / 2, cmBox!.y + cmBox!.height / 2);
+    await page.mouse.wheel(0, 1000);
+
+    await expect
+      .poll(async () => cmScroller.evaluate((el) => el.scrollTop), {
+        timeout: 5_000
+      })
+      .toBeGreaterThan(200);
+    await expect
+      .poll(async () => previewScroller.evaluate((el) => el.scrollTop), {
+        timeout: 5_000
+      })
+      .toBeGreaterThan(200);
+
+    // 编辑区滚到底部时，预览区也应同步到达最底端而不被末尾标题截断
+    await cmScroller.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    await expect
+      .poll(
+        async () =>
+          previewScroller.evaluate(
+            (el) => el.scrollHeight - el.clientHeight - el.scrollTop
+          ),
+        { timeout: 5_000 }
+      )
+      .toBeLessThanOrEqual(4);
+
+    // 复位编辑区至顶部，准备后续大纲跳转不回弹验证
+    await cmScroller.evaluate((el) => {
+      el.scrollTop = 0;
+    });
+    await expect
+      .poll(async () => previewScroller.evaluate((el) => el.scrollTop), {
+        timeout: 5_000
+      })
+      .toBeLessThan(100);
+
     // 打开文档大纲并固定常驻，验证列表自身可滚动
     await openOutlineCard(page);
     await page
@@ -262,7 +319,6 @@ test.describe("M04 工作台同构交互与真实全场景 E2E", () => {
     await targetHeadingBtn.scrollIntoViewIfNeeded();
     await targetHeadingBtn.click();
 
-    const previewScroller = page.locator(".md-ui-preview-stage__scroll");
     await expect
       .poll(
         async () => previewScroller.evaluate((el) => el.scrollTop),
@@ -276,11 +332,23 @@ test.describe("M04 工作台同构交互与真实全场景 E2E", () => {
     );
     expect(settledScrollTop).toBeGreaterThan(500);
 
-    // 取消同步滚动、关闭大纲后，在预览区双击正文反查源码行
+    // 取消同步滚动、关闭大纲后，编辑区回滚不应再带动预览区回滚，随后验证双击正文反查源码行
     await page.getByRole("button", { name: "取消固定大纲", exact: true }).click();
     await page
       .getByRole("button", { name: /关闭源码与预览同步滚动/u })
       .click();
+
+    const previewTopBeforeReset = await previewScroller.evaluate(
+      (el) => el.scrollTop
+    );
+    await cmScroller.evaluate((el) => {
+      el.scrollTop = 0;
+    });
+    await page.waitForTimeout(350);
+    const previewTopAfterReset = await previewScroller.evaluate(
+      (el) => el.scrollTop
+    );
+    expect(Math.abs(previewTopAfterReset - previewTopBeforeReset)).toBeLessThanOrEqual(4);
 
     const frame = previewFrame(page);
     const secondHeading = frame

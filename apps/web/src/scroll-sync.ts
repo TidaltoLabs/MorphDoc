@@ -190,6 +190,10 @@ export function computeAnchoredPreviewScrollTop(
     ) {
       continue;
     }
+    // 仅纳入严格位于 (0, editorMax) 开区间内的中间标题，防止末尾视口内标题挤压终点导致无法滚到底部
+    if (anchor.editorTop <= 0 || anchor.editorTop >= editorMax) {
+      continue;
+    }
     const nextEditorTop = clamp(anchor.editorTop, 0, editorMax);
     const nextPreviewTop = clamp(anchor.previewTop, 0, previewMax);
     // 严格保持两轴单调递增，避免目录跳转或样式换行造成的回弹抖动
@@ -204,12 +208,11 @@ export function computeAnchoredPreviewScrollTop(
     lastPreviewTop = nextPreviewTop;
   }
 
-  if (lastEditorTop < editorMax) {
-    normalizedAnchors.push({
-      editorTop: editorMax,
-      previewTop: previewMax
-    });
-  }
+  // 始终追加终点锚点，保证编辑区滚到底部时预览区精确同步到底部
+  normalizedAnchors.push({
+    editorTop: editorMax,
+    previewTop: previewMax
+  });
 
   for (let index = 0; index < normalizedAnchors.length - 1; index += 1) {
     const start = normalizedAnchors[index]!;

@@ -113,6 +113,25 @@ describe("编辑与预览滚动同步", () => {
     ).toBe(1500);
   });
 
+  it("末尾视口内存在标题锚点时仍保留终点锚点，滚到底部可精确到达预览底端", () => {
+    const editorMetrics = { scrollTop: 0, scrollHeight: 1200, clientHeight: 200 };
+    const previewMetrics = { scrollTop: 0, scrollHeight: 3400, clientHeight: 400 };
+    // editorMax = 1000，previewMax = 3000；末尾标题落在最后一个编辑视口内（editorTop >= editorMax）
+    const anchors = [
+      { editorTop: 200, previewTop: 700 },
+      { editorTop: 1050, previewTop: 2200 },
+      { editorTop: 1180, previewTop: 2600 }
+    ];
+
+    expect(
+      computeAnchoredPreviewScrollTop(1000, editorMetrics, previewMetrics, anchors)
+    ).toBe(3000);
+    // 中间有效锚点 200 -> 700 与终点 1000 -> 3000 之间保持线性平滑插值（中点 editorTop=600 对应 1850）
+    expect(
+      computeAnchoredPreviewScrollTop(600, editorMetrics, previewMetrics, anchors)
+    ).toBe(1850);
+  });
+
   it("根据预览滚动位置判定当前活跃大纲标题，并支持双击预览反查源码行", () => {
     const outline = [
       { id: "h1", top: 100 },
