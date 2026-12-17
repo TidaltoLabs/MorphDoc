@@ -22,7 +22,7 @@
   --md-ui-menu-popover-bg: var(--md-ui-glass-bg-strong);
   --md-ui-menu-popover-border: var(--md-ui-border-default);
   --md-ui-menu-submenu-border: var(--md-ui-border-default);
-  --md-ui-droplet-card-bg: rgba(255, 254, 250, 0.94);
+  --md-ui-droplet-card-bg: rgba(255, 254, 250, 0.97);
   --md-ui-droplet-card-border: var(--md-ui-border-default);
 }
 
@@ -34,7 +34,7 @@
   --md-ui-menu-popover-bg: rgba(27, 31, 38, 0.96);
   --md-ui-menu-popover-border: rgba(236, 234, 227, 0.14);
   --md-ui-menu-submenu-border: rgba(236, 234, 227, 0.16);
-  --md-ui-droplet-card-bg: rgba(24, 28, 34, 0.94);
+  --md-ui-droplet-card-bg: rgba(24, 28, 34, 0.97);
   --md-ui-droplet-card-border: rgba(236, 234, 227, 0.14);
 }
 
@@ -934,10 +934,9 @@
   background: transparent;
   color: var(--md-ui-liquid-rail-fg);
   cursor: pointer;
-  filter: var(--md-ui-liquid-rail-drop-shadow);
-  transition:
-    transform var(--md-ui-duration-fast) var(--md-ui-ease-spring),
-    filter var(--md-ui-duration-fast) var(--md-ui-ease-standard);
+  contain: layout paint style;
+  will-change: transform, opacity;
+  transition: transform var(--md-ui-duration-fast) var(--md-ui-ease-spring);
 }
 
 .md-ui-droplet-anchor--right .md-ui-droplet-trigger {
@@ -1008,19 +1007,20 @@
   border: 1px solid var(--md-ui-droplet-card-border);
   border-radius: var(--md-ui-radius-xl);
   background: var(--md-ui-droplet-card-bg);
-  backdrop-filter: var(--md-ui-glass-blur);
   box-shadow: var(--md-ui-glass-highlight), var(--md-ui-shadow-popover);
+  contain: layout paint style;
+  will-change: transform, opacity;
   overflow: hidden;
 }
 
 .md-ui-droplet-card--left {
   transform-origin: 24px 20px;
-  animation: md-ui-droplet-bloom-left 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: md-ui-droplet-bloom-left 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .md-ui-droplet-card--right {
   transform-origin: calc(100% - 24px) 20px;
-  animation: md-ui-droplet-bloom-right 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: md-ui-droplet-bloom-right 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .md-ui-droplet-card.is-collapsing {
@@ -1028,11 +1028,11 @@
 }
 
 .md-ui-droplet-card--left.is-collapsing {
-  animation: md-ui-droplet-retract-left 240ms cubic-bezier(0.4, 0, 0.7, 1) forwards;
+  animation: md-ui-droplet-retract-left 190ms cubic-bezier(0.4, 0, 0.7, 1) forwards;
 }
 
 .md-ui-droplet-card--right.is-collapsing {
-  animation: md-ui-droplet-retract-right 240ms cubic-bezier(0.4, 0, 0.7, 1) forwards;
+  animation: md-ui-droplet-retract-right 190ms cubic-bezier(0.4, 0, 0.7, 1) forwards;
 }
 
 .md-ui-droplet-ink-beads {
@@ -1061,7 +1061,8 @@
     var(--md-ui-accent-primary)
   );
   opacity: 0;
-  animation: md-ui-ink-bead-spread 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+  animation: md-ui-ink-bead-spread 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .md-ui-droplet-ink-beads--left .md-ui-droplet-ink-bead--1 {
@@ -1220,53 +1221,45 @@
 
 @keyframes md-ui-droplet-bloom-left {
   from {
-    opacity: 0.35;
-    transform: scale(0.92);
-    clip-path: circle(16px at 24px 20px);
+    opacity: 0;
+    transform: translate3d(-6px, -6px, 0) scale(0.78, 0.72);
   }
   to {
     opacity: 1;
-    transform: scale(1);
-    clip-path: circle(150% at 24px 20px);
+    transform: translate3d(0, 0, 0) scale(1, 1);
   }
 }
 
 @keyframes md-ui-droplet-retract-left {
   from {
     opacity: 1;
-    transform: scale(1);
-    clip-path: circle(150% at 24px 20px);
+    transform: translate3d(0, 0, 0) scale(1, 1);
   }
   to {
     opacity: 0;
-    transform: scale(0.9);
-    clip-path: circle(14px at 24px 20px);
+    transform: translate3d(-6px, -6px, 0) scale(0.78, 0.72);
   }
 }
 
 @keyframes md-ui-droplet-bloom-right {
   from {
-    opacity: 0.35;
-    transform: scale(0.92);
-    clip-path: circle(16px at calc(100% - 24px) 20px);
+    opacity: 0;
+    transform: translate3d(6px, -6px, 0) scale(0.78, 0.72);
   }
   to {
     opacity: 1;
-    transform: scale(1);
-    clip-path: circle(150% at calc(100% - 24px) 20px);
+    transform: translate3d(0, 0, 0) scale(1, 1);
   }
 }
 
 @keyframes md-ui-droplet-retract-right {
   from {
     opacity: 1;
-    transform: scale(1);
-    clip-path: circle(150% at calc(100% - 24px) 20px);
+    transform: translate3d(0, 0, 0) scale(1, 1);
   }
   to {
     opacity: 0;
-    transform: scale(0.9);
-    clip-path: circle(14px at calc(100% - 24px) 20px);
+    transform: translate3d(6px, -6px, 0) scale(0.78, 0.72);
   }
 }
 
@@ -1289,6 +1282,7 @@
   animation: none;
   filter: none;
   transition: none;
+  will-change: auto;
 }
 
 .md-ui-root[data-md-effects="reduced"] .md-ui-droplet-card,
@@ -1296,6 +1290,7 @@
   animation: none;
   backdrop-filter: none;
   background: var(--md-ui-bg-elevated);
+  will-change: auto;
 }
 
 .md-ui-root[data-md-effects="reduced"] .md-ui-droplet-ink-bead {

@@ -119,6 +119,39 @@ async function ensureFormatToolbarOpen(page: Page): Promise<void> {
   }
 }
 
+/**
+ * 通过悬停展开悬浮水滴面板（优先 hover，避免触发器在 pointermove 与 mousedown 之间卸载导致的点击竞态超时），
+ * 若悬停未触发展开且触发器仍可见，则回退为点击触发。
+ */
+async function openDropletPanel(
+  page: Page,
+  triggerName: string,
+  panelSelector: string
+): Promise<void> {
+  const panel = page.locator(`${panelSelector}:not(.is-collapsing)`);
+  const dropletBtn = page.getByRole("button", {
+    name: triggerName,
+    exact: true
+  });
+  await expect(panel.or(dropletBtn)).toBeVisible();
+  if (await panel.isVisible()) {
+    return;
+  }
+  await dropletBtn.hover();
+  try {
+    await expect(panel).toBeVisible({ timeout: 2_000 });
+    return;
+  } catch {
+    if (await dropletBtn.isVisible()) {
+      await dropletBtn.click();
+    }
+  }
+  await expect(panel).toBeVisible();
+}
+
+/**
+ * 展开悬浮文档大纲面板。
+ */
 async function openOutlineCard(page: Page): Promise<void> {
   const railOutlineOpenBtn = page.getByRole("button", {
     name: "展开文档大纲",
@@ -127,13 +160,14 @@ async function openOutlineCard(page: Page): Promise<void> {
   if (await railOutlineOpenBtn.isVisible()) {
     await railOutlineOpenBtn.click();
   }
-  const dropletBtn = page.getByRole("button", {
-    name: "展开悬浮文档大纲",
-    exact: true
-  });
-  if (await dropletBtn.isVisible()) {
-    await dropletBtn.click();
-  }
+  await openDropletPanel(page, "展开悬浮文档大纲", ".md-ui-outline-panel");
+}
+
+/**
+ * 展开悬浮围栏块直达面板。
+ */
+async function openFenceNavigatorCard(page: Page): Promise<void> {
+  await openDropletPanel(page, "展开围栏块快捷编辑", ".md-ui-fence-nav-panel");
 }
 
 test.describe("M04 工作台同构交互与真实全场景 E2E", () => {
@@ -331,9 +365,7 @@ test.describe("M04 工作台同构交互与真实全场景 E2E", () => {
     expect(cmTextAfterFm).toContain("# 保留顶层注释");
 
     // 2. 通过「围栏块直达」打开 Mermaid 工作室：blob 渲染隔离、叠加 AssetExportDialog 仅 Esc 关顶层、真实 /api/render/mermaid 200 OK
-    await page
-      .getByRole("button", { name: "展开围栏块快捷编辑" })
-      .click();
+    await openFenceNavigatorCard(page);
     const fenceItem = page
       .locator('nav[aria-label="文档围栏块列表"] button[data-fence-kind="mermaid"]')
       .first();
@@ -384,9 +416,7 @@ test.describe("M04 工作台同构交互与真实全场景 E2E", () => {
     await expect(mermaidDialog).toBeHidden();
 
     // 3. ECharts 工作室：输入损坏 YAML 展示错误诊断并清空旧预览，恢复后导图 200 OK
-    await page
-      .getByRole("button", { name: "展开围栏块快捷编辑" })
-      .click();
+    await openFenceNavigatorCard(page);
     await page
       .locator('nav[aria-label="文档围栏块列表"] button[data-fence-kind="echarts"]')
       .first()
@@ -436,9 +466,7 @@ test.describe("M04 工作台同构交互与真实全场景 E2E", () => {
     await echartsDialog.getByRole("button", { name: "取消", exact: true }).click();
 
     // 4. Math 公式工作室渲染 KaTeX
-    await page
-      .getByRole("button", { name: "展开围栏块快捷编辑" })
-      .click();
+    await openFenceNavigatorCard(page);
     await page
       .locator('nav[aria-label="文档围栏块列表"] button[data-fence-kind="math"]')
       .first()

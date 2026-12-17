@@ -72,7 +72,7 @@ export interface FloatingDropletPanelProps {
 }
 
 const HOVER_COLLAPSE_DELAY_MS = 220;
-const DROPLET_COLLAPSE_ANIM_MS = 240;
+const DROPLET_COLLAPSE_ANIM_MS = 190;
 
 /**
  * 通用三态湿墨悬浮水滴面板原语：
@@ -123,7 +123,6 @@ export function FloatingDropletPanel({
   const uid = useId().replace(/:/g, "");
   const fillGradId = `md-droplet-fill-${uid}`;
   const sheenGradId = `md-droplet-sheen-${uid}`;
-  const bleedFilterId = `md-droplet-bleed-${uid}`;
 
   const clearLeaveTimer = () => {
     if (leaveTimerRef.current !== null) {
@@ -343,45 +342,17 @@ export function FloatingDropletPanel({
                 <stop offset="55%" stopColor="transparent" />
                 <stop offset="100%" stopColor="var(--md-ui-liquid-rail-sheen)" />
               </linearGradient>
-              {isLiquid ? (
-                <filter
-                  id={bleedFilterId}
-                  x="-14%"
-                  y="-24%"
-                  width="128%"
-                  height="148%"
-                  colorInterpolationFilters="sRGB"
-                >
-                  <feTurbulence
-                    type="fractalNoise"
-                    baseFrequency="0.045 0.045"
-                    numOctaves={2}
-                    seed={11}
-                    result="grain"
-                  />
-                  <feDisplacementMap
-                    in="SourceGraphic"
-                    in2="grain"
-                    scale={3.4}
-                    xChannelSelector="R"
-                    yChannelSelector="G"
-                    result="rough"
-                  />
-                  <feGaussianBlur in="rough" stdDeviation={1.8} />
-                </filter>
-              ) : null}
             </defs>
+            {/* 使用零滤镜双层柔晕替代 feTurbulence/feDisplacementMap，避免 macOS 2x 屏光栅化卡顿 */}
             {isLiquid ? (
               <rect
-                x={capsuleX}
-                y="6"
-                width="98"
-                height="32"
-                rx="16"
+                x={capsuleX - 2}
+                y="4"
+                width="102"
+                height="36"
+                rx="18"
                 fill="var(--md-ui-liquid-rail-bleed)"
-                stroke="var(--md-ui-liquid-rail-bleed)"
-                strokeWidth="2.4"
-                filter={`url(#${bleedFilterId})`}
+                opacity="0.45"
               />
             ) : null}
             <rect
