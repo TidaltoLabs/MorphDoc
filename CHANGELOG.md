@@ -9,6 +9,17 @@ GitHub Release 页面正文的基础；构建产物、校验和及详细验收�
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-17
+
+### 性能优化
+
+- 优化 `FloatingDropletPanel`（文档大纲与围栏块直达悬浮面板）展开与收起流畅度：移除 SVG 三级滤镜、`backdrop-filter` 与 `clip-path` 逐帧重绘，改为纯 GPU 合成层 `transform + opacity` 动画并同步修复 E2E 悬停点击竞态 ([#49](https://github.com/TidaltoLabs/MorphDoc/pull/49))
+
+### 变更
+
+- 优化 CI 与发版流水线：移除 `main` 分支重复 `push` 触发、新增 `Detect E2E Scope` 变更门控（纯文档/发版 PR 秒级放行）并启用 E2E 文件级双并发 ([#48](https://github.com/TidaltoLabs/MorphDoc/pull/48))
+
+
 ## [0.9.0] - 2026-12-16
 
 ### 新增
