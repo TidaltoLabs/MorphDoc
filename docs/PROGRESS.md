@@ -2,12 +2,17 @@
 title: 墨呈实时进度与交接日志
 type: progress
 status: active
-updated: 2026-12-16
+updated: 2026-12-17
 ---
 
 # 墨呈进度
 
-最后更新：2026-12-16
+最后更新：2026-12-17
+
+## v0.9.1 维护版发布：悬浮水滴面板合成层性能优化与 CI/发版流提速（2026-12-17）
+
+- **悬浮水滴面板纯 GPU 合成层重构（PR [#49](https://github.com/TidaltoLabs/MorphDoc/pull/49)）**：优化 [FloatingDropletPanel.tsx](../packages/ui/src/primitives/FloatingDropletPanel.tsx) 与 [primitives.css](../packages/ui/src/primitives/primitives.css)，移除 SVG 三级滤镜（`feTurbulence` / `feDisplacementMap` / `feGaussianBlur`）、外层 `drop-shadow`、`backdrop-filter` 与逐帧 `clip-path` 展开动画，改用零滤镜双层柔和外晕与纯 GPU 合成层 `transform + opacity` 过渡（收起时长收敛至 `190ms` 并补齐 `contain: layout paint style` 与省电降级保护）；同步在 [m04-workbench-studios.spec.ts](../e2e/tests/m04-workbench-studios.spec.ts) 修复触发器加速卸载导致的悬停点击竞态，PR #49 全部 15/15 项跨三平台检查与本地门禁通过。
+- **发版定稿与门禁验证**：完成 `0.9.1` 版本标定、[v0.9.1 发行说明](releases/v0.9.1.md)、[CHANGELOG.md](../CHANGELOG.md) 与 [ROADMAP.md](../ROADMAP.md) 更新，通过 `node scripts/version.mjs check --tag v0.9.1 --release`、`pnpm run docs:check` 与 `pnpm run ci:local` 验证，进入 `release/v0.9.1` 发版 PR 与 `v0.9.1` 正式发布。
 
 ## CI 与发版流水线优化（`ci/optimize-pr-and-release-flow`）（2026-12-16）
 
