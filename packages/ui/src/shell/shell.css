@@ -512,6 +512,8 @@
 }
 
 .md-ui-editor-pane__surface {
+  display: flex;
+  flex-direction: column;
   flex: 1;
   min-height: 0;
   overflow: auto;

@@ -1342,17 +1342,17 @@ export function App() {
   }
 
   function handleToggleScrollSync() {
-    setScrollSyncEnabled((current) => {
-      const next = !current;
-      scrollSyncEnabledRef.current = next;
-      if (next) {
-        window.requestAnimationFrame(() => synchronizeScrollFromEditor());
-        setStatus("已开启单向同步滚动：预览跟随源码位置");
-      } else {
-        setStatus("已解除同步滚动：左右视图独立滚动");
-      }
-      return next;
-    });
+    const next = !scrollSyncEnabledRef.current;
+    scrollSyncEnabledRef.current = next;
+    setScrollSyncEnabled(next);
+    if (next) {
+      window.requestAnimationFrame(() =>
+        previewCallbacksRef.current.synchronizeScrollFromEditor()
+      );
+      setStatus("已开启单向同步滚动：预览跟随源码位置");
+    } else {
+      setStatus("已解除同步滚动：左右视图独立滚动");
+    }
   }
 
   function handleOpenStudioEntry(kind: VisualStudioKind) {
