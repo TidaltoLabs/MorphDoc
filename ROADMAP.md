@@ -2,7 +2,7 @@
 title: MorphDoc 路线图
 type: roadmap
 status: active
-updated: 2026-12-17
+updated: 2026-12-18
 related:
   - "[[AGENTS]]"
   - "[[CHANGELOG]]"
@@ -27,6 +27,7 @@ related:
 | **M03 维护轮次** | `0.8.1` | 修复预览区文件拖拽穿透、编辑区工具栏弹层裁切与焦点丢失，并完善工程化治理与 Storybook CI 门禁 | ✅ 已发布 | 见 [0.8.1 发行说明](docs/releases/v0.8.1.md) |
 | **M04** · [[M04-workbench-studios-and-editing]] | `0.9.0` | 基于 Storybook 先行设计推进单向滚动同步、悬浮大纲、工具栏重构、Front Matter/Mermaid/ECharts/公式四类可视化工作室与编辑体验升级 | ✅ 已发布 | [[02-m04-workbench-studios-and-sync]] · [0.9.0 发行说明](docs/releases/v0.9.0.md) |
 | **M04 维护轮次** | `0.9.1` | 修复悬浮水滴面板展开/收起动画在 macOS Retina 屏的渲染卡顿，并优化 CI/发版流门控与 E2E 并发效率 | ✅ 已发布 | 见 [0.9.1 发行说明](docs/releases/v0.9.1.md) |
+| **M04 维护轮次** | `0.9.2` | 修复编辑区滚动容器错位导致的同步滚动失效及末尾标题锚点底端截断缺陷，并补齐单测与真实滚轮 E2E 回归守护 | ✅ 已发布 | [PR #51](https://github.com/TidaltoLabs/MorphDoc/pull/51) · [0.9.2 发行说明](docs/releases/v0.9.2.md) |
 | 首个稳定大版本 | `1.0.0` | 达成正式对外稳定接口与全端能力完备基线 | ⏳ 待规划 | — |
 
 状态图例：`⏳ 待规划 / 待开工` · `🔄 进行中` · `✅ 已验收 / 已发布` · `⛔ 阻塞`
@@ -69,3 +70,4 @@ related:
 | 2026-12-15 | 启动 `M04`（绑定 `0.9.0`），落盘 `[[02-m04-workbench-studios-and-sync]]` 与 `[[A2-isomorphic-ui-shell]]` `draft-v3`（`C23`–`C27`） |
 | 2026-12-16 | `M04` 验收封箱并正式发布 `0.9.0`（PR #46 14 项跨三平台检查与 Release 演练全过，全包覆盖率锁入 >= 76% 门槛） |
 | 2026-12-17 | 签发 `M04` 维护版 `0.9.1`（`FloatingDropletPanel` 纯 GPU 合成层动画重构、CI/E2E 变更门控与双并发提速） |
+| 2026-12-18 | 签发 `M04` 维护版 `0.9.2`（修复编辑区与预览区同步滚动容器高度链错位、末尾锚点底端截断与状态更新器副作用，并补齐真实滚轮 E2E 守护） |
