@@ -9,6 +9,13 @@ GitHub Release 页面正文的基础；构建产物、校验和及详细验收�
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-18
+
+### 修复
+
+- 修复编辑与预览同步滚动失效及底端截断问题 ([#51](https://github.com/TidaltoLabs/MorphDoc/pull/51))
+
+
 ## [0.9.1] - 2026-12-17
 
 ### 性能优化
