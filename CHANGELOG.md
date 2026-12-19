@@ -9,6 +9,13 @@ GitHub Release 页面正文的基础；构建产物、校验和及详细验收�
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-12-19
+
+### 变更
+
+- 升级 markdown-kit 与 morphdoc-server 至 0.8.2 并收编重复代码 ([#53](https://github.com/TidaltoLabs/MorphDoc/pull/53))
+
+
 ## [0.9.2] - 2026-12-18
 
 ### 修复

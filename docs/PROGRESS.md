@@ -2,12 +2,17 @@
 title: 墨呈实时进度与交接日志
 type: progress
 status: active
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # 墨呈进度
 
-最后更新：2026-12-18
+最后更新：2026-12-19
+
+## v0.9.3 维护版发布：升级 `markdown-kit@0.8.2` / `morphdoc-server@0.8.2` 与全栈瘦身收编（2026-12-19）
+
+- **依赖基座锁步与重复代码收编（PR [#53](https://github.com/TidaltoLabs/MorphDoc/pull/53)）**：全部 6 份 `package.json` 的 `@tidaltolabs/*` 精确锁定至 `"0.8.2"`，Web 容器基座切换至 `ghcr.io/tidaltolabs/morphdoc-server:0.8.2-full`；删除 `packages/ui/src/shell/studio/` 与 `apps/web/src/` 下共 7 份重复纯协议源文件，精简 `markdown-editor-commands.ts`、`engine-client.ts` 与 `packages/application` 全部运行时包装（净删减 4,223 行）；同步对齐 `AssetExportDialog` 5 档预设、补充 `ui`/`web`/`web-server` 真实分支单测，Storybook 实现彻底零 `zod`（模块数 `276 -> 139`，`iframe-*.js` 减少 `101.54 kB / 29.32 kB gzip`）。PR #53 全部 15/15 项跨三平台检查通过（含 Linux 7 张视觉基线）。
+- **发版定稿与门禁验证**：完成 `0.9.3` 版本标定、[v0.9.3 发行说明](releases/v0.9.3.md)、[CHANGELOG.md](../CHANGELOG.md)、[ROADMAP.md](../ROADMAP.md) 与 [发行说明索引](releases/README.md) 更新，执行 `node scripts/version.mjs check --tag v0.9.3 --release`、`pnpm run docs:check` 与 `pnpm run ci:local` 验证，并在 `release/v0.9.3` 分支执行 Release 演练后合入 `main` 与发布 `v0.9.3` 标签。
 
 ## v0.9.2 维护版发布：编辑与预览同步滚动修复与底端锚点校准（2026-12-18）
 
