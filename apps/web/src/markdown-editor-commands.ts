@@ -11,6 +11,30 @@ import {
 } from "@codemirror/commands";
 import { EditorView, type KeyBinding } from "@codemirror/view";
 
+import {
+  createMarkdownCodeBlock as createSourceMarkdownCodeBlock,
+  createMarkdownImage,
+  createMarkdownLink,
+  createMarkdownTable,
+  formatMarkdownBlockInsertion,
+  setMarkdownHeading,
+  toggleMarkdownLinePrefix,
+  wrapMarkdownSelection,
+  type MarkdownLinePrefix,
+  type MarkdownTextEdit
+} from "@tidaltolabs/markdown-document/source";
+
+export {
+  createMarkdownImage,
+  createMarkdownLink,
+  createMarkdownTable,
+  setMarkdownHeading,
+  toggleMarkdownLinePrefix,
+  wrapMarkdownSelection,
+  type MarkdownLinePrefix,
+  type MarkdownTextEdit
+};
+
 export type MarkdownEditorCommandGroup =
   | "history"
   | "text"
@@ -35,71 +59,11 @@ export interface MarkdownEditorCommand {
   ) => void | Promise<void>;
 }
 
-export interface MarkdownTextEdit {
-  insert: string;
-  selectionFrom: number;
-  selectionTo: number;
-}
-
 type SelectionEditor = (
   selectedText: string,
   range: SelectionRange,
   state: EditorState
 ) => MarkdownTextEdit;
-
-export function wrapMarkdownSelection(
-  selectedText: string,
-  prefix: string,
-  suffix = prefix,
-  placeholder = "文本"
-): MarkdownTextEdit {
-  if (
-    selectedText.length >= prefix.length + suffix.length &&
-    selectedText.startsWith(prefix) &&
-    selectedText.endsWith(suffix)
-  ) {
-    const insert = selectedText.slice(
-      prefix.length,
-      selectedText.length - suffix.length
-    );
-    return {
-      insert,
-      selectionFrom: 0,
-      selectionTo: insert.length
-    };
-  }
-
-  const content = selectedText || placeholder;
-  return {
-    insert: `${prefix}${content}${suffix}`,
-    selectionFrom: prefix.length,
-    selectionTo: prefix.length + content.length
-  };
-}
-
-function mapNonBlankLines(
-  text: string,
-  mapper: (line: string, index: number) => string
-) {
-  let contentLineIndex = 0;
-  return text
-    .split("\n")
-    .map((line) => {
-      if (!line.trim()) {
-        return line;
-      }
-      const mapped = mapper(line, contentLineIndex);
-      contentLineIndex += 1;
-      return mapped;
-    })
-    .join("\n");
-}
-
-export type MarkdownLinePrefix =
-  | "quote"
-  | "unordered-list"
-  | "ordered-list"
-  | "task-list";
 
 const linePrefixPatterns: Record<MarkdownLinePrefix, RegExp> = {
   quote: /^>\s?/u,
@@ -107,86 +71,6 @@ const linePrefixPatterns: Record<MarkdownLinePrefix, RegExp> = {
   "ordered-list": /^\d+[.)]\s+/u,
   "task-list": /^[-*+]\s+\[[ xX]\]\s+/u
 };
-
-export function toggleMarkdownLinePrefix(
-  text: string,
-  kind: MarkdownLinePrefix
-) {
-  const pattern = linePrefixPatterns[kind];
-  const nonBlankLines = text
-    .split("\n")
-    .filter((line) => line.trim());
-  const shouldRemove =
-    nonBlankLines.length > 0 &&
-    nonBlankLines.every((line) => pattern.test(line));
-
-  return mapNonBlankLines(text, (line, index) => {
-    if (shouldRemove) {
-      return line.replace(pattern, "");
-    }
-    if (kind === "quote") {
-      return `> ${line.replace(linePrefixPatterns.quote, "")}`;
-    }
-    if (kind === "ordered-list") {
-      return `${index + 1}. ${line.replace(
-        /^(?:[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)/u,
-        ""
-      )}`;
-    }
-    if (kind === "task-list") {
-      return `- [ ] ${line.replace(
-        /^(?:[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)/u,
-        ""
-      )}`;
-    }
-    return `- ${line.replace(
-      /^(?:[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)/u,
-      ""
-    )}`;
-  });
-}
-
-export function setMarkdownHeading(text: string, level: number) {
-  const prefix = level > 0 ? `${"#".repeat(level)} ` : "";
-  return mapNonBlankLines(
-    text,
-    (line) => `${prefix}${line.replace(/^#{1,6}\s+/u, "")}`
-  );
-}
-
-export function createMarkdownTable(
-  columnCount: number,
-  rowCount: number
-): MarkdownTextEdit {
-  const columns = Math.trunc(columnCount);
-  const rows = Math.trunc(rowCount);
-  if (columns < 1 || columns > 10 || rows < 2 || rows > 10) {
-    throw new RangeError("表格尺寸必须为 1～10 列、2～10 行");
-  }
-
-  const headerCells = Array.from(
-    { length: columns },
-    (_, index) => `列 ${index + 1}`
-  );
-  const separatorCells = Array.from(
-    { length: columns },
-    () => "---"
-  );
-  const contentRow = `| ${Array.from(
-    { length: columns },
-    () => "内容"
-  ).join(" | ")} |`;
-  const insert = [
-    `| ${headerCells.join(" | ")} |`,
-    `| ${separatorCells.join(" | ")} |`,
-    ...Array.from({ length: rows - 1 }, () => contentRow)
-  ].join("\n");
-  return {
-    insert,
-    selectionFrom: 2,
-    selectionTo: 5
-  };
-}
 
 function replaceSelections(
   view: EditorView,
@@ -252,24 +136,7 @@ function insertMarkdownBlock(
   const before =
     range && state ? state.sliceDoc(0, range.from) : "";
   const after = range && state ? state.sliceDoc(range.to) : "";
-  const leading =
-    !before || before.endsWith("\n\n")
-      ? ""
-      : before.endsWith("\n")
-        ? "\n"
-        : "\n\n";
-  const trailing =
-    !after || after.startsWith("\n\n")
-      ? ""
-      : after.startsWith("\n")
-        ? "\n"
-        : "\n\n";
-  const insert = `${leading}${block}${trailing}`;
-  return {
-    insert,
-    selectionFrom: leading.length,
-    selectionTo: leading.length + block.length
-  };
+  return formatMarkdownBlockInsertion(block, before, after);
 }
 
 export function insertMarkdownTable(
@@ -293,36 +160,19 @@ export function insertMarkdownTable(
 }
 
 /**
- * 构造独立围栏代码块编辑，自动保证块前后空行分隔；若已选中完整围栏块则还原为纯内容。
- *
- * @param selectedText 当前选中文本
- * @param range 可选：当前选区范围
- * @param state 可选：编辑器状态
- * @returns 替换文本与目标选区偏移
+ * 构造独立围栏代码块编辑，委派至 `@tidaltolabs/markdown-document/source`。
  */
 export function createMarkdownCodeBlock(
   selectedText: string,
   range?: SelectionRange,
   state?: EditorState
 ): MarkdownTextEdit {
-  const fencedMatch = selectedText.match(/^```[^\n]*\n([\s\S]*?)\n```$/u);
-  if (fencedMatch) {
-    const unwrapped = fencedMatch[1] ?? "";
-    return {
-      insert: unwrapped,
-      selectionFrom: 0,
-      selectionTo: unwrapped.length
-    };
-  }
-
-  const innerContent = selectedText || "代码";
-  const fenced = `\`\`\`\n${innerContent}\n\`\`\``;
-  const block = insertMarkdownBlock(fenced, range, state);
-  return {
-    insert: block.insert,
-    selectionFrom: block.selectionFrom + 4,
-    selectionTo: block.selectionFrom + 4 + innerContent.length
-  };
+  const before = range && state ? state.sliceDoc(0, range.from) : undefined;
+  const after = range && state ? state.sliceDoc(range.to) : undefined;
+  return createSourceMarkdownCodeBlock(selectedText, {
+    ...(before !== undefined ? { before } : {}),
+    ...(after !== undefined ? { after } : {})
+  });
 }
 
 function createInlineCommand(
@@ -369,36 +219,6 @@ function createLineCommand(
       editSelectedLines(view, (text) =>
         toggleMarkdownLinePrefix(text, kind)
       )
-  };
-}
-
-export function createMarkdownLink(selectedText: string): MarkdownTextEdit {
-  const trimmed = selectedText.trim();
-  const isUrl = /^https?:\/\/\S+$/iu.test(trimmed);
-  if (isUrl) {
-    const label = "链接描述";
-    return {
-      insert: `[${label}](${trimmed})`,
-      selectionFrom: 1,
-      selectionTo: 1 + label.length
-    };
-  }
-  const label = selectedText || "链接文本";
-  const urlPlaceholder = "https://example.com";
-  return {
-    insert: `[${label}](${urlPlaceholder})`,
-    selectionFrom: label.length + 3,
-    selectionTo: label.length + 3 + urlPlaceholder.length
-  };
-}
-
-export function createMarkdownImage(selectedText: string): MarkdownTextEdit {
-  const alt = selectedText || "图片描述";
-  const urlPlaceholder = "./assets/image.png";
-  return {
-    insert: `![${alt}](${urlPlaceholder})`,
-    selectionFrom: alt.length + 4,
-    selectionTo: alt.length + 4 + urlPlaceholder.length
   };
 }
 

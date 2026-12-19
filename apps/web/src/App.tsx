@@ -91,12 +91,12 @@ import { usePastedImageResources } from "./hooks/usePastedImageResources";
 import { usePreviewMediaExport } from "./hooks/usePreviewMediaExport";
 import { usePreviewOutlineAndSync } from "./hooks/usePreviewOutlineAndSync";
 import { useVisualBlockStudio } from "./hooks/useVisualBlockStudio";
-import { extractMarkdownHeadings } from "./scroll-sync";
+import { extractMarkdownHeadings } from "@tidaltolabs/markdown-document/source";
 import {
   computeMarkdownStats,
   extractEditableBlocks,
   toEditorFenceBlockItems
-} from "./markdown-fences";
+} from "@tidaltolabs/markdown-document/source";
 import { StudioLivePreview } from "./studio-preview-renderer";
 import {
   loadPreviewZoom,
@@ -618,13 +618,13 @@ export function App() {
 
   useEffect(() => {
     let active = true;
-    void import("@tidaltolabs/markdown-echarts").then(
-      ({ listThemes }) => {
+    void import("@tidaltolabs/markdown-echarts/studio").then(
+      ({ listCoreThemes }) => {
         if (!active) {
           return;
         }
         setEchartsThemes(
-          listThemes()
+          listCoreThemes()
             .filter(({ name }) => name !== "document")
             .map(({ name, label }) => ({ id: name, label }))
         );

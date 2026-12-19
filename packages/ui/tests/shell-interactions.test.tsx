@@ -6,12 +6,14 @@ import {
   ExportSettingsDrawer,
   HostPlatformProvider,
   PopoverMenu,
+  PrintDialog,
   Select,
+  VisualBlockStudioDialog,
   WorkspaceShell,
   defaultUiExportSettings
 } from "../src/index";
 import { FrontMatterStudioForm } from "../src/shell/studio/FrontMatterStudioForm";
-import { buildSampleFrontMatter } from "../src/shell/studio/front-matter-yaml";
+import { buildSampleFrontMatter } from "@tidaltolabs/markdown-document/front-matter";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
   true;
@@ -427,5 +429,479 @@ describe("MorphDoc UI 壳层与交互组件补充回归", () => {
       );
       resizer!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
     });
+  });
+
+  it("ExportSettingsDrawer 三页签全部控件支持切换与参数回写", () => {
+    const onChange = vi.fn();
+    const onResetMarginsToTheme = vi.fn();
+    const onResetDecorationsToTheme = vi.fn();
+
+    const renderDrawer = (settings = defaultUiExportSettings) => {
+      act(() => {
+        root.render(
+          <HostPlatformProvider platform="web">
+            <ExportSettingsDrawer
+              open
+              value={settings}
+              themeName="Slate"
+              onChange={onChange}
+              onReset={vi.fn()}
+              onResetMarginsToTheme={onResetMarginsToTheme}
+              onResetDecorationsToTheme={onResetDecorationsToTheme}
+              onClose={vi.fn()}
+            />
+          </HostPlatformProvider>
+        );
+      });
+    };
+
+    const current = defaultUiExportSettings;
+    renderDrawer({
+      ...current,
+      marginMode: "custom",
+      pageDecorationsMode: "custom",
+      header: { ...current.header, enabled: true },
+      footer: { ...current.footer, enabled: true, format: "custom" }
+    });
+
+    // 纸张与边距页签：切换横向方向、点击紧凑宽栏预设、编辑数值边距并触发恢复主题推荐
+    const landscapeBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "横向"
+    );
+    act(() => landscapeBtn?.click());
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ orientation: "landscape" })
+    );
+
+    const narrowBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "紧凑宽栏"
+    );
+    act(() => narrowBtn?.click());
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        marginMode: "custom",
+        margins: { top: "14mm", right: "14mm", bottom: "14mm", left: "14mm" }
+      })
+    );
+
+    const resetMarginBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "恢复主题推荐边距"
+    );
+    act(() => resetMarginBtn?.click());
+    expect(onResetMarginsToTheme).toHaveBeenCalledTimes(1);
+
+    const numberInputs = Array.from(
+      container.querySelectorAll<HTMLInputElement>('input[type="number"], input[inputmode="decimal"]')
+    );
+    for (const input of numberInputs) {
+      act(() => {
+        changeInputValue(input, "18");
+        input.dispatchEvent(new FocusEvent("blur", { bubbles: true }));
+      });
+    }
+    const followThemeMarginBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "跟随主题"
+    );
+    act(() => followThemeMarginBtn?.click());
+
+    // 页眉与页脚页签：切换开关、编辑文本字段与恢复推荐
+    const hfTab = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find(
+      (b) => b.textContent?.trim() === "页眉与页脚"
+    );
+    act(() => hfTab?.click());
+
+    const resetDecoBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "恢复主题推荐"
+    );
+    act(() => resetDecoBtn?.click());
+    expect(onResetDecorationsToTheme).toHaveBeenCalledTimes(1);
+
+    const textInputs = Array.from(container.querySelectorAll<HTMLInputElement>('input[type="text"]'));
+    for (const input of textInputs) {
+      act(() => changeInputValue(input, "测试内容"));
+    }
+    const checkboxes = Array.from(
+      container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')
+    );
+    for (const cb of checkboxes) {
+      act(() => cb.click());
+    }
+
+    // 图表与渲染页签：切换 Mermaid 布局、字体预设与 ECharts PNG 输出
+    const diagTab = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find(
+      (b) => b.textContent?.trim() === "图表与渲染"
+    );
+    act(() => diagTab?.click());
+
+    const elkBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "ELK"
+    );
+    act(() => elkBtn?.click());
+    const fontPresetBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "思源黑体"
+    );
+    act(() => fontPresetBtn?.click());
+    const pngBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "高清 PNG"
+    );
+    act(() => pngBtn?.click());
+    const mermaidFontInput = container.querySelector<HTMLInputElement>(
+      'input[aria-label="Mermaid 图表字体"]'
+    );
+    if (mermaidFontInput) {
+      act(() => changeInputValue(mermaidFontInput, "Noto Sans SC"));
+    }
+    expect(onChange).toHaveBeenCalled();
+  });
+
+  it("VisualBlockStudioDialog 四类工作室与 EChartsQuickBar 完整交互提交", () => {
+    const onApply = vi.fn();
+    const onClose = vi.fn();
+    const onCopyPreviewImage = vi.fn();
+    const onExportPreviewImage = vi.fn();
+
+    // ECharts 工作室交互
+    act(() => {
+      root.render(
+        <HostPlatformProvider platform="web">
+          <VisualBlockStudioDialog
+            open
+            kind="echarts"
+            sessionKey="echarts-1"
+            onCopyPreviewImage={onCopyPreviewImage}
+            onExportPreviewImage={onExportPreviewImage}
+            onApply={onApply}
+            onClose={onClose}
+          />
+        </HostPlatformProvider>
+      );
+    });
+
+    const titleInput = container.querySelector<HTMLInputElement>('input[aria-label="图表主标题"]');
+    const captionInput = container.querySelector<HTMLInputElement>('input[aria-label="文档图注"]');
+    const xAxisInput = container.querySelector<HTMLInputElement>('input[aria-label="X 轴名称单位"]');
+    const yAxisInput = container.querySelector<HTMLInputElement>('input[aria-label="主 Y 轴名称单位"]');
+    act(() => {
+      if (titleInput) changeInputValue(titleInput, "年度趋势");
+      if (captionInput) changeInputValue(captionInput, "图 1 · 趋势");
+      if (xAxisInput) changeInputValue(xAxisInput, "季度");
+      if (yAxisInput) changeInputValue(yAxisInput, "万元");
+    });
+
+    const dualBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "双 Y 轴"
+    );
+    const labelBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "数值标签"
+    );
+    const appendBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.includes("添加系列")
+    );
+    const legendPosBtn = container.querySelector<HTMLButtonElement>('button[aria-label="图例位置：下"]');
+    const copyImgBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.includes("复制图片")
+    );
+    const exportImgBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.includes("导出图片")
+    );
+    act(() => {
+      dualBtn?.click();
+      labelBtn?.click();
+      appendBtn?.click();
+      legendPosBtn?.click();
+      copyImgBtn?.click();
+      exportImgBtn?.click();
+    });
+    expect(onCopyPreviewImage).toHaveBeenCalledTimes(1);
+    expect(onExportPreviewImage).toHaveBeenCalledTimes(1);
+
+    const rightYInput = container.querySelector<HTMLInputElement>('input[aria-label="右 Y 轴名称单位"]');
+    if (rightYInput) {
+      act(() => changeInputValue(rightYInput, "增速(%)"));
+    }
+
+    // Front Matter 工作室双向页签切换与示例填充/清空
+    act(() => {
+      root.render(
+        <HostPlatformProvider platform="web">
+          <VisualBlockStudioDialog
+            open
+            kind="front-matter"
+            sessionKey="fm-1"
+            onApply={onApply}
+            onClose={onClose}
+          />
+        </HostPlatformProvider>
+      );
+    });
+    const fillSampleBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "填入示例封面"
+    );
+    const clearBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "清空字段"
+    );
+    const yamlTabBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "YAML 源码"
+    );
+    const formTabBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "表单视图"
+    );
+    act(() => {
+      fillSampleBtn?.click();
+      yamlTabBtn?.click();
+      formTabBtn?.click();
+      clearBtn?.click();
+    });
+
+    // Mermaid 工作室切换方向、ELK 与插入图元
+    act(() => {
+      root.render(
+        <HostPlatformProvider platform="web">
+          <VisualBlockStudioDialog
+            open
+            kind="mermaid"
+            sessionKey="mm-1"
+            onApply={onApply}
+            onClose={onClose}
+          />
+        </HostPlatformProvider>
+      );
+    });
+    const tdBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "TD"
+    );
+    const elkModeBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.includes("ELK")
+    );
+    act(() => {
+      tdBtn?.click();
+      elkModeBtn?.click();
+    });
+    const snippetChip = container.querySelector<HTMLButtonElement>(
+      ".md-ui-studio-quickbar--mermaid .md-ui-chip"
+    );
+    act(() => snippetChip?.click());
+
+    // Math 工作室切换分组与插入公式片段并提交
+    act(() => {
+      root.render(
+        <HostPlatformProvider platform="web">
+          <VisualBlockStudioDialog
+            open
+            kind="math"
+            sessionKey="math-1"
+            onApply={onApply}
+            onClose={onClose}
+          />
+        </HostPlatformProvider>
+      );
+    });
+    const inlineBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.includes("行内公式")
+    );
+    act(() => inlineBtn?.click());
+    const applyBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.includes("插入") || b.textContent?.includes("应用")
+    );
+    act(() => applyBtn?.click());
+    expect(onApply).toHaveBeenCalled();
+  });
+
+  it("PrintDialog 支持切换份数、页码范围、色彩模式与双面打印并提交或取消", () => {
+    const onSubmit = vi.fn();
+    const onClose = vi.fn();
+    const onRefreshPrinters = vi.fn();
+    const onOpenLayoutSettings = vi.fn();
+
+    act(() => {
+      root.render(
+        <HostPlatformProvider platform="macos">
+          <PrintDialog
+            open
+            mode="desktop"
+            documentName="架构说明.md"
+            layoutSummary={{
+              paperFormat: "A4",
+              orientation: "portrait",
+              themeName: "Slate",
+              totalPages: 4
+            }}
+            thumbnails={[
+              { pageNumber: 1, imageUrl: "data:image/png;base64,a" },
+              { pageNumber: 2, imageUrl: "data:image/png;base64,b" },
+              { pageNumber: 3, imageUrl: "data:image/png;base64,c" },
+              { pageNumber: 4, imageUrl: "data:image/png;base64,d" }
+            ]}
+            printers={[
+              { name: "Office-Laser", displayName: "办公激光打印机", isDefault: true },
+              { name: "Home-Ink", displayName: "家用喷墨", isDefault: false }
+            ]}
+            onRefreshPrinters={onRefreshPrinters}
+            onOpenLayoutSettings={onOpenLayoutSettings}
+            onSubmit={onSubmit}
+            onClose={onClose}
+          />
+        </HostPlatformProvider>
+      );
+    });
+
+    const copiesInput = container.querySelector<HTMLInputElement>("#md-ui-print-copies")!;
+    act(() => changeInputValue(copiesInput, "2"));
+
+    const collateCheckbox = container.querySelector<HTMLInputElement>('input[type="checkbox"]');
+    act(() => collateCheckbox?.click());
+
+    const radios = Array.from(
+      container.querySelectorAll<HTMLInputElement>('input[name="md-ui-print-range-mode"]')
+    );
+    act(() => radios[1]?.click());
+
+    const fromInput = container.querySelector<HTMLInputElement>('input[aria-label="打印起始页"]');
+    const toInput = container.querySelector<HTMLInputElement>('input[aria-label="打印结束页"]');
+    act(() => {
+      fromInput?.dispatchEvent(new FocusEvent("focus", { bubbles: true }));
+      if (fromInput) changeInputValue(fromInput, "2");
+      toInput?.dispatchEvent(new FocusEvent("focus", { bubbles: true }));
+      if (toInput) changeInputValue(toInput, "3");
+    });
+
+    const monoBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "黑白灰度"
+    );
+    const colorBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "彩色"
+    );
+    act(() => {
+      monoBtn?.click();
+      colorBtn?.click();
+      monoBtn?.click();
+    });
+
+    const refreshBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "刷新"
+    );
+    act(() => refreshBtn?.click());
+    expect(onRefreshPrinters).toHaveBeenCalledTimes(1);
+
+    // 点击打印提交
+    const printBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "打印"
+    );
+    act(() => printBtn?.click());
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        deviceName: "Office-Laser",
+        copies: 2,
+        pageRangeMode: "range",
+        rangeFrom: 2,
+        rangeTo: 3,
+        colorMode: "monochrome"
+      })
+    );
+
+    // 切换至所选页模式并按 Escape 关闭
+    act(() => radios[2]?.click());
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
+    expect(onClose).toHaveBeenCalled();
+
+    // 点击取消关闭
+    const cancelBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "取消"
+    );
+    act(() => cancelBtn?.click());
+    expect(onClose).toHaveBeenCalledTimes(2);
+
+    // 切换至 Web 模式、加载态、错误态及空打印机分支
+    const onSaveAsPdf = vi.fn();
+    act(() => {
+      root.render(
+        <HostPlatformProvider platform="web">
+          <PrintDialog
+            open
+            mode="web"
+            documentName="网页打印.md"
+            layoutSummary={{
+              paperFormat: "A4",
+              orientation: "portrait",
+              themeName: "Slate",
+              totalPages: 2
+            }}
+            thumbnails={[]}
+            thumbnailsLoading
+            errorMessage="打印引擎繁忙"
+            onSaveAsPdf={onSaveAsPdf}
+            onOpenLayoutSettings={onOpenLayoutSettings}
+            onSubmit={onSubmit}
+            onClose={onClose}
+          />
+        </HostPlatformProvider>
+      );
+    });
+    const savePdfBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.includes("另存为 PDF")
+    );
+    const layoutBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.includes("去排版设置")
+    );
+    act(() => {
+      savePdfBtn?.click();
+      layoutBtn?.click();
+    });
+    expect(onSaveAsPdf).toHaveBeenCalledTimes(1);
+    expect(onOpenLayoutSettings).toHaveBeenCalledTimes(1);
+
+    // 无打印机态（Desktop）与 Esc 锁定保护（printing=true）
+    act(() => {
+      root.render(
+        <HostPlatformProvider platform="macos">
+          <PrintDialog
+            open
+            mode="desktop"
+            documentName="无设备.md"
+            layoutSummary={{
+              paperFormat: "A4",
+              orientation: "portrait",
+              themeName: "Slate",
+              totalPages: 1
+            }}
+            thumbnails={[{ pageNumber: 1, imageUrl: "data:image/png;base64,a" }]}
+            printers={[]}
+            printing
+            onSubmit={onSubmit}
+            onClose={onClose}
+          />
+        </HostPlatformProvider>
+      );
+    });
+    const beforeEsc = onClose.mock.calls.length;
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
+    expect(onClose).toHaveBeenCalledTimes(beforeEsc);
+
+    // open=false 分支
+    act(() => {
+      root.render(
+        <HostPlatformProvider platform="web">
+          <PrintDialog
+            open={false}
+            mode="web"
+            documentName="隐藏.md"
+            layoutSummary={{
+              paperFormat: "A4",
+              orientation: "portrait",
+              themeName: "Slate",
+              totalPages: 1
+            }}
+            thumbnails={[]}
+            onSubmit={onSubmit}
+            onClose={onClose}
+          />
+        </HostPlatformProvider>
+      );
+    });
+    expect(container.querySelector(".md-ui-print-dialog")).toBeNull();
   });
 });

@@ -14,10 +14,10 @@ import { SegmentedControl } from "../primitives/SegmentedControl";
 import { useModalLayer } from "../primitives/useModalLayer";
 import type { PreviewMediaKind } from "./PreviewMediaContextMenu";
 
-/** 高清图表与图片导出格式（对齐 `morphdoc-server@0.6.0` `AssetOutputFormat`）。 */
+/** 高清图表与图片导出格式（对齐 `morphdoc-server@0.8.2` `ASSET_OUTPUT_FORMATS`）。 */
 export type AssetExportFormat = "png" | "svg" | "webp" | "jpeg";
 
-/** 高清图表导出清晰度与版式预设（对齐 `morphdoc-server@0.6.0` `AssetPresetId`）。 */
+/** 高清图表导出清晰度与版式预设（对齐 `morphdoc-server@0.8.2` `ASSET_PRESET_IDS`）。 */
 export type AssetExportPresetId =
   | "im-card"
   | "hd"
@@ -37,7 +37,7 @@ export interface AssetExportPresetSpec {
   padding: number;
 }
 
-/** 5 档开箱清晰的导出预设清单（与 `morphdoc-server@0.6.0` `ASSET_RENDER_PRESETS` 语义同步）。 */
+/** 5 档开箱清晰的导出预设清单（数值与 `morphdoc-server@0.8.2` `ASSET_RENDER_PRESETS` 严格对齐）。 */
 export const ASSET_EXPORT_PRESETS: readonly AssetExportPresetSpec[] = [
   {
     id: "im-card",
@@ -53,7 +53,7 @@ export const ASSET_EXPORT_PRESETS: readonly AssetExportPresetSpec[] = [
     badge: "2x · 默认",
     description: "兼顾画质锐度与文件体积，日常文档插图首选",
     scale: 2,
-    padding: 24
+    padding: 16
   },
   {
     id: "slide-16x9",
@@ -61,7 +61,7 @@ export const ASSET_EXPORT_PRESETS: readonly AssetExportPresetSpec[] = [
     badge: "2x · 宽幅",
     description: "1920×1080 宽幅比例居中布局，适合 PPT / Keynote 幻灯片",
     scale: 2,
-    padding: 36
+    padding: 24
   },
   {
     id: "print-300dpi",
@@ -69,15 +69,15 @@ export const ASSET_EXPORT_PRESETS: readonly AssetExportPresetSpec[] = [
     badge: "3x · 高精",
     description: "三倍超采样像素密度，适合高分屏幕审阅与印刷排版",
     scale: 3,
-    padding: 32
+    padding: 20
   },
   {
     id: "uhd-4k",
     label: "4K 超清大图",
-    badge: "4x · 极清",
+    badge: "3x · 极清",
     description: "3840×2160 超高物理像素上限，适合大屏汇报与展板输出",
-    scale: 4,
-    padding: 40
+    scale: 3,
+    padding: 24
   }
 ];
 
@@ -100,7 +100,7 @@ export function createDefaultAssetExportOptions(
     preset: "hd",
     background: "white",
     scale: 2,
-    padding: 24,
+    padding: 16,
     quality: 92,
     fileName: "chart-export",
     ...overrides
@@ -141,7 +141,7 @@ function getDialogMediaIcon(kind: PreviewMediaKind) {
 }
 
 /**
- * 预览区与工作室共用的高清图片导出设置弹窗（对齐 `morphdoc-server@0.6.0` `AssetService` 契约）：
+ * 预览区与工作室共用的高清图片导出设置弹窗（对齐 `morphdoc-server@0.8.2` `AssetService` 契约）：
  * - 支持 `PNG` / `SVG` / `WebP` / `JPEG` 四种格式与 5 档清晰度预设；
  * - 选择 `JPEG` 时自动禁选透明底并安全回落至白底；
  * - 选择 `SVG` 时提示矢量无损缩放，免除多余像素倍率干扰；

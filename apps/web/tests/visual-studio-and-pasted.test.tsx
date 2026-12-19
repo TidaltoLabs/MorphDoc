@@ -3,7 +3,7 @@ import React, { useRef } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { extractEditableBlocks } from "../src/markdown-fences";
+import { extractEditableBlocks } from "@tidaltolabs/markdown-document/source";
 import { useVisualBlockStudio } from "../src/hooks/useVisualBlockStudio";
 import { usePastedImageResources } from "../src/hooks/usePastedImageResources";
 import { MAXIMUM_DOCUMENT_IMAGE_COUNT } from "../src/media-export";

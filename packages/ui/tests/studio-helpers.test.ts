@@ -11,7 +11,7 @@ import {
 import {
   buildSampleFrontMatter,
   createEmptyFrontMatterForm
-} from "../src/shell/studio/front-matter-yaml";
+} from "@tidaltolabs/markdown-document/front-matter";
 
 describe("ECharts YAML 工作室解析与改写覆盖回归", () => {
   it("inspectEChartsYaml 准确读取内置 6 套模板并识别直角坐标系与图例位置", () => {

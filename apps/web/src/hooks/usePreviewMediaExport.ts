@@ -11,7 +11,7 @@ import {
   renderMermaidAsset,
   resolveServerMermaidPreset
 } from "../application-backend";
-import type { ParsedEditableBlock } from "../markdown-fences";
+import type { ParsedEditableBlock } from "@tidaltolabs/markdown-document/source";
 import {
   copyPngBlobToClipboard,
   copyTextToClipboard,

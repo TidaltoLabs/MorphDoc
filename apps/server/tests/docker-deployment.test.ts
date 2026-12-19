@@ -43,19 +43,19 @@ describe("Docker 部署契约", () => {
     expect(dockerfile).toContain("COPY tsconfig.base.json product.json ./");
   });
 
-  it("基于 morphdoc-server 0.6.0 全功能官方基座镜像并校验 Pandoc 3.9.0.2", () => {
+  it("基于 morphdoc-server 0.8.2 全功能官方基座镜像并校验 Pandoc 3.9.0.2", () => {
     const dockerfile = readProjectFile("deploy/Dockerfile");
     const compose = readProjectFile("deploy/compose.yaml");
 
     expect(dockerfile).toContain(
-      "ARG ENGINE_BASE_IMAGE=ghcr.io/tidaltolabs/morphdoc-server:0.6.0-full"
+      "ARG ENGINE_BASE_IMAGE=ghcr.io/tidaltolabs/morphdoc-server:0.8.2-full"
     );
     expect(dockerfile).toContain("FROM ${ENGINE_BASE_IMAGE} AS runtime");
     expect(dockerfile).toContain(
       'test "$(pandoc --version | head -n 1)" = "pandoc 3.9.0.2"'
     );
     expect(compose).toContain(
-      "ENGINE_BASE_IMAGE: \"${MORPHDOC_ENGINE_BASE_IMAGE:-ghcr.io/tidaltolabs/morphdoc-server:0.6.0-full}\""
+      "ENGINE_BASE_IMAGE: \"${MORPHDOC_ENGINE_BASE_IMAGE:-ghcr.io/tidaltolabs/morphdoc-server:0.8.2-full}\""
     );
   });
 

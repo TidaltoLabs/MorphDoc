@@ -19,27 +19,27 @@ import {
   docxExportRequestSchema
 } from "@tidaltolabs/markdown-docx/config";
 import {
+  HIDE_COVER_EXTRA_CSS,
+  MAXIMUM_MARKDOWN_LENGTH
+} from "@tidaltolabs/markdown-document/node";
+import {
+  ASSET_OUTPUT_FORMATS,
+  ASSET_PRESET_IDS,
+  MERMAID_LAYOUT_MODES
+} from "@tidaltolabs/morphdoc-server/contracts";
+import {
   EngineRequestError,
   createMorphdocEngineClient,
   type EngineAssetRenderResult,
   type MorphdocEngineClient
 } from "./engine-client.js";
 
-const MAXIMUM_MARKDOWN_LENGTH = 1_500_000;
-const MAXIMUM_ASSET_SOURCE_LENGTH = 1_048_576;
-/** 隐藏支持封面主题封面页的受控额外 CSS，不接受客户端任意样式字符串 */
-export const HIDE_COVER_EXTRA_CSS =
-  '#write [data-semantic-region="cover"] { display: none !important; }';
+export { HIDE_COVER_EXTRA_CSS };
 
-const ALLOWED_ASSET_FORMATS = new Set(["png", "svg", "webp", "jpeg"]);
-const ALLOWED_ASSET_PRESETS = new Set([
-  "im-card",
-  "hd",
-  "slide-16x9",
-  "print-300dpi",
-  "uhd-4k"
-]);
-const ALLOWED_MERMAID_LAYOUTS = new Set(["auto", "dagre", "elk"]);
+const MAXIMUM_ASSET_SOURCE_LENGTH = 1_048_576;
+const ALLOWED_ASSET_FORMATS = new Set<string>(ASSET_OUTPUT_FORMATS);
+const ALLOWED_ASSET_PRESETS = new Set<string>(ASSET_PRESET_IDS);
+const ALLOWED_MERMAID_LAYOUTS = new Set<string>(MERMAID_LAYOUT_MODES);
 
 async function withClientAbort<T>(
   request: { raw: NodeJS.EventEmitter },
@@ -584,7 +584,7 @@ export function buildApp(options: BuildAppOptions = {}) {
     }
   );
 
-  // 注册 0.6.0 零浏览器静态校验代理（Mermaid / ECharts）
+  // 注册 0.8.2 零浏览器静态校验代理（Mermaid / ECharts）
   const registerAssetValidationRoute = (
     routePath: string,
     kind: "mermaid" | "echarts",
@@ -629,7 +629,7 @@ export function buildApp(options: BuildAppOptions = {}) {
     (body, signal) => engineClient.validateECharts(body, signal)
   );
 
-  // 注册 0.6.0 高清图表直出代理（Mermaid / ECharts）
+  // 注册 0.8.2 高清图表直出代理（Mermaid / ECharts）
   const registerAssetRenderRoute = (
     routePath: string,
     kind: "mermaid" | "echarts",

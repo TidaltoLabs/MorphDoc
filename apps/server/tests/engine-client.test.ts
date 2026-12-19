@@ -285,7 +285,7 @@ describe("MorphdocEngineClient", () => {
     await expect(client.getThemeCss("typora-like")).resolves.toBe(cssText);
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
-      "http://127.0.0.1:3000/api/v1/themes/typora-like/css?assetPrefix=/api",
+      "http://127.0.0.1:3000/api/v1/themes/typora-like/css?assetPrefix=%2Fapi",
       expect.any(Object)
     );
     await expect(client.getThemeCss("missing")).resolves.toBeUndefined();
@@ -610,7 +610,7 @@ describe("MorphdocEngineClient", () => {
       .fn<typeof fetch>()
       .mockResolvedValueOnce(
         new Response(
-          JSON.stringify({ message: "Unauthorized", details: { reason: "bad-key" } }),
+          JSON.stringify({ message: "Unauthorized", details: ["reason: bad-key"] }),
           { status: 401 }
         )
       )
@@ -619,7 +619,7 @@ describe("MorphdocEngineClient", () => {
           JSON.stringify({
             error: "SYNTAX_ERR",
             message: "语法错",
-            details: [{ line: 3 }]
+            details: ["line 3: 语法错误"]
           }),
           { status: 400 }
         )
@@ -638,13 +638,62 @@ describe("MorphdocEngineClient", () => {
     ).rejects.toMatchObject({
       statusCode: 502,
       code: "ENGINE_AUTH_FAILED",
-      details: { reason: "bad-key" }
+      details: ["reason: bad-key"]
     });
 
     await expect(client.validateMermaid({ code: "bad" })).rejects.toMatchObject({
       statusCode: 400,
       code: "SYNTAX_ERR",
-      details: [{ line: 3 }]
+      details: ["line 3: 语法错误"]
+    });
+  });
+
+  it("覆盖 warmup 非 2xx、能力缺省、字体包 404 及 DOCX 超时与取消映射", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response("down", { status: 503 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 200 }))
+      .mockResolvedValueOnce(new Response("not found", { status: 404 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 504 }))
+      .mockRejectedValueOnce(new DOMException("Aborted", "AbortError"));
+
+    const client = createMorphdocEngineClient({
+      engineUrl: "http://127.0.0.1:3000",
+      fetchImpl: fetchMock
+    });
+
+    await expect(client.warmup?.()).rejects.toThrow("HTTP 503");
+    await expect(client.getDocxCapability()).resolves.toMatchObject({
+      format: "docx",
+      status: "not-found",
+      expectedVersion: DOCX_PANDOC_VERSION
+    });
+    await expect(
+      client.getFontPackAsset("demo", "1.0.0", "missing")
+    ).resolves.toBeUndefined();
+    await expect(
+      client.generateDocx({
+        markdown: "# 测试",
+        exportConfig: defaultExportConfig
+      })
+    ).rejects.toMatchObject({
+      statusCode: 504,
+      code: "DOCX_RENDER_TIMEOUT"
+    });
+
+    const controller = new AbortController();
+    controller.abort(new Error("aborted"));
+    await expect(
+      client.generateDocx(
+        {
+          markdown: "# 测试",
+          exportConfig: defaultExportConfig
+        },
+        controller.signal
+      )
+    ).rejects.toMatchObject({
+      statusCode: 499,
+      code: "DOCX_RENDER_ABORTED"
     });
   });
 });

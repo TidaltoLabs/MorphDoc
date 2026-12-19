@@ -12,7 +12,7 @@ import {
   getSyncedScrollTop,
   type MarkdownHeadingAnchor,
   type ScrollAnchorPair
-} from "../scroll-sync";
+} from "@tidaltolabs/markdown-document/source";
 
 export type OutlinePreviewMode = "quick" | "continuous" | "precise";
 

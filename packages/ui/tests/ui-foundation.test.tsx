@@ -1304,11 +1304,11 @@ describe("@tidaltolabs/morphdoc-ui 设计系统基础测试", () => {
     const withMoreSeries = appendEChartsSampleSeries(updated);
     expect(inspectEChartsYaml(withMoreSeries).seriesCount).toBe(2);
 
-    expect(detectMermaidDiagramType("sequenceDiagram\n  A->>B: hi")).toBe("sequence");
-    expect(detectMermaidDiagramType("classDiagram\n  class A")).toBe("class");
-    expect(detectMermaidDiagramType("stateDiagram-v2\n  [*] --> A")).toBe("state");
+    expect(detectMermaidDiagramType("sequenceDiagram\n  A->>B: hi")).toBe("sequenceDiagram");
+    expect(detectMermaidDiagramType("classDiagram\n  class A")).toBe("classDiagram");
+    expect(detectMermaidDiagramType("stateDiagram-v2\n  [*] --> A")).toBe("stateDiagram-v2");
     expect(detectMermaidDiagramType("gantt\n  title X")).toBe("gantt");
-    expect(detectMermaidDiagramType("erDiagram\n  A ||--o{ B : x")).toBe("er");
+    expect(detectMermaidDiagramType("erDiagram\n  A ||--o{ B : x")).toBe("erDiagram");
     const flipped = setMermaidFlowchartDirection("flowchart LR\n  A --> B", "TD");
     expect(flipped).toContain("flowchart TD");
 
@@ -2036,7 +2036,7 @@ describe("@tidaltolabs/morphdoc-ui 设计系统基础测试", () => {
         preset: "print-300dpi",
         background: "white",
         scale: 3,
-        padding: 32,
+        padding: 20,
         fileName: "arch-flow"
       })
     );

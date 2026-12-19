@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { createEmptyFrontMatterForm } from "@tidaltolabs/morphdoc-ui";
-import { extractEditableBlocks } from "../src/markdown-fences";
 import {
+  extractEditableBlocks,
   findEditableBlockAtOffset,
   formatStudioApplySnippet,
   resolveStudioWritebackEdit
-} from "../src/studio-writeback";
+} from "@tidaltolabs/markdown-document/source";
 
 describe("可视化工作室源码定位与单一事实源写回", () => {
   it("按类型格式化 Front Matter、Mermaid、ECharts 与行内/块级公式片段", () => {

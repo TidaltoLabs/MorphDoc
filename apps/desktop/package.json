@@ -30,8 +30,8 @@
     "verify:docx-theme-styles": "electron scripts/verify-docx-theme-styles.cjs"
   },
   "devDependencies": {
-    "@tidaltolabs/markdown-document": "0.6.0",
-    "@tidaltolabs/markdown-docx": "0.6.0",
+    "@tidaltolabs/markdown-document": "0.8.2",
+    "@tidaltolabs/markdown-docx": "0.8.2",
     "@tidaltolabs/morphdoc-application": "workspace:*",
     "@types/node": "^24.10.1",
     "electron": "43.2.0",
@@ -43,6 +43,6 @@
     "wait-on": "^9.0.1"
   },
   "dependencies": {
-    "@tidaltolabs/paging-pdf": "0.6.0"
+    "@tidaltolabs/paging-engine": "0.8.2"
   }
 }

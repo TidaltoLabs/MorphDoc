@@ -8,6 +8,7 @@ import {
 import {
   getThemeCss,
   listThemes,
+  normalizeAssetValidationResponse,
   renderEChartsAsset,
   renderMarkdownDocument,
   renderMermaidAsset,
@@ -271,5 +272,57 @@ describe("应用后端适配器", () => {
       String((fetcher.mock.calls[0] as unknown as [string, RequestInit])[1].body)
     ) as { theme?: string };
     expect(sentBody.theme).toBe("aurora-glass");
+  });
+
+  it("normalizeAssetValidationResponse 归一化非对象输入与错误去重合并，且兼容全部预设别名", async () => {
+    expect(normalizeAssetValidationResponse(null)).toEqual({
+      valid: false,
+      errors: [],
+      warnings: []
+    });
+    expect(
+      normalizeAssetValidationResponse({
+        valid: false,
+        error: "语法错误",
+        errors: ["语法错误", "  缺失节点  ", 123],
+        warnings: ["提示 1", "   "],
+        diagramType: "  flowchart  ",
+        layout: "  elk  ",
+        seriesTypes: ["bar", "line", ""]
+      })
+    ).toEqual({
+      valid: false,
+      errors: ["语法错误", "缺失节点"],
+      warnings: ["提示 1"],
+      diagramType: "flowchart",
+      layout: "elk",
+      seriesTypes: ["bar", "line"]
+    });
+
+    expect(resolveServerMermaidPreset("light")).toBe("aurora-glass");
+    expect(resolveServerMermaidPreset("forest")).toBe("editorial");
+    expect(resolveServerMermaidPreset("midnight-glass")).toBe("midnight-glass");
+
+    // 覆盖 Web 端静态校验请求与失败分支及主题封面判断边界
+    vi.stubGlobal("window", {});
+    expect(themeSupportsCover(undefined)).toBe(false);
+    expect(themeSupportsCover({ compatibleProfiles: ["general"], defaultCover: true })).toBe(true);
+    expect(themeSupportsCover({ compatibleProfiles: ["project-report"] })).toBe(true);
+
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ valid: true, diagramType: "flowchart" }), { status: 200 })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ message: "ECharts 异常" }), { status: 400 })
+      );
+    vi.stubGlobal("fetch", fetcher);
+
+    await expect(validateMermaidCode({ code: "flowchart LR\nA-->B" })).resolves.toMatchObject({
+      valid: true,
+      diagramType: "flowchart"
+    });
+    await expect(validateEChartsYaml({ yaml: "bad" })).rejects.toThrow("ECharts 异常");
   });
 });

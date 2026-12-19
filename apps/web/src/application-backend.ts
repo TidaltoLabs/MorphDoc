@@ -6,6 +6,7 @@ import type {
   RenderedMarkdownDocument
 } from "@tidaltolabs/markdown-document/config";
 import type { ThemeCategory } from "@tidaltolabs/markdown-docx/config";
+import { listMermaidPresetMetadata } from "@tidaltolabs/markdown-mermaid/studio";
 
 export interface ThemeSummary {
   id: string;
@@ -194,8 +195,8 @@ function extractStringList(raw: unknown): string[] {
 }
 
 /**
- * 将 `morphdoc-server@0.6.0` 图表校验接口返回体归一化为统一结构：
- * 0.6.0 服务端返回 `{ valid, diagramType/layout/seriesTypes, error? }`，并不保证附带 `errors`/`warnings` 数组。
+ * 将 `morphdoc-server@0.8.2` 图表校验接口返回体归一化为统一结构：
+ * 兼容 `{ valid, diagramType/layout/seriesTypes, error? }` 与可选 `errors`/`warnings` 数组。
  */
 export function normalizeAssetValidationResponse(
   raw: unknown
@@ -353,22 +354,19 @@ async function postRenderAssetEndpoint(
   };
 }
 
-/** 服务端 `morphdoc-server@0.6.0` 允许的 Mermaid 主题预设白名单 */
+/** 服务端 `morphdoc-server@0.8.2` 允许的 Mermaid 主题预设白名单（由 `@tidaltolabs/markdown-mermaid/studio` 派生） */
 export type ServerMermaidPreset =
   | "midnight-glass"
   | "editorial"
   | "print"
   | "aurora-glass";
 
-const VALID_SERVER_MERMAID_PRESETS = new Set<ServerMermaidPreset>([
-  "midnight-glass",
-  "editorial",
-  "print",
-  "aurora-glass"
-]);
+const VALID_SERVER_MERMAID_PRESETS = new Set<string>(
+  listMermaidPresetMetadata().map((item) => item.name)
+);
 
 /**
- * 将客户端或主题清单中的 Mermaid 主题名规范化为 `morphdoc-server@0.6.0` 接受的预设枚举。
+ * 将客户端或主题清单中的 Mermaid 主题名规范化为 `morphdoc-server@0.8.2` 接受的预设枚举。
  * 例：`"default" -> "aurora-glass"`、`"dark" -> "midnight-glass"`、`"neutral" -> "editorial"`。
  */
 export function resolveServerMermaidPreset(theme?: string): ServerMermaidPreset {
@@ -382,14 +380,14 @@ export function resolveServerMermaidPreset(theme?: string): ServerMermaidPreset 
   if (normalized === "neutral" || normalized === "forest") {
     return "editorial";
   }
-  if (VALID_SERVER_MERMAID_PRESETS.has(normalized as ServerMermaidPreset)) {
+  if (VALID_SERVER_MERMAID_PRESETS.has(normalized)) {
     return normalized as ServerMermaidPreset;
   }
   return "aurora-glass";
 }
 
 /**
- * 调用 `morphdoc-server@0.6.0` 高清导图接口生成 Mermaid 静态图片或 SVG。
+ * 调用 `morphdoc-server@0.8.2` 高清导图接口生成 Mermaid 静态图片或 SVG。
  */
 export async function renderMermaidAsset(
   input: AssetRenderRequest & {
@@ -412,7 +410,7 @@ export async function renderMermaidAsset(
 }
 
 /**
- * 调用 `morphdoc-server@0.6.0` 高清导图接口生成 ECharts 静态图片或 SVG。
+ * 调用 `morphdoc-server@0.8.2` 高清导图接口生成 ECharts 静态图片或 SVG。
  */
 export async function renderEChartsAsset(
   input: AssetRenderRequest & { yaml: string },

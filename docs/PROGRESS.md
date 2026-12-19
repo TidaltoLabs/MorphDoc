@@ -11,7 +11,7 @@ updated: 2026-12-18
 
 ## v0.9.2 维护版发布：编辑与预览同步滚动修复与底端锚点校准（2026-12-18）
 
-- **编辑区同步滚动失效与底端锚点截断修复（PR [#51](https://github.com/TidaltoLabs/MorphDoc/pull/51)）**：定位并修复外层 `.md-ui-editor-pane__surface` 缺省非弹性布局且 `.markdown-editor` 未设 `height: 100%` 导致 CodeMirror `.cm-scroller` 被全文撑开、既截断 `onScrollCapture` 又使 `scrollTop` 恒为 `0` 的根因；同步修复 [scroll-sync.ts](../apps/web/src/scroll-sync.ts) 中 `computeAnchoredPreviewScrollTop` 对末尾视口内标题锚点的底端截断，清理 [App.tsx](../apps/web/src/App.tsx) `handleToggleScrollSync` 状态更新器副作用，并在 [scroll-sync.test.ts](../apps/web/tests/scroll-sync.test.ts) 与 [m04-workbench-studios.spec.ts](../e2e/tests/m04-workbench-studios.spec.ts) 补齐末尾锚点单测与真实鼠标滚轮 E2E 断言。PR #51 全部 15/15 项跨三平台检查与本地 `132 passed, 7 skipped` Web E2E 全过。
+- **编辑区同步滚动失效与底端锚点截断修复（PR [#51](https://github.com/TidaltoLabs/MorphDoc/pull/51)）**：定位并修复外层 `.md-ui-editor-pane__surface` 缺省非弹性布局且 `.markdown-editor` 未设 `height: 100%` 导致 CodeMirror `.cm-scroller` 被全文撑开、既截断 `onScrollCapture` 又使 `scrollTop` 恒为 `0` 的根因；同步修复原 `apps/web/src/scroll-sync.ts`（`0.8.2` 瘦身后已收编至 `@tidaltolabs/markdown-document/source`）中 `computeAnchoredPreviewScrollTop` 对末尾视口内标题锚点的底端截断，清理 [App.tsx](../apps/web/src/App.tsx) `handleToggleScrollSync` 状态更新器副作用，并在 [scroll-sync.test.ts](../apps/web/tests/scroll-sync.test.ts) 与 [m04-workbench-studios.spec.ts](../e2e/tests/m04-workbench-studios.spec.ts) 补齐末尾锚点单测与真实鼠标滚轮 E2E 断言。PR #51 全部 15/15 项跨三平台检查与本地 `132 passed, 7 skipped` Web E2E 全过。
 - **发版定稿与门禁验证**：完成 `0.9.2` 版本标定、[v0.9.2 发行说明](releases/v0.9.2.md)、[CHANGELOG.md](../CHANGELOG.md) 与 [ROADMAP.md](../ROADMAP.md) 更新，通过 `node scripts/version.mjs check --tag v0.9.2 --release`、`pnpm run docs:check` 与 `pnpm run ci:local` 验证，进入 `release/v0.9.2` 发版 PR 与 `v0.9.2` 正式发布。
 
 ## v0.9.1 维护版发布：悬浮水滴面板合成层性能优化与 CI/发版流提速（2026-12-17）
