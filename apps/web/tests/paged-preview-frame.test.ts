@@ -321,4 +321,49 @@ describe("paged-preview-frame 消息、渲染与交互桥接回归", () => {
       window.location.origin
     );
   });
+
+  it("处理 Escape 关闭浮层、dragover/dragleave 越界转发及双击正文定位", () => {
+    postSpy.mockClear();
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(postSpy).toHaveBeenCalledWith(
+      { scope: PAGED_PREVIEW_MESSAGE_SCOPE, type: "dismiss-overlays" },
+      window.location.origin
+    );
+
+    const dataTransfer = {
+      types: ["Files"],
+      items: [{ kind: "file" }],
+      files: [],
+      dropEffect: "none"
+    } as unknown as DataTransfer;
+    const overEvt = new Event("dragover", { bubbles: true, cancelable: true });
+    Object.defineProperty(overEvt, "dataTransfer", { value: dataTransfer });
+    window.dispatchEvent(overEvt);
+    expect(dataTransfer.dropEffect).toBe("copy");
+
+    const leaveEvt = new MouseEvent("dragleave", {
+      bubbles: true,
+      cancelable: true,
+      clientX: -10,
+      clientY: 10
+    });
+    window.dispatchEvent(leaveEvt);
+    expect(postSpy).toHaveBeenCalledWith(
+      { scope: PAGED_PREVIEW_MESSAGE_SCOPE, type: "file-drag-leave" },
+      window.location.origin
+    );
+
+    previewRoot.innerHTML = '<article id="write"><h2>章节标题</h2><p>正文段落</p></article>';
+    const heading = previewRoot.querySelector("h2")!;
+    heading.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    expect(postSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scope: PAGED_PREVIEW_MESSAGE_SCOPE,
+        type: "double-click-source",
+        textSnippet: "章节标题"
+      }),
+      window.location.origin
+    );
+  });
 });

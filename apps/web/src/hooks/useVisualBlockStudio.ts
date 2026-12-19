@@ -9,12 +9,10 @@ import type {
 import type { MarkdownEditorHandle } from "../MarkdownEditor";
 import {
   extractEditableBlocks,
-  type ParsedEditableBlock
-} from "../markdown-fences";
-import {
   findEditableBlockAtOffset,
-  resolveStudioWritebackEdit
-} from "../studio-writeback";
+  resolveStudioWritebackEdit,
+  type ParsedEditableBlock
+} from "@tidaltolabs/markdown-document/source";
 
 export interface VisualStudioState {
   open: boolean;

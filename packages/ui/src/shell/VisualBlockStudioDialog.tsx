@@ -35,7 +35,7 @@ import {
   appendEChartsSampleSeries,
   inspectEChartsYaml,
   patchEChartsYaml
-} from "./studio/echarts-yaml";
+} from "@tidaltolabs/markdown-echarts/studio";
 import {
   DEFAULT_FRONT_MATTER_YAML,
   FRONT_MATTER_PROFILE_OPTIONS,
@@ -45,7 +45,7 @@ import {
   serializeFrontMatterYaml,
   type FrontMatterFormValue,
   type FrontMatterProfileKind
-} from "./studio/front-matter-yaml";
+} from "@tidaltolabs/markdown-document/front-matter";
 import {
   DEFAULT_MATH_SAMPLE,
   MATH_TOOL_GROUPS,
@@ -57,18 +57,18 @@ import {
   detectMermaidFlowchartDirection,
   setMermaidFlowchartDirection,
   type MermaidFlowchartDirection
-} from "./studio/mermaid-helpers";
+} from "@tidaltolabs/markdown-mermaid/studio";
 import { VISUAL_STUDIO_META } from "./studio/studio-meta";
 
 export type {
   FrontMatterFormValue,
   FrontMatterProfileKind
-} from "./studio/front-matter-yaml";
+} from "@tidaltolabs/markdown-document/front-matter";
 export {
   createEmptyFrontMatterForm,
   parseFrontMatterYaml,
   serializeFrontMatterYaml
-} from "./studio/front-matter-yaml";
+} from "@tidaltolabs/markdown-document/front-matter";
 
 /** 数学公式插入模式。 */
 export type MathFormulaMode = "block" | "inline";

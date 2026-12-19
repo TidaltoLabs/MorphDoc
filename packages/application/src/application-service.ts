@@ -10,6 +10,10 @@ import {
 } from "@tidaltolabs/markdown-docx/config";
 import type { DocxFontSource } from "@tidaltolabs/markdown-docx/engine";
 import {
+  HIDE_COVER_EXTRA_CSS,
+  MAXIMUM_MARKDOWN_LENGTH
+} from "@tidaltolabs/markdown-document/node";
+import {
   createThemeRegistry,
   type ThemeFontPackStatus,
   type ThemeRegistryOptions
@@ -20,9 +24,7 @@ import {
   type ImageResourceResolverOptions
 } from "./image-resources.js";
 
-export const MAXIMUM_MARKDOWN_LENGTH = 1_500_000;
-export const HIDE_COVER_EXTRA_CSS =
-  '#write [data-semantic-region="cover"] { display: none !important; }';
+export { HIDE_COVER_EXTRA_CSS, MAXIMUM_MARKDOWN_LENGTH };
 
 export interface MarkdownRenderRequest {
   markdown?: unknown;

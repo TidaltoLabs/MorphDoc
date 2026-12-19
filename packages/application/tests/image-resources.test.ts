@@ -21,7 +21,7 @@ describe("Markdown 图片资源安全", () => {
       )
     ).toBe("文档.assets/a b.png");
     expect(() => normalizeDocumentAssetPath("../secret.png")).toThrow(
-      "越过文档目录"
+      "越过工作目录"
     );
     expect(() => normalizeDocumentAssetPath("C:/secret.png")).toThrow(
       "绝对图片路径"

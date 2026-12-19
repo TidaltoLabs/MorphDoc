@@ -290,7 +290,7 @@ describe("预览 API", () => {
       url: "/api/themes/gov-red-standard/css"
     });
     expect(cssResponse.statusCode).toBe(200);
-    expect(cssResponse.body).toContain("morphdoc-font-packs: official-cjk@1.0.0");
+    expect(cssResponse.body).toContain("markdown-font-packs: official-cjk@1.0.0");
     expect(cssResponse.body).toContain(
       "/api/font-packs/official-cjk/1.0.0/serif-regular/web?v="
     );

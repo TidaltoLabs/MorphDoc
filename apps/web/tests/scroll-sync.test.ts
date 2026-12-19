@@ -6,7 +6,7 @@ import {
   findMarkdownLineForPreviewDoubleClick,
   getScrollProgress,
   getSyncedScrollTop
-} from "../src/scroll-sync";
+} from "@tidaltolabs/markdown-document/source";
 
 describe("编辑与预览滚动同步", () => {
   it("按可滚动范围计算阅读进度", () => {

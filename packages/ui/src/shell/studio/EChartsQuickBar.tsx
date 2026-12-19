@@ -2,7 +2,7 @@ import type {
   EChartsInspectorState,
   EChartsLegendPosition,
   EChartsYamlPatch
-} from "./echarts-yaml";
+} from "@tidaltolabs/markdown-echarts/studio";
 
 export interface EChartsQuickBarProps {
   /** 从当前 YAML 源码解析出的结构状态 */

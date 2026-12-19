@@ -1,22 +1,12 @@
-import type {
-  DocxThemeTokenSet,
-  DocxThemeStyleCaptureAdapter
-} from "@tidaltolabs/markdown-docx/theme";
 import {
-  DOCX_STYLE_SLOTS,
-  DocxThemeStyleSnapshotCache,
-  createDocxThemeStyleFingerprint,
-  normalizeDocxThemeMappingConfig,
-  resolveDocxThemeTokens,
-  type DocxThemeStyleSnapshot
+  DocxThemeTokenCoordinator,
+  type DocxThemeStyleCaptureAdapter,
+  type PreparedDocxThemeTokens
 } from "@tidaltolabs/markdown-docx/theme";
-import type { PreparedDocxExport } from "./application-service.js";
 import { SHARED_HIGHLIGHT_CSS } from "@tidaltolabs/markdown-document/browser";
+import type { PreparedDocxExport } from "./application-service.js";
 
-export interface PreparedDocxThemeTokens {
-  tokens: DocxThemeTokenSet;
-  warnings: string[];
-}
+export type { PreparedDocxThemeTokens };
 
 export interface DocxThemeTokenProvider {
   prepare(
@@ -25,82 +15,30 @@ export interface DocxThemeTokenProvider {
   ): Promise<PreparedDocxThemeTokens>;
 }
 
-function createExplicitSnapshot(
-  themeId: string,
-  themeFingerprint: string
-): DocxThemeStyleSnapshot {
-  return {
-    schemaVersion: 1,
-    themeId,
-    themeFingerprint,
-    viewport: {
-      widthPx: 794,
-      heightPx: 1123,
-      deviceScaleFactor: 1
-    },
-    rootFontSizePx: 16,
-    slots: DOCX_STYLE_SLOTS.map(({ name }) => ({
-      slot: name,
-      matched: false
-    }))
-  };
-}
+/**
+ * DOCX 主题样式令牌服务（薄适配层，委派至 `@tidaltolabs/markdown-docx/theme` `DocxThemeTokenCoordinator`）。
+ */
+export class DocxThemeTokenService implements DocxThemeTokenProvider {
+  private readonly coordinator: DocxThemeTokenCoordinator;
 
-export class DocxThemeTokenService
-  implements DocxThemeTokenProvider
-{
-  private readonly snapshots: DocxThemeStyleSnapshotCache;
-
-  constructor(
-    private readonly adapter: DocxThemeStyleCaptureAdapter
-  ) {
-    this.snapshots = new DocxThemeStyleSnapshotCache(adapter);
+  constructor(adapter: DocxThemeStyleCaptureAdapter) {
+    this.coordinator = new DocxThemeTokenCoordinator(adapter, {
+      defaultSharedHighlightCss: SHARED_HIGHLIGHT_CSS
+    });
   }
 
-  async prepare(
+  prepare(
     prepared: PreparedDocxExport,
     signal?: AbortSignal
   ): Promise<PreparedDocxThemeTokens> {
-    signal?.throwIfAborted();
-    const config = normalizeDocxThemeMappingConfig(
-      prepared.theme.manifest
-    );
-    const themeFingerprint =
-      await createDocxThemeStyleFingerprint(
-        prepared.theme.manifest.id,
-        `${SHARED_HIGHLIGHT_CSS}\n${prepared.theme.css}`
-      );
-    signal?.throwIfAborted();
-    const snapshot =
-      config.mode === "explicit"
-        ? createExplicitSnapshot(
-            prepared.theme.manifest.id,
-            themeFingerprint
-          )
-        : await this.snapshots.capture(
-            {
-              themeId: prepared.theme.manifest.id,
-              themeFingerprint,
-              themeCss: `${SHARED_HIGHLIGHT_CSS}\n${prepared.theme.css}`,
-              baseUrl: this.adapter.themeStyleBaseUrl
-            },
-            signal
-          );
-    const tokens = resolveDocxThemeTokens({
-      snapshot,
-      config
+    return this.coordinator.prepare({
+      themeManifest: prepared.theme.manifest,
+      themeCss: prepared.theme.css,
+      ...(signal ? { signal } : {})
     });
-    return {
-      tokens,
-      warnings: tokens.diagnostics
-        .filter(
-          (diagnostic) => diagnostic.severity !== "info"
-        )
-        .map((diagnostic) => diagnostic.message)
-    };
   }
 
   invalidate(themeId?: string) {
-    this.snapshots.invalidate(themeId);
+    this.coordinator.invalidate(themeId);
   }
 }

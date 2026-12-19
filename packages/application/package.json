@@ -21,26 +21,11 @@
     "typecheck": "tsc -p tsconfig.json --noEmit --pretty false"
   },
   "dependencies": {
-    "@tidaltolabs/markdown-document": "0.6.0",
-    "@tidaltolabs/markdown-docx": "0.6.0",
-    "@tidaltolabs/markdown-font-pack": "0.6.0",
-    "@tidaltolabs/markdown-theme-assets": "0.6.0",
-    "@tidaltolabs/markdown-theme-enterprise-red-simple": "0.6.0",
-    "@tidaltolabs/markdown-theme-formal-feasibility": "0.6.0",
-    "@tidaltolabs/markdown-theme-formal-regulation": "0.6.0",
-    "@tidaltolabs/markdown-theme-formal-report": "0.6.0",
-    "@tidaltolabs/markdown-theme-github": "0.6.0",
-    "@tidaltolabs/markdown-theme-gov-red-letter": "0.6.0",
-    "@tidaltolabs/markdown-theme-gov-red-standard": "0.6.0",
-    "@tidaltolabs/markdown-theme-pixyll": "0.6.0",
-    "@tidaltolabs/markdown-theme-red-briefing": "0.6.0",
-    "@tidaltolabs/markdown-theme-slate": "0.6.0",
-    "@tidaltolabs/markdown-theme-tender-blind": "0.6.0",
-    "@tidaltolabs/markdown-theme-tender-business-blue": "0.6.0",
-    "@tidaltolabs/markdown-theme-tender-classic": "0.6.0",
-    "@tidaltolabs/markdown-theme-typora-like": "0.6.0",
-    "@tidaltolabs/markdown-theme-whitey": "0.6.0",
-    "@tidaltolabs/markdown-themes-engine": "0.6.0"
+    "@tidaltolabs/markdown-document": "0.8.2",
+    "@tidaltolabs/markdown-docx": "0.8.2",
+    "@tidaltolabs/markdown-font-pack": "0.8.2",
+    "@tidaltolabs/markdown-theme-assets": "0.8.2",
+    "@tidaltolabs/markdown-themes": "0.8.2"
   },
   "devDependencies": {
     "@types/node": "^24.10.1",

@@ -3,7 +3,7 @@ import {
   computeMarkdownStats,
   extractEditableBlocks,
   toEditorFenceBlockItems
-} from "../src/markdown-fences";
+} from "@tidaltolabs/markdown-document/source";
 
 describe("可编辑围栏块扫描与源码统计", () => {
   it("提取 Front Matter、Mermaid、ECharts 与块级公式并忽略普通代码块内伪语法", () => {

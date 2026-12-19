@@ -8,7 +8,7 @@ import {
 import {
   createElectronPrintOptions,
   type ElectronPdfPrintOptions
-} from "@tidaltolabs/paging-pdf/electron";
+} from "@tidaltolabs/paging-engine/pdf/electron";
 
 export type { ElectronPdfPrintOptions };
 

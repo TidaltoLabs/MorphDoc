@@ -2,7 +2,7 @@ import {
   MERMAID_DIAGRAM_PALETTES,
   type MermaidDiagramType,
   type MermaidFlowchartDirection
-} from "./mermaid-helpers";
+} from "@tidaltolabs/markdown-mermaid/studio";
 
 export interface MermaidQuickBarProps {
   /** 当前识别到的 Mermaid 图表类型 */

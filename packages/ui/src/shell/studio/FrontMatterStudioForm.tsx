@@ -1,7 +1,7 @@
 import {
   FRONT_MATTER_PROFILE_OPTIONS,
   type FrontMatterFormValue
-} from "./front-matter-yaml";
+} from "@tidaltolabs/markdown-document/front-matter";
 
 export interface FrontMatterStudioFormProps {
   /** 当前结构化表单值 */

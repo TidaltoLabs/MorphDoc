@@ -171,7 +171,7 @@ describe("DOCX 媒体预处理服务", () => {
       });
 
     await expect(capture(new Uint8Array(24))).rejects.toThrow(
-      "不是有效 PNG"
+      "有效的 PNG"
     );
     await expect(
       capture(createPng(1000, 500), false)

@@ -4,11 +4,11 @@ import {
   type IpcMainEvent
 } from "electron";
 import { performance } from "node:perf_hooks";
-import { generatePagedPdf } from "@tidaltolabs/paging-pdf";
+import { generatePagedPdf } from "@tidaltolabs/paging-engine/pdf";
 import {
   createElectronPdfSession,
   type ElectronPdfPrintOptions
-} from "@tidaltolabs/paging-pdf/electron";
+} from "@tidaltolabs/paging-engine/pdf/electron";
 import type {
   PagedDocumentPayload,
   PagedDocumentRenderResult
