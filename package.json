@@ -67,7 +67,7 @@
     "@vitest/coverage-v8": "4.1.12",
     "@xmldom/xmldom": "0.9.10",
     "concurrently": "^9.2.1",
-    "electron": "43.2.0",
+    "electron": "43.10.1",
     "esbuild": "^0.25.0",
     "fflate": "0.8.3",
     "gray-matter": "^4.0.3",

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Badge,
   Button,
@@ -275,13 +275,47 @@ export function PrintDialog({
   const [options, setOptions] = useState<PrintJobOptions>(() =>
     createDefaultPrintJobOptions(printers, safeTotalPages)
   );
+  const wasOpenRef = useRef(false);
+  const prevTotalPagesRef = useRef(safeTotalPages);
 
-  // 打开时按最新总页数与系统打印机重置默认值
+  // 仅在弹窗打开瞬间初始化默认值；弹窗已打开且总页数异步更新时，只同步页码上限与默认全选集合，避免覆盖用户已选参数
   useEffect(() => {
     if (!open) {
+      wasOpenRef.current = false;
       return;
     }
-    setOptions(createDefaultPrintJobOptions(printers, safeTotalPages));
+    if (!wasOpenRef.current) {
+      wasOpenRef.current = true;
+      prevTotalPagesRef.current = safeTotalPages;
+      setOptions(createDefaultPrintJobOptions(printers, safeTotalPages));
+      return;
+    }
+    if (prevTotalPagesRef.current === safeTotalPages) {
+      return;
+    }
+    const previousTotal = prevTotalPagesRef.current;
+    prevTotalPagesRef.current = safeTotalPages;
+    setOptions((prev) => {
+      const nextRangeFrom = clampInt(prev.rangeFrom, 1, safeTotalPages);
+      const nextRangeTo =
+        prev.pageRangeMode === "all" || prev.rangeTo === previousTotal
+          ? safeTotalPages
+          : Math.max(nextRangeFrom, clampInt(prev.rangeTo, 1, safeTotalPages));
+      const wasAllSelected =
+        prev.pageRangeMode === "all" ||
+        prev.selectedPages.length >= previousTotal;
+      const nextSelectedPages = wasAllSelected
+        ? Array.from({ length: safeTotalPages }, (_, index) => index + 1)
+        : prev.selectedPages.filter(
+            (page) => page >= 1 && page <= safeTotalPages
+          );
+      return {
+        ...prev,
+        rangeFrom: nextRangeFrom,
+        rangeTo: nextRangeTo,
+        selectedPages: nextSelectedPages
+      };
+    });
   }, [open, safeTotalPages]);
 
   // 异步刷新系统打印机清单时同步默认选中设备
