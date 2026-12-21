@@ -2,12 +2,17 @@
 title: 墨呈实时进度与交接日志
 type: progress
 status: active
-updated: 2026-12-19
+updated: 2026-12-21
 ---
 
 # 墨呈进度
 
-最后更新：2026-12-19
+最后更新：2026-12-21
+
+## v0.9.4 维护版发布：修复桌面端双面打印失效及打印参数异步重置竞态（2026-12-21）
+
+- **根因修复与回归守护（PR [#55](https://github.com/TidaltoLabs/MorphDoc/pull/55)）**：升级根目录与 `apps/desktop` 的 `electron` 至 `43.10.1`，修复上游 `electron/electron#52048`（PR `#52279` / `#53160` 自 `v43.5.0` 修复）中 `webContents.print()` 误用内部键名导致 `duplexMode` 与 `printBackground` 始终失效的缺陷；同步修复 [PrintDialog.tsx](../packages/ui/src/shell/PrintDialog.tsx) 在弹窗打开期间监听 `safeTotalPages` 变化全量重置 `options` 的竞态，并在 [shell-interactions.test.tsx](../packages/ui/tests/shell-interactions.test.tsx) 补充回归单测。PR #55 全部 15/15 项跨三平台检查通过（含 Linux 7 张视觉基线与三平台 Electron Smoke）。
+- **发版定稿与门禁验证**：完成 `0.9.4` 版本标定、[v0.9.4 发行说明](releases/v0.9.4.md)、[CHANGELOG.md](../CHANGELOG.md)、[ROADMAP.md](../ROADMAP.md) 与 [发行说明索引](releases/README.md) 更新，通过 `node scripts/version.mjs check --tag v0.9.4 --release`、`pnpm run docs:check`、`pnpm run ci:local` 与 `git diff --check` 验证后合入 `release/v0.9.4` PR 并推送 `v0.9.4` 注释标签触发 `Release` 流水线。
 
 ## v0.9.3 维护版发布：升级 `markdown-kit@0.8.2` / `morphdoc-server@0.8.2` 与全栈瘦身收编（2026-12-19）
 
