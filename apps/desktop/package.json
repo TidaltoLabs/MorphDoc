@@ -34,7 +34,7 @@
     "@tidaltolabs/markdown-docx": "0.8.2",
     "@tidaltolabs/morphdoc-application": "workspace:*",
     "@types/node": "^24.10.1",
-    "electron": "43.2.0",
+    "electron": "43.10.1",
     "electron-builder": "26.15.3",
     "esbuild": "^0.25.0",
     "fflate": "0.8.3",

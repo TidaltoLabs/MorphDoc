@@ -904,4 +904,115 @@ describe("MorphDoc UI 壳层与交互组件补充回归", () => {
     });
     expect(container.querySelector(".md-ui-print-dialog")).toBeNull();
   });
+
+  it("PrintDialog 在打开期间异步更新总页数时不重置用户已选的双面与打印参数，关闭重开后恢复默认", () => {
+    const onSubmit = vi.fn();
+    const onClose = vi.fn();
+    const printers = [
+      { name: "Office-Laser", displayName: "办公激光打印机", isDefault: true },
+      { name: "Home-Ink", displayName: "家用喷墨", isDefault: false }
+    ];
+
+    const renderDialog = (open: boolean, totalPages: number) => {
+      act(() => {
+        root.render(
+          <HostPlatformProvider platform="macos">
+            <PrintDialog
+              open={open}
+              mode="desktop"
+              documentName="双面打印测试.md"
+              layoutSummary={{
+                paperFormat: "A4",
+                orientation: "portrait",
+                themeName: "Slate",
+                totalPages
+              }}
+              thumbnails={Array.from({ length: totalPages }, (_, index) => ({
+                pageNumber: index + 1,
+                imageUrl: `data:image/png;base64,page-${index + 1}`
+              }))}
+              printers={printers}
+              onSubmit={onSubmit}
+              onClose={onClose}
+            />
+          </HostPlatformProvider>
+        );
+      });
+    };
+
+    // 初始以总页数 1 打开弹窗
+    renderDialog(true, 1);
+
+    // 切换打印机、双面打印（长边翻页）、份数与色彩模式
+    const printerTrigger = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="选择目标打印机"]'
+    )!;
+    act(() => printerTrigger.click());
+    const homePrinterOption = document.querySelector<HTMLButtonElement>(
+      'button[role="option"][data-option-value="Home-Ink"]'
+    )!;
+    act(() => homePrinterOption.click());
+
+    const duplexTrigger = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="选择双面打印模式"]'
+    )!;
+    act(() => duplexTrigger.click());
+    const longEdgeOption = document.querySelector<HTMLButtonElement>(
+      'button[role="option"][data-option-value="longEdge"]'
+    )!;
+    act(() => longEdgeOption.click());
+
+    const copiesInput = container.querySelector<HTMLInputElement>("#md-ui-print-copies")!;
+    act(() => changeInputValue(copiesInput, "3"));
+
+    const monoBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "黑白灰度"
+    )!;
+    act(() => monoBtn.click());
+
+    // 模拟后台 PDF 与缩略图渲染完成，总页数从 1 异步更新为 4
+    renderDialog(true, 4);
+
+    const printBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "打印"
+    )!;
+    act(() => printBtn.click());
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        deviceName: "Home-Ink",
+        copies: 3,
+        collate: true,
+        colorMode: "monochrome",
+        duplexMode: "longEdge",
+        pageRangeMode: "all",
+        rangeFrom: 1,
+        rangeTo: 4,
+        selectedPages: [1, 2, 3, 4]
+      })
+    );
+
+    // 关闭弹窗后重新打开，应恢复默认单面与默认打印机
+    renderDialog(false, 4);
+    renderDialog(true, 4);
+    const reopenPrintBtn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "打印"
+    )!;
+    act(() => reopenPrintBtn.click());
+
+    expect(onSubmit).toHaveBeenCalledTimes(2);
+    expect(onSubmit).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        deviceName: "Office-Laser",
+        copies: 1,
+        colorMode: "color",
+        duplexMode: "simplex",
+        pageRangeMode: "all",
+        rangeFrom: 1,
+        rangeTo: 4,
+        selectedPages: [1, 2, 3, 4]
+      })
+    );
+  });
 });
