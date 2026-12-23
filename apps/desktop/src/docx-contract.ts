@@ -36,7 +36,7 @@ function readSafeDesktopMediaDetail(error: DocxExportServiceError) {
   if (!(cause instanceof Error)) {
     return undefined;
   }
-  return /^桌面 DOCX (?:媒体布局超过 \d+ms|第 \d+\/\d+ 个媒体（(?:image|mermaid|echarts)）PNG 捕获超过 \d+ms)$/u.test(
+  return /^桌面 DOCX (?:媒体布局超过 \d+ms|第 \d+\/\d+ 个媒体（(?:image|mermaid|echarts|html)）PNG 捕获超过 \d+ms)$/u.test(
     cause.message
   )
     ? cause.message

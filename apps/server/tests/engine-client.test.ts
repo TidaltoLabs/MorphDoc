@@ -696,4 +696,63 @@ describe("MorphdocEngineClient", () => {
       code: "DOCX_RENDER_ABORTED"
     });
   });
+
+  it("远端与嵌入式模式均通过 morphdoc-server@0.9.0 透传 rawHtml、detailsMode 与 htmlMode", async () => {
+    const sentBodies: Array<{ url: string; body: Record<string, unknown> }> = [];
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input, init) => {
+      const url = String(input);
+      sentBodies.push({
+        url,
+        body: init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {}
+      });
+      if (url.endsWith("/api/v1/render/docx")) {
+        return new Response(Buffer.from("PK\x03\x04"), {
+          status: 200,
+          headers: { "content-type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }
+        });
+      }
+      return new Response(JSON.stringify({ articleHtml: '<article data-md-html-root="true"></article>', bodyHtml: "" }), {
+        status: 200,
+        headers: { "content-type": "application/json" }
+      });
+    });
+
+    const remote = createMorphdocEngineClient({
+      engineUrl: "http://127.0.0.1:3000",
+      fetchImpl: fetchMock
+    });
+    await remote.renderDocument({
+      markdown: "<details><summary>A</summary><p>B</p></details>",
+      rawHtml: "off",
+      detailsMode: "expand-all"
+    });
+    await remote.generateDocx({
+      markdown: "# Docx",
+      exportConfig: defaultExportConfig,
+      rawHtml: "safe",
+      detailsMode: "expand-all",
+      htmlMode: "snapshot"
+    });
+    expect(sentBodies[0]?.body).toMatchObject({
+      rawHtml: "off",
+      detailsMode: "expand-all"
+    });
+    expect(sentBodies[1]?.body).toMatchObject({
+      rawHtml: "safe",
+      detailsMode: "expand-all",
+      htmlMode: "snapshot"
+    });
+
+    // 嵌入式回环模式也走真实 morphdoc-server@0.9.0
+    const embedded = createMorphdocEngineClient({});
+    try {
+      const doc = await embedded.renderDocument({
+        markdown: '<div class="x"><strong>原文</strong></div>',
+        rawHtml: "off"
+      });
+      expect(doc.bodyHtml).toContain("&lt;div");
+    } finally {
+      await embedded.close();
+    }
+  });
 });

@@ -8,7 +8,10 @@ import {
   type DocxExportRequest,
   type ThemeManifest
 } from "@tidaltolabs/markdown-docx/config";
-import type { DocxFontSource } from "@tidaltolabs/markdown-docx/engine";
+import {
+  prepareMarkdownForDocxHtml,
+  type DocxFontSource
+} from "@tidaltolabs/markdown-docx/engine";
 import {
   HIDE_COVER_EXTRA_CSS,
   MAXIMUM_MARKDOWN_LENGTH
@@ -31,6 +34,8 @@ export interface MarkdownRenderRequest {
   language?: unknown;
   resources?: unknown;
   includeCover?: unknown;
+  rawHtml?: unknown;
+  detailsMode?: unknown;
 }
 
 export class ApplicationRequestError extends Error {
@@ -51,6 +56,8 @@ export interface ApplicationServiceOptions
 export interface PreparedDocxExport {
   request: DocxExportRequest;
   document: RenderedMarkdown;
+  /** 仅用于浏览器媒体采集与快照截图的文档视图（保持主 document.markdownBody 干净） */
+  mediaDocument?: RenderedMarkdown;
   hideCover?: boolean;
   theme: {
     manifest: ThemeManifest;
@@ -71,7 +78,14 @@ export function createApplicationService(
     request: MarkdownRenderRequest,
     context: ImageResolutionContext = {}
   ) {
-    const { markdown, language, resources, includeCover } = request;
+    const {
+      markdown,
+      language,
+      resources,
+      includeCover,
+      rawHtml,
+      detailsMode
+    } = request;
     if (typeof markdown !== "string") {
       throw new ApplicationRequestError(
         400,
@@ -100,6 +114,24 @@ export function createApplicationService(
         "includeCover 必须是布尔值"
       );
     }
+    if (rawHtml !== undefined && rawHtml !== "safe" && rawHtml !== "off") {
+      throw new ApplicationRequestError(
+        400,
+        "INVALID_RAW_HTML",
+        "rawHtml 必须是 safe 或 off"
+      );
+    }
+    if (
+      detailsMode !== undefined &&
+      detailsMode !== "native" &&
+      detailsMode !== "expand-all"
+    ) {
+      throw new ApplicationRequestError(
+        400,
+        "INVALID_DETAILS_MODE",
+        "detailsMode 必须是 native 或 expand-all"
+      );
+    }
 
     try {
       const images = await resolveImages(markdown, resources, context);
@@ -109,7 +141,9 @@ export function createApplicationService(
         warnings: images.warnings,
         ...(includeCover !== undefined
           ? { includeFallbackCover: includeCover }
-          : {})
+          : {}),
+        htmlPolicy: { rawHtml: rawHtml ?? "safe" },
+        detailsMode: detailsMode ?? "native"
       });
     } catch (error) {
       if (error instanceof MarkdownDocumentParseError) {
@@ -223,6 +257,13 @@ export function createApplicationService(
           "图片资源参数无效"
         );
       }
+      if (firstField === "htmlMode") {
+        throw new ApplicationRequestError(
+          400,
+          "INVALID_DOCX_REQUEST",
+          "htmlMode 必须是 auto、snapshot 或 raw-text"
+        );
+      }
       throw new ApplicationRequestError(
         400,
         "INVALID_DOCX_REQUEST",
@@ -240,13 +281,15 @@ export function createApplicationService(
     }
 
     const effectiveIncludeCover = rawHideCover ? false : rawIncludeCover;
+    const effectiveHtmlMode = parsed.data.htmlMode ?? "auto";
     const [rawDocument, themeCss, themeFonts, fontPack] = await Promise.all([
       render(
         {
           ...parsed.data,
           ...(effectiveIncludeCover !== undefined
             ? { includeCover: effectiveIncludeCover }
-            : {})
+            : {}),
+          detailsMode: "expand-all"
         },
         context
       ),
@@ -262,21 +305,59 @@ export function createApplicationService(
       );
     }
 
-    const document: RenderedMarkdown = rawHideCover
-      ? {
-          ...rawDocument,
-          semanticDocument: {
-            ...rawDocument.semanticDocument,
-            regions: rawDocument.semanticDocument.regions.filter(
-              (region) => region.kind !== "cover"
-            )
+    const filterCover = (doc: RenderedMarkdown): RenderedMarkdown =>
+      rawHideCover
+        ? {
+            ...doc,
+            semanticDocument: {
+              ...doc.semanticDocument,
+              regions: doc.semanticDocument.regions.filter(
+                (region) => region.kind !== "cover"
+              )
+            }
           }
-        }
-      : rawDocument;
+        : doc;
+
+    const document = filterCover(rawDocument);
+
+    // DOCX HTML 快照链路：不提前向 prepareMarkdownForDocxHtml 传入 imageSourceMap，
+    // 并在 snapshotBlocks>0 或 browserMarkdown 发生改写时统一构造 mediaDocument，保证与 Pandoc 1:1 对齐
+    let mediaDocument: RenderedMarkdown | undefined;
+    if (effectiveHtmlMode !== "raw-text") {
+      const preparedHtml = prepareMarkdownForDocxHtml(document.markdownBody, {
+        htmlMode: effectiveHtmlMode
+      });
+      if (
+        preparedHtml.snapshotBlocks.length > 0 ||
+        preparedHtml.browserMarkdown !== document.markdownBody
+      ) {
+        const images = await resolveImages(
+          document.markdownBody,
+          parsed.data.resources,
+          context
+        );
+        const previewRendered = renderMarkdown(preparedHtml.browserMarkdown, {
+          ...(parsed.data.language ? { language: parsed.data.language } : {}),
+          imageSourceMap: images.sources,
+          warnings: [],
+          ...(effectiveIncludeCover !== undefined
+            ? { includeFallbackCover: effectiveIncludeCover }
+            : {}),
+          htmlPolicy: { rawHtml: "safe" },
+          detailsMode: "expand-all"
+        });
+        mediaDocument = {
+          ...document,
+          articleHtml: previewRendered.articleHtml,
+          bodyHtml: previewRendered.bodyHtml
+        };
+      }
+    }
 
     return {
       request: parsed.data,
       document,
+      ...(mediaDocument ? { mediaDocument } : {}),
       ...(rawHideCover ? { hideCover: true } : {}),
       theme: {
         manifest: theme.manifest,
