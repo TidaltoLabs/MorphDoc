@@ -113,10 +113,10 @@ test.describe("安全 HTML 混合渲染与 API 边界（v0.9.0 纯 npm）", () =
     expect(cardStyle.backgroundColor).toBe("rgb(31, 84, 99)");
     expect(cardStyle.color).toBe("rgb(255, 255, 255)");
 
-    // 2. 普通 ```html 代码围栏保持高亮代码块，且绝无脚本执行或危险链接/事件属性残留
-    await expect(frame.locator('pre[lang="html"], pre code.language-html, pre code')).toContainText(
-      "__htmlXssExecuted"
-    );
+    // 2. 普通 ```html 代码围栏保持高亮代码块（分页模式会转为 div.md-fences.md-code-pagination-chunk），且绝无脚本执行或危险链接/事件属性残留
+    await expect(
+      frame.locator('.md-fences[lang="html"] code.language-html, pre[lang="html"] code, pre code.language-html')
+    ).toContainText("__htmlXssExecuted");
     expect(await frame.locator("script").count()).toBe(0);
     expect(await frame.locator("[onerror]").count()).toBe(0);
     expect(await frame.locator('a[href^="javascript:"]').count()).toBe(0);

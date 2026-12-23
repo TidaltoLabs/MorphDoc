@@ -172,7 +172,7 @@ const scenarios: ScenarioSpec[] = [
       { selector: ".katex .vertical-separator", atLeast: 3 },
       { selector: ".katex .katex-rule", atLeast: 3 },
       { selector: ".katex .katex-hline", atLeast: 1 },
-      { selector: '.katex [style*="color:transparent"]', atLeast: 2 }
+      { selector: '.katex [style*="color:transparent"], .katex [style*="color: transparent"]', atLeast: 2 }
     ],
     mathLayoutRendered: true,
     visual: true
@@ -257,7 +257,7 @@ test.describe("预览渲染（功能）", () => {
           const all = (selector: string): Element[] => Array.from(root.querySelectorAll(selector));
           return {
             accentOffsets: all(".katex .accent-body").map((el) => px(getComputedStyle(el).left)),
-            phantomColors: all('.katex [style*="color:transparent"]').map((el) => getComputedStyle(el).color),
+            phantomColors: all('.katex [style*="color:transparent"], .katex [style*="color: transparent"]').map((el) => getComputedStyle(el).color),
             separators: all(".katex .vertical-separator").map((el) => ({
               width: px(getComputedStyle(el).borderRightWidth),
               style: getComputedStyle(el).borderRightStyle
