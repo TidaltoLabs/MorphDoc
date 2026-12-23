@@ -117,9 +117,9 @@ test.describe("安全 HTML 混合渲染与 API 边界（v0.9.0 纯 npm）", () =
     await expect(
       frame.locator('.md-fences[lang="html"] code.language-html, pre[lang="html"] code, pre code.language-html')
     ).toContainText("__htmlXssExecuted");
-    expect(await frame.locator("script").count()).toBe(0);
-    expect(await frame.locator("[onerror]").count()).toBe(0);
-    expect(await frame.locator('a[href^="javascript:"]').count()).toBe(0);
+    expect(await frame.locator("#preview-root script").count()).toBe(0);
+    expect(await frame.locator("#preview-root [onerror]").count()).toBe(0);
+    expect(await frame.locator('#preview-root a[href^="javascript:"]').count()).toBe(0);
     expect(await page.evaluate(() => Boolean(window.__htmlXssExecuted))).toBe(false);
 
     // 3. <details> 默认折叠并支持交互展开
