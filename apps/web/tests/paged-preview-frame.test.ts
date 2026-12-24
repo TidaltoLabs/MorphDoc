@@ -28,6 +28,10 @@ vi.mock("@tidaltolabs/markdown-echarts/styles.css?inline", () => ({
   default: "/* echarts */"
 }));
 
+vi.mock("@tidaltolabs/markdown-html/styles.css?inline", () => ({
+  default: "/* markdown-html */"
+}));
+
 vi.mock("katex/dist/katex.min.css?inline", () => ({
   default: "/* katex */"
 }));
@@ -126,10 +130,23 @@ describe("paged-preview-frame 消息、渲染与交互桥接回归", () => {
       );
     });
 
-    // window.__morphDocRender 与 __morphDocRenderDocxMedia 可用
+    // window.__morphDocRender 与 __morphDocRenderDocxMedia 可用（PDF 目标自动展开 <details> 并注入 htmlBaseCss）
     runtimeRender.mockResolvedValueOnce({ pageCount: 1, headings: [] });
-    const directRes = await window.__morphDocRender?.({ markdown: "ok" } as never);
+    const directRes = await window.__morphDocRender?.(
+      {
+        articleHtml: '<article id="write"><details><summary>标题</summary><p>详情</p></details></article>',
+        themeCss: ""
+      } as never,
+      "pdf"
+    );
     expect(directRes?.pageCount).toBe(1);
+    expect(runtimeRender).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        articleHtml: expect.stringContaining('<details open="">'),
+        extraCss: expect.stringContaining("/* markdown-html */")
+      }),
+      expect.objectContaining({ target: "pdf" })
+    );
 
     renderDocxMediaCapturePlan.mockResolvedValueOnce([{ id: "m1" }]);
     const docxMedia = await window.__morphDocRenderDocxMedia?.(

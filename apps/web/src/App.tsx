@@ -92,6 +92,7 @@ import { usePreviewMediaExport } from "./hooks/usePreviewMediaExport";
 import { usePreviewOutlineAndSync } from "./hooks/usePreviewOutlineAndSync";
 import { useVisualBlockStudio } from "./hooks/useVisualBlockStudio";
 import { extractMarkdownHeadings } from "@tidaltolabs/markdown-document/source";
+import { stripHtmlToPlainText } from "@tidaltolabs/markdown-html";
 import {
   computeMarkdownStats,
   extractEditableBlocks,
@@ -397,7 +398,13 @@ export function App() {
 
   const deferredMarkdown = useDeferredValue(markdown);
   const markdownHeadings = useMemo(
-    () => extractMarkdownHeadings(deferredMarkdown),
+    () =>
+      extractMarkdownHeadings(deferredMarkdown).map((heading) => {
+        const cleanText = stripHtmlToPlainText(heading.text);
+        return cleanText && cleanText !== heading.text
+          ? { ...heading, text: cleanText }
+          : heading;
+      }),
     [deferredMarkdown]
   );
   const editableBlocks = useMemo(

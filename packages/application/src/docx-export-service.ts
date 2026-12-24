@@ -495,7 +495,10 @@ export class DocxExportService {
       fonts: prepared.theme.fonts,
       metadata: prepared.document.metadata,
       semanticDocument: prepared.document.semanticDocument,
-      media
+      media,
+      ...(prepared.request.htmlMode !== undefined
+        ? { htmlMode: prepared.request.htmlMode }
+        : {})
     };
   }
 }

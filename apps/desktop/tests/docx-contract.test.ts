@@ -73,6 +73,41 @@ describe("Desktop DOCX IPC 契约", () => {
       message:
         "DOCX 导出失败：桌面 DOCX 第 2/7 个媒体（echarts）PNG 捕获超过 20000ms"
     });
+    expect(
+      toDesktopDocxExportFailure(
+        new DocxExportServiceError(
+          500,
+          "DOCX_GENERATION_FAILED",
+          "DOCX 导出失败",
+          false,
+          {
+            cause: new Error(
+              "桌面 DOCX 第 1/3 个媒体（html）PNG 捕获超过 15000ms"
+            )
+          }
+        )
+      )
+    ).toMatchObject({
+      message:
+        "DOCX 导出失败：桌面 DOCX 第 1/3 个媒体（html）PNG 捕获超过 15000ms"
+    });
+  });
+
+  it("映射非法 htmlMode 为受控 INVALID_DOCX_REQUEST 并保留清晰中文提示", () => {
+    expect(
+      toDesktopDocxExportFailure(
+        new ApplicationRequestError(
+          400,
+          "INVALID_DOCX_REQUEST",
+          "htmlMode 必须是 auto、snapshot 或 raw-text"
+        )
+      )
+    ).toEqual({
+      ok: false,
+      error: "INVALID_DOCX_REQUEST",
+      message: "htmlMode 必须是 auto、snapshot 或 raw-text",
+      retryable: false
+    });
   });
 
   it("保留 Front Matter 解析错误", () => {

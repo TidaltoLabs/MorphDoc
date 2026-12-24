@@ -1,4 +1,5 @@
 import echartsCss from "@tidaltolabs/markdown-echarts/styles.css?inline";
+import htmlBaseCss from "@tidaltolabs/markdown-html/styles.css?inline";
 import {
   PagedDocumentRuntime,
   SHARED_HIGHLIGHT_CSS
@@ -32,6 +33,9 @@ function getPreviewRoot() {
 const previewRoot = getPreviewRoot();
 /** Paged.js 分页后会移除第 2..N 页重复的 `#write` ID，统一以属性选择器兼容分页与连续模式 */
 const PREVIEW_DOC_ROOT = ':is(#write, [data-paging-document], [data-id="write"])';
+/** 防止主题中的 `#write svg { max-width: 100%; height: auto; }` 将 KaTeX 根号等矢量压扁为 0.2px 隐形线条 */
+const KATEX_SVG_POLISH_CSS =
+  ':is(#write, [data-md-html-root], [data-paging-document], [data-id="write"]) .katex svg { max-width: none; height: inherit; }';
 const renderTarget = resolvePagedRenderTarget(window.location.search);
 const mermaidOutput = resolveMermaidOutputMode(window.location.search);
 const runtime = new PagedDocumentRuntime(previewRoot, {
@@ -297,6 +301,42 @@ document.addEventListener("contextmenu", (event) => {
   }
 });
 
+/** 在打印/PDF 模式下利用 DOM 模板安全展开全部 `<details>`（不触碰代码块内的字面量文本） */
+function expandDetailsForPrintHtml(articleHtml: string): string {
+  if (!articleHtml.includes("<details")) {
+    return articleHtml;
+  }
+  const template = document.createElement("template");
+  template.innerHTML = articleHtml;
+  const detailsList = template.content.querySelectorAll("details");
+  if (detailsList.length === 0) {
+    return articleHtml;
+  }
+  for (const details of detailsList) {
+    details.setAttribute("open", "");
+  }
+  return template.innerHTML;
+}
+
+/** 为分页与 PDF 载荷注入位于主题 CSS 之后的 HTML 基底样式，并在 PDF 目标下展开折叠块 */
+function prepareHtmlPayload(
+  payload: PagedPreviewPayload,
+  target: "preview" | "pdf"
+): PagedPreviewPayload {
+  const mergedExtraCss = [htmlBaseCss, KATEX_SVG_POLISH_CSS, payload.extraCss]
+    .filter(Boolean)
+    .join("\n");
+  const nextArticleHtml =
+    target === "pdf"
+      ? expandDetailsForPrintHtml(payload.articleHtml)
+      : payload.articleHtml;
+  return {
+    ...payload,
+    articleHtml: nextArticleHtml,
+    ...(mergedExtraCss ? { extraCss: mergedExtraCss } : {})
+  };
+}
+
 async function renderPagedPreview(
   requestId: number,
   payload: PagedPreviewPayload,
@@ -317,13 +357,19 @@ async function renderPagedPreview(
   });
 
   try {
+    const continuousGeometryCss = [htmlBaseCss, KATEX_SVG_POLISH_CSS, payload.extraCss]
+      .filter(Boolean)
+      .join("\n");
     const result =
       layout === "continuous"
         ? await runtime.renderContinuous(payload, {
+            ...(continuousGeometryCss
+              ? { geometryCss: continuousGeometryCss }
+              : {}),
             signal: controller.signal,
             shouldContinue: () => requestId === latestRequestId
           })
-        : await runtime.render(payload, {
+        : await runtime.render(prepareHtmlPayload(payload, renderTarget), {
             target: renderTarget,
             mermaidOutput,
             signal: controller.signal,
@@ -353,7 +399,7 @@ window.__morphDocRender = async (
   payload,
   target = renderTarget
 ) => {
-  const result = await runtime.render(payload, {
+  const result = await runtime.render(prepareHtmlPayload(payload, target), {
     target,
     mermaidOutput
   });

@@ -1,3 +1,4 @@
+import { SHARED_HTML_BASE_CSS } from "@tidaltolabs/markdown-document/browser";
 import {
   createPagedDocumentPayload,
   type PagedDocumentPayload
@@ -57,14 +58,20 @@ export async function prepareDocxMedia(
 ): Promise<PreparedDocxMedia> {
   signal?.throwIfAborted();
   const dimensions = getDocxMediaRenderDimensions(prepared);
+  const extraCss = [
+    SHARED_HTML_BASE_CSS,
+    prepared.hideCover ? HIDE_COVER_EXTRA_CSS : ""
+  ]
+    .filter(Boolean)
+    .join("\n");
   const output = await adapter.capture(
     {
       payload: createPagedDocumentPayload({
-        document: prepared.document,
+        document: prepared.mediaDocument ?? prepared.document,
         fileName: prepared.request.fileName,
         themeCss: prepared.theme.css,
         exportConfig: prepared.request.exportConfig,
-        ...(prepared.hideCover ? { extraCss: HIDE_COVER_EXTRA_CSS } : {})
+        extraCss
       }),
       dimensions
     },

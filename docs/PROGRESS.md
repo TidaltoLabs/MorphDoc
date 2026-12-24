@@ -2,12 +2,74 @@
 title: 墨呈实时进度与交接日志
 type: progress
 status: active
-updated: 2026-12-21
+updated: 2026-12-23
 ---
 
 # 墨呈进度
 
-最后更新：2026-12-21
+最后更新：2026-12-23
+
+## M05（`0.10.0`）阶段 3：`markdown-kit@0.9.0` / `morphdoc-server@0.9.0` 正式上线与 MorphDoc 纯 npm 切换收口（2026-12-23）
+
+- **上游全生态锁步与无头服务发布**：
+  - `TidaltoLabs/markdown-kit` 全 15 仓 / 16 公开包（13 npm + 3 PyPI）严格锁步发布至 `v0.9.0`（总仓 `658a0a9`）：`markdown-html` 新增 `./docx` 分级路由准备与随机化防伪造快照围栏并修复缩进 HTML 表格/`<picture>`/`<details>` 图片提取；`markdown-document` 默认 `rawHtml: "safe"` 并发分桶隔离与独立 `inlineEnv`；`markdown-docx` 落地架构方案 C 分级混合 HTML→DOCX 路由（`htmlMode: "auto" | "snapshot" | "raw-text"`）；`markdown-echarts-py` 适配新旧 `types-PyYAML` 注解。
+  - `TidaltoLabs/morphdoc-server` 发布 `v0.9.0`（`83f5c92`，`Release #51354102709`，npm + 双架构 `0.9.0` / `0.9.0-full` GHCR）：暴露 `HTML_RAW_MODES` / `HTML_DETAILS_MODES` / `DOCX_HTML_MODES`、`capabilities.html` 与 `htmlMode` 接口参数；修复 DOCX HTML 预处理提前传 `imageSourceMap` 导致的失败 SVG 失配及 B 类单图漏重绘缺陷，并强化 `smoke-server.mjs` 与 `full` 容器 HTML DOCX 冒烟。
+- **MorphDoc 清理孵化层并恢复 `C16` 纯 npm 消费**：
+  - 删除临时孵化包 `packages/markdown-html/`、本地桥接 `apps/server/src/local-html-bridge.ts` 及重复融合渲染器 `packages/application/src/html-markdown-renderer.ts`；精简 `packages/application/src/image-resources.ts` 直接复用 `@tidaltolabs/markdown-document@0.9.0/node`。
+  - 全部 6 份 `package.json` 的 `@tidaltolabs/*` 统一升级锁定 `"0.9.0"`；移除根 `package.json` 中 `@tidaltolabs/markdown-html` 过滤步骤与 `coverage-thresholds.json` 中的 `"markdown-html"` 键；同步更新 `deploy/` 基座镜像至 `ghcr.io/tidaltolabs/morphdoc-server:0.9.0-full`。
+  - `apps/server` 嵌入式与远端模式 100% 统一走 `MorphdocClient` -> `@tidaltolabs/morphdoc-server@0.9.0`；`/api/render` 支持 `rawHtml` / `detailsMode`，`/api/pdf` 与 `/api/docx` 透传对应参数（非法 `htmlMode` 统一返回 `400 INVALID_DOCX_REQUEST`）；`packages/application` 同步对齐 DOCX HTML 快照链路（不提前传 `imageSourceMap`，且在 `snapshotBlocks>0 || browserMarkdown!==markdownBody` 时构造 `mediaDocument` 并注入 `SHARED_HTML_BASE_CSS`）；`apps/desktop/src/docx-contract.ts` 扩展媒体超时详情正则支持 `html`。
+- **全栈测试与 CI 门禁补齐**：
+  - 新增 `packages/application/tests/html-and-docx-mode.test.ts`（替换旧孵化单测）与 `e2e/tests/html-rendering.spec.ts`（自动并入 `e2e.yml` 三平台 `Web E2E` 门禁）；同步强化 `image-resources.test.ts`、`apps/server/tests/html-rendering.test.ts`、`engine-client.test.ts`、`docker-deployment.test.ts` 与 `apps/desktop/tests/docx-contract.test.ts`。
+- **下一步**：完成本地 `ci:local`、`test:coverage` 与 E2E 验证后，待用户确认是否提交 `MorphDoc` 变更并开启 PR。
+
+## M05（`0.10.0`）阶段 2.5：本地 App / Server 接入、高强度边界实测与端到端审查完成（2026-12-23）
+
+- **全端本地孵化接入**：
+  - `packages/markdown-html`：将 `buildScopePrefix` 与 `html-base.css` 根选择器统一扩展为 `:is(#write,[data-md-html-root],[data-paging-document],[data-id="write"])`（保持紧凑格式与零 `!important`），兼容 Paged.js 第 2..N 页；`markdownItHtml` 支持按 `env` 隔离 `htmlPolicy`/`htmlExtension`/`imageSourceMap` 与 `__mdHtmlBlockSeq`（缓存实例连续渲染重置 `hb-1`）；新增 `extractHtmlImageSourcesFromMarkdown`（复用 `preprocessMixedHtmlMarkdown` 与 CommonMark 围栏保护，跳过纯代码围栏/行内反引号/真实缩进代码块，保留容器内美化缩进的真实 `<img>`）。
+  - `packages/application`：新增 `src/html-markdown-renderer.ts`（`renderMarkdownWithSafeHtml` + `MORPHDOC_HTML_SANITIZE_EXTENSION`，完整对齐 `anchor`/`footnote`/`tasklist`/`tex`/`highlight.js`/表格 `<br>`/`Alerts`/`paging`/`mermaid`/`mmd`/`echarts`/可选 `block-styler`）；`image-resources.ts` 安全并入 HTML 图片并复用 `createSafeImageResolver` 全套防 SSRF/魔数/越界校验（支持 `remotePolicy` 覆盖）；`application-service.ts` 新增 `detailsMode` 参数校验并切换至融合渲染器（与 `apps/web` KaTeX 版本一致性守卫 `2/2` 通过）。
+  - `apps/web`、`apps/server`、`apps/desktop`：`apps/web/src/paged-preview-frame.ts` 向分页/PDF 的 `extraCss` 与连续模式的 `geometryCss` 注入 `html-base.css`（并在 `target="pdf"` 时用 DOM 模板展开全部 `<details>`）；`apps/web/src/App.tsx` 对 `markdownHeadings` 执行 `stripHtmlToPlainText` 纯文本归一化；`apps/server` 新增 `src/local-html-bridge.ts` 并在嵌入式回环模式（未配置外部 `ENGINE_SERVER_URL`）接管 `POST /api/render` 与 `POST /api/pdf`（保留全部外部代理与 mock 单测）；`apps/desktop` 通过类型检查与 20 组单测。
+- **实测捕获并修复的 5 个真实边界缺陷**：
+  1. **脚注重复输出**：`renderInlineMarkdown` 复用主渲染 `env` 时，触发 `@mdit/plugin-footnote` 的 `footnoteTail` 规则在 `<summary>` 内重复吐出主文档脚注区（已在 `markdown-html/src/plugin.ts` 与 `application/src/html-markdown-renderer.ts` 双处改用纯净隔离的 `inlineEnv` 根治）。
+  2. **CSS 注释与 Unicode 转义混淆绕过**：红队实测发现 `css-tree` 未剥离 `u/*x*/rl(...)` 或解码 `u\72l(...)`（已在 `markdown-html/src/css/allowlist.ts` 增加双变体注释剥离与 CSS 转义解码归一化，同步强化 `security-redteam.test.ts` 断言，15/15 攻击向量清零）。
+  3. **SVG 驼峰属性小写化隐患**：`sanitizeElementAttributes` 统一 `toLowerCase()` 将 `viewBox`/`preserveAspectRatio`/`gradientUnits` 转为小写（已在 `markdown-html/src/sanitizer/tree-normalize.ts` 对 `ctx.inSvg` 保留原始属性名并补断言）。
+  4. **主题 CSS 压扁 KaTeX 根号 SVG**：端到端截图审查发现 `gov-red-standard`/`slate`/`formal-report` 的 `#write svg { max-width: 100%; height: auto; }` 将 KaTeX 根号 `<svg>` 压扁至 `0.23px` 隐形（已在 `apps/web/src/paged-preview-frame.ts` 与 `apps/server/src/local-html-bridge.ts` 注入零 `!important` 的 `KATEX_SVG_POLISH_CSS` 恢复为 `24.77px`）。
+  5. **损坏 Front Matter 错误码归类偏差**：`local-html-bridge.ts` 捕获 `resolveImages` 内抛出的 `MarkdownDocumentParseError` 时原被归为 `INVALID_IMAGE_RESOURCES`（已先判别并精准映射回 `INVALID_FRONT_MATTER`）。
+- **6 类高强度自动化边界实测与真实浏览器审查**：
+  - ① 全功能大混合文档（封面 + KaTeX 根号 SVG + Mermaid/`mmd` + ECharts + 脚注 + 任务列表 + 混合 HTML + 显式/普通围栏）：HTTP 200，3 页 PDF，`594.3 KB`，图表错 0，脚注唯一；
+  - ② 真实仓库 `README.md`：HTTP 200，6 页 PDF，`2732.9 KB`，无空白页；
+  - ③ 3–5 页分页校验：3 页 PDF，0 空白页，经 `pdfjs-dist` 确认第 2/末页 Scoped 卡片与 `<details>` 自动展开中文均可检索；
+  - ④ 畸形与 100 层嵌套：耗时 `0.4ms`，触发 `HTML_MAX_DEPTH_EXCEEDED`，标题纯文本 `"重点 与 Ctrl+P"`；
+  - ⑤ 红队安全矩阵：15/15 攻击向量全部拦截；
+  - ⑥ 5 主题横评导出：`typora-github(3p)`、`slate(3p)`、`formal-report(6p)`、`tender-business-blue(6p)`、`gov-red-standard(5p)` 全部通过；
+  - 内置浏览器端到端审查真实 MorphDoc 应用（`127.0.0.1:5173` / `3001`）：连续 / 快速分页 / 精确 PDF 3 模式、4 套主题、悬浮大纲纯文本与点击跳转全部通过，零控制台报错与零 XSS 弹窗。
+- **已知观察项与门禁状态**：
+  - 观察项：默认禁用外链抓取时，`img.shields.io` 与探针 `<img>` 会被替换成 `640×120` 安全占位 SVG（因接近版心宽导致占位徽章纵向堆叠及紧邻文本折行），本地或允许外链徽章正常横向排布；DOCX 侧仍按既定计划待迁入 `markdown-kit` 时同步升级 `docx-media-filter.lua`。
+  - 门禁：`pnpm run ci:local`（6/6 项）、`node scripts/coverage.mjs`（全部 7 包达标：`document-visual-diff` `92.01%`、`markdown-html` `86.86%`/`76.05%`、`application` `86.03%`/`93.51%`/`77.83%`、`ui` `78.97%`、`web` `76.44%`、`web-server` `89.61%`/`76.59%`、`desktop` `78.54%`）、`pnpm run docs:check` 与 `node scripts/version.mjs check` 全部通过。
+- **第二轮深度代码审查与边界测试加固（累计修复 14 项缺陷）**：
+  - **安全加固（`S1`–`S5`）**：① Scoped `<style>` 阻断 `</style>` / `<!--` 逃逸、拒绝畸形 Raw 选择器（`CSS_SELECTOR_BLOCKED`）、`@media`/`@supports` 前导表达式复用 `isObfuscatedDangerousCss` 与最终输出防线复检；② 复合根选择器循环归一化（`html body`、`html > body`、`:root body`）；③ `DANGEROUS_PROTOCOL_PATTERN` 扩至全量 `data:`，`background-image` 函数名先经过 `decodeCssEscapes`；④ URI 审查补齐 `&colon;`/`&tab;`/`&newline;`/`&sol;` 命名实体解码，SVG `data:image/svg+xml` 升级至实体/注释/CSS 转义多层审查（拦 `DOCTYPE`/`ENTITY`/`@import`/`url()`/`animateMotion`/递归 SVG）；⑤ 协议相对外链 `//example.com` 强制补 `rel="noopener noreferrer"`。
+  - **健壮性加固（`B1`–`B4`）**：① `mixed-preprocessor.ts` 支持 HTML 容器内 4+ 空格美化缩进围栏正常闭合而不吞没后续正文；② `image-resources.ts` 将合成 HTML 图片引用改为剥离 Front Matter 后前置到正文前，避免被流式末尾未闭合围栏/注释吞掉；③ `heading-text.ts` 跳过全部 `DROP_CONTENT_FORBIDDEN_TAGS` 与 `style` 内容；④ `local-html-bridge.ts` 接入 `AbortSignal.timeout(pdfTimeoutMs)` 合并信号并将 `QueueFullError` 精准映射为 `503 PDF_QUEUE_FULL`（`Retry-After: 5`）。
+  - **最新回归与门禁数据**：扩充红队、复合选择器、容器缩进围栏、流式未闭合围栏抓图、队列满与 6 并发 `POST /api/render` 隔离压测；6 类压力脚本、`pnpm run ci:local`（6/6）、`node scripts/coverage.mjs`（7/7 达标：`markdown-html` 升至 `88.88%` lines / `93.44%` functions / `78.18%` branches，`application` `85.91%`/`93.51%`/`77.83%`，`web-server` `89.54%`/`76.58%`）、`pnpm run docs:check` 与 `node scripts/version.mjs check` 全部通过。
+- **下一步**：本地实测验收完成，**待用户确认后进入阶段 3（迁出至 `TidaltoLabs/markdown-kit`，同步升级 `markdown-document` / `markdown-docx` 并恢复 `C16` 纯 npm 消费）**。
+
+## M05（`0.10.0`）阶段 2：Storybook 目视评审沙箱与真实 Chrome 视觉收敛完成（2026-12-23）
+
+- **隔离沙箱落地（零 `zod`、零运行时污染）**：在 `packages/ui/package.json` 仅以 `devDependencies` 接入 `@tidaltolabs/markdown-html`、`@tidaltolabs/markdown-themes`（单主题纯 ESM 入口）与 `markdown-it`；新增 [m05-html-samples.ts](../packages/ui/stories/m05-html-samples.ts) 与 [07-M05-Html-Sandbox.stories.tsx](../packages/ui/stories/07-M05-Html-Sandbox.stories.tsx)，以 `sandbox="allow-same-origin"` 隔离 `<iframe>` 物理隔开 `#write` 与 `.md-ui-root`，支持 5 组预设（含真实 `README.md`）、4 套官方主题、策略实时切换及「诊断 / 纯文本大纲 / 有效图片资源」观察栏。
+- **真实 Chrome 核验与反哺收敛**：通过本地静态托管 Storybook 并用真实 Google Chrome 完成 4 个故事、明暗双外壳及多套文档主题的几何断言与截图目视评审，反哺修复 3 项细节——① `html-base.css` 补充低优先级 `[data-align]` 兜底（位于 `[align]` 之前）；② `[align="center"]` 与居中子 `p` 补 `text-indent: 0`（修复 `formal-report` 公文首行缩进导致的居中偏右）；③ `a:not([href])` 重置为常规非链接文本（消除剥离危险协议后的蓝色下划线误导）；同步在 `css-merging.test.ts` 补齐样式契约回归测试（36/36 全绿）并复验截图通过。
+- **内置浏览器全场景视觉审查闭环**：修复纸张留白被主题 CSS 归零（新增 `.md-sandbox-paper` 包裹层并后置留白样式，4 套主题均精准保持 `54px` 左右留白）；针对内置浏览器子代理审查检出的问题完成全量反哺与复验——① `scoped-style.ts` 选择器前缀升级为紧凑格式 `:is(#write,[data-md-html-root]) .md-html-block[data-md-html-scope="hb-N"]`（特异性 `(1,2,0)` 阻断 `Slate` `#write strong` 颜色穿透，同时修复 `csstree` 紧凑序列化导致的二次幂等前缀重复叠加回归并补充 `recompiled.css === compiled.css` 严格断言）；② `html-base.css` 补充 `.md-html-block` 颜色继承保护、`:is(th, td) code` 安全断词防撑爆与居中导航原子折行；③ 沙箱补齐 `#write pre > code` 连续代码块板式、深色模式 `table`/`thead`/`th`/`td` 与浅底演示卡片对比度、`< 960px` 源码上下堆叠响应式与诊断列表底边距；全部修复已通过二次复验。
+- **下一步**：用户可通过 `pnpm run storybook` 查看「07 M05 孵化沙箱/安全 HTML 与混合嵌套评审」；待用户最终目视确认定稿后启动 **阶段 3（迁出至 `TidaltoLabs/markdown-kit` 并贯通全端）**。
+
+## M05（`0.10.0`）阶段 1：`packages/markdown-html` 独立 L0 核心引擎孵化完成（2026-12-23）
+
+- **独立 L0 零耦合包落地**：新建 `packages/markdown-html`（`@tidaltolabs/markdown-html`，导出 `.`、`./css`、`./assets`、`./styles.css` 四子路径，`dist/` 总体积 `416K`），仅依赖跨端纯 JS 库 `css-tree@^3.2.1` 与 `parse5@^8.1.1`（`markdown-it` 为可选 peer），已接入根 `package.json` 的 `typecheck`/`test` 与 `coverage-thresholds.json`。
+- **核心能力与安全闭环**：完成 CommonMark 围栏保护扫描器（普通 ```` ```html ```` 100% 源码高亮，显式围栏 `html preview`/`html render`/`html-preview`/`html-render`/`{=html}` 渲染为 `.md-html-block`）、8 类 Markdown ↔ HTML 双向混合嵌套预处理器（含 `<details><summary>` 后美化缩进剥离修复）、`parse5` AST 平衡清洗与规整、`css-tree` 顺序保真合并与 Scoped `<style>` 编译（含防伪造幂等校验）、GitHub README 一级适配（深浅双图择一裁剪、徽章行、布局表、`<details>` 双态、`<video>`/`<audio>` 静态降级）与 `stripHtmlToPlainText`。
+- **验证与实测**：6 组共 35 项测试全绿（含真实仓库 `README.md` 黄金校验、红队 XSS/CSS 混淆/SVG 攻击、防伪造 Scoped 属性与 `U3` 性能基准约 `10ms`），实测覆盖率 lines `86.44%` / statements `86.47%` / functions `90.35%` / branches `74.60%`；待用户确认后进入 **阶段 2（Storybook 目视评审沙箱）**。
+
+## M05（`0.10.0`）阶段 0：安全 HTML 渲染与混合嵌套前置调研、D4 决策与里程碑建制（2026-12-23）
+
+- **公开调研与设计定案**：落盘 [[03-html-rendering-and-sanitization]]（梳理 CommonMark §4.6 7 类 HTML Block、HTML5 解析三大陷阱、8 类嵌套处置矩阵、6 层语义覆盖合并规则与 GitHub README 7 大适配模式，附四档来源标注与 `U1`–`U4` 待确认项）。
+- **架构决策与约束校准**：落盘 [[D4-safe-html-rendering-architecture]]（确立 `@tidaltolabs/markdown-html` 先在 `packages/markdown-html` 以零宿主耦合 L0 标准独立孵化并借 Storybook 沙箱收敛，定稿后再迁出至 `TidaltoLabs/markdown-kit` 恢复 `C16` 纯 npm 消费）；同步将 [[A1-rendering-packages]] 校准至 `draft-v9`（新增 `C30`–`C35`）。
+- **里程碑与索引同步**：新建 [[M05-safe-html-rendering]]（绑定 `0.10.0`），同步更新 `ROADMAP.md` 与 `docs/{research,decisions,architecture,milestones}/README.md`。
+- **下一步**：待用户确认后启动 **阶段 1（`packages/markdown-html` 独立 L0 孵化实现）**，包含 4 子路径导出、混合解析、CSS 安全校验/Scoped 编译、GitHub 资产适配与黄金/红队单测集。
 
 ## v0.9.4 维护版发布：修复桌面端双面打印失效及打印参数异步重置竞态（2026-12-21）
 

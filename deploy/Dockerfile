@@ -1,7 +1,7 @@
 # Node 版本以仓库根目录的 .nvmrc 为准。此处的 ARG 是同一版本的字面量副本（构建参数无法读取文件），
 # 由 apps/server 的契约测试保证与 .nvmrc、compose.yaml、CI 复合 action 一致。
 ARG NODE_BASE_IMAGE=node:26.13.1-bookworm-slim
-ARG ENGINE_BASE_IMAGE=ghcr.io/tidaltolabs/morphdoc-server:0.8.2-full
+ARG ENGINE_BASE_IMAGE=ghcr.io/tidaltolabs/morphdoc-server:0.9.0-full
 
 FROM ${NODE_BASE_IMAGE} AS build
 

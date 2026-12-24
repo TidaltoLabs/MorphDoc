@@ -8,10 +8,10 @@
       "branches": 80
     },
     "application": {
-      "lines": 76,
-      "statements": 76,
-      "functions": 86,
-      "branches": 61
+      "lines": 79,
+      "statements": 79,
+      "functions": 88,
+      "branches": 70
     },
     "web": {
       "lines": 76,
@@ -34,7 +34,7 @@
     "ui": {
       "lines": 78,
       "statements": 78,
-      "functions": 69,
+      "functions": 75,
       "branches": 70
     }
   }

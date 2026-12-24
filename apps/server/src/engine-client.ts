@@ -14,6 +14,7 @@ import type {
 import {
   DOCX_PANDOC_VERSION,
   type DocxCapability,
+  type DocxHtmlMode,
   type ThemeCategory
 } from "@tidaltolabs/markdown-docx/config";
 import {
@@ -31,10 +32,10 @@ import {
 import type {
   EChartsRenderRequestDto,
   EChartsValidateRequestDto,
+  HtmlDetailsMode,
+  HtmlRawMode,
   MermaidRenderRequestDto,
-  MermaidValidateRequestDto,
-  RenderDocumentRequestDto,
-  RenderExportRequestDto
+  MermaidValidateRequestDto
 } from "@tidaltolabs/morphdoc-server/contracts";
 
 export interface EngineThemeSummary {
@@ -68,6 +69,8 @@ export interface EngineDocumentRenderRequest {
   includeCover?: boolean | undefined;
   breaks?: boolean | undefined;
   enableBlockStyler?: boolean | undefined;
+  rawHtml?: HtmlRawMode | undefined;
+  detailsMode?: HtmlDetailsMode | undefined;
 }
 
 export interface EngineRenderRequest {
@@ -78,6 +81,9 @@ export interface EngineRenderRequest {
   exportConfig: ExportConfig;
   includeCover?: boolean | undefined;
   extraCss?: string | undefined;
+  rawHtml?: HtmlRawMode | undefined;
+  detailsMode?: HtmlDetailsMode | undefined;
+  htmlMode?: DocxHtmlMode | undefined;
 }
 
 export interface EnginePdfResult {
@@ -219,7 +225,12 @@ function buildEngineRenderBody(request: EngineRenderRequest) {
     ...(request.includeCover !== undefined
       ? { includeCover: request.includeCover }
       : {}),
-    ...(request.extraCss?.trim() ? { extraCss: request.extraCss } : {})
+    ...(request.extraCss?.trim() ? { extraCss: request.extraCss } : {}),
+    ...(request.rawHtml !== undefined ? { rawHtml: request.rawHtml } : {}),
+    ...(request.detailsMode !== undefined
+      ? { detailsMode: request.detailsMode }
+      : {}),
+    ...(request.htmlMode !== undefined ? { htmlMode: request.htmlMode } : {})
   };
 }
 
@@ -721,9 +732,13 @@ export function createMorphdocEngineClient(
           ...(request.breaks !== undefined ? { breaks: request.breaks } : {}),
           ...(request.enableBlockStyler !== undefined
             ? { enableBlockStyler: request.enableBlockStyler }
+            : {}),
+          ...(request.rawHtml !== undefined ? { rawHtml: request.rawHtml } : {}),
+          ...(request.detailsMode !== undefined
+            ? { detailsMode: request.detailsMode }
             : {})
-        } as RenderDocumentRequestDto;
-        const result = await client.renderDocument(body, {
+        };
+        const result = await client.renderDocument(body as never, {
           timeoutMs: 30_000,
           ...(signal ? { signal } : {})
         });
@@ -734,7 +749,7 @@ export function createMorphdocEngineClient(
     generatePdf(request, signal) {
       return runWithMapping(PDF_FAILURE_SPEC, signal, async (client) => {
         const res = await client.renderPdf(
-          buildEngineRenderBody(request) as unknown as RenderExportRequestDto,
+          buildEngineRenderBody(request) as never,
           {
             timeoutMs: 180_000,
             ...(signal ? { signal } : {})
@@ -760,7 +775,7 @@ export function createMorphdocEngineClient(
     generateDocx(request, signal) {
       return runWithMapping(DOCX_FAILURE_SPEC, signal, async (client) => {
         const res = await client.renderDocx(
-          buildEngineRenderBody(request) as unknown as RenderExportRequestDto,
+          buildEngineRenderBody(request) as never,
           {
             timeoutMs: 180_000,
             ...(signal ? { signal } : {})

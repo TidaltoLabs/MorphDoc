@@ -56,11 +56,11 @@
     "node": ">=22"
   },
   "devDependencies": {
-    "@tidaltolabs/markdown-document": "0.8.2",
-    "@tidaltolabs/markdown-docx": "0.8.2",
-    "@tidaltolabs/markdown-font-pack": "0.8.2",
+    "@tidaltolabs/markdown-document": "0.9.0",
+    "@tidaltolabs/markdown-docx": "0.9.0",
+    "@tidaltolabs/markdown-font-pack": "0.9.0",
     "@tidaltolabs/morphdoc-application": "workspace:*",
-    "@tidaltolabs/paging-engine": "0.8.2",
+    "@tidaltolabs/paging-engine": "0.9.0",
     "@napi-rs/canvas": "1.0.2",
     "@playwright/test": "1.62.0",
     "@types/node": "^24.19.2",

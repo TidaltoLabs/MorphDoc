@@ -100,4 +100,96 @@ describe("Markdown 图片资源安全", () => {
       await rm(directory, { recursive: true, force: true });
     }
   });
+
+  it("提取 HTML 图片与视频海报并复用 SSRF 拦截，同时跳过纯代码围栏与被裁剪的暗色分支", async () => {
+    const remoteLoader = vi.fn().mockResolvedValue({
+      content: png,
+      contentType: "image/png"
+    });
+    const resolve = createImageResourceResolver({ remoteLoader });
+    const markdown = [
+      "```html",
+      '<img src="https://example.com/code-only.png">',
+      "```",
+      "",
+      '<img src="https://example.com/light.png#gh-light-mode-only">',
+      '<img src="https://example.com/dark.png#gh-dark-mode-only">',
+      '<picture><source media="(prefers-color-scheme: dark)" srcset="https://example.com/pic-dark.png"><img src="https://example.com/pic-light.png"></picture>',
+      '<video poster="https://example.com/poster.png"></video>'
+    ].join("\n");
+
+    const resolved = await resolve(markdown, undefined);
+    expect(remoteLoader).toHaveBeenCalledTimes(3);
+    expect(resolved.sources.has("https://example.com/code-only.png")).toBe(false);
+    expect(resolved.sources.has("https://example.com/dark.png")).toBe(false);
+    expect(resolved.sources.has("https://example.com/pic-dark.png")).toBe(false);
+    expect(resolved.sources.get("https://example.com/light.png")).toMatch(/^data:image\/png;base64,/u);
+    expect(resolved.sources.get("https://example.com/pic-light.png")).toMatch(/^data:image\/png;base64,/u);
+    expect(resolved.sources.get("https://example.com/poster.png")).toMatch(/^data:image\/png;base64,/u);
+
+    // 服务端收紧 remotePolicy.enabled=false 时同样拦截 HTML 图片 SSRF
+    const strictResolve = createImageResourceResolver({
+      remotePolicy: { enabled: false }
+    });
+    const blocked = await strictResolve('<img src="http://127.0.0.1/secret.png">', undefined);
+    expect(blocked.warnings).toHaveLength(1);
+    expect(blocked.sources.get("http://127.0.0.1/secret.png")).toMatch(/^data:image\/svg\+xml;base64,/u);
+  });
+
+  it("流式文档末尾存在未闭合代码围栏时，前置合成引用仍能提取文档前部的 HTML 图片", async () => {
+    const remoteLoader = vi.fn().mockResolvedValue({
+      content: png,
+      contentType: "image/png"
+    });
+    const resolve = createImageResourceResolver({ remoteLoader });
+    const streamingDoc = [
+      "---",
+      "title: 流式草稿",
+      "---",
+      "",
+      '<img src="https://example.com/hero.png" alt="头图">',
+      "",
+      "```js",
+      "const unfinished = true;"
+    ].join("\n");
+
+    const resolved = await resolve(streamingDoc, undefined);
+    expect(remoteLoader).toHaveBeenCalledTimes(1);
+    expect(resolved.sources.get("https://example.com/hero.png")).toMatch(
+      /^data:image\/png;base64,/u
+    );
+  });
+
+  it("原生上游 0.9.0 支持提取 4 空格/Tab 缩进 HTML <table>、<picture> 与 <details> 内嵌图片并拦越界", async () => {
+    const remoteLoader = vi.fn().mockResolvedValue({
+      content: png,
+      contentType: "image/png"
+    });
+    const resolve = createImageResourceResolver({ remoteLoader });
+    const indentedHtml = [
+      "<table>",
+      "  <tbody><tr><td>",
+      '    <picture><img src="https://example.com/in-table.png" alt="缩进表内图"></picture>',
+      "  </td></tr></tbody>",
+      "</table>",
+      "",
+      "<details>",
+      "  <summary>折叠区</summary>",
+      '\t<img src="https://example.com/in-details.png" alt="Tab 缩进图">',
+      "</details>",
+      "",
+      "    <img src=\"https://example.com/indented-code-only.png\">"
+    ].join("\n");
+
+    const resolved = await resolve(indentedHtml, undefined);
+    expect(resolved.sources.get("https://example.com/in-table.png")).toMatch(
+      /^data:image\/png;base64,/u
+    );
+    expect(resolved.sources.get("https://example.com/in-details.png")).toMatch(
+      /^data:image\/png;base64,/u
+    );
+    expect(
+      resolved.sources.has("https://example.com/indented-code-only.png")
+    ).toBe(false);
+  });
 });

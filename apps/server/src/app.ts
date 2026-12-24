@@ -162,6 +162,8 @@ interface RenderRequestBody {
   language?: unknown;
   resources?: unknown;
   includeCover?: unknown;
+  rawHtml?: unknown;
+  detailsMode?: unknown;
 }
 
 interface PdfRequestBody extends RenderRequestBody {
@@ -293,6 +295,13 @@ function parseDocxValidationError(
       "图片资源参数无效"
     );
   }
+  if (firstField === "htmlMode") {
+    return new RequestValidationError(
+      400,
+      "INVALID_DOCX_REQUEST",
+      "htmlMode 必须是 auto、snapshot 或 raw-text"
+    );
+  }
   return new RequestValidationError(
     400,
     "INVALID_DOCX_REQUEST",
@@ -310,8 +319,10 @@ function validateMarkdownRenderInput(body: RenderRequestBody): {
   language?: string;
   resources?: unknown;
   includeCover?: boolean;
+  rawHtml?: "safe" | "off";
+  detailsMode?: "native" | "expand-all";
 } {
-  const { markdown, language, resources, includeCover } = body;
+  const { markdown, language, resources, includeCover, rawHtml, detailsMode } = body;
   if (typeof markdown !== "string") {
     throw new RequestValidationError(
       400,
@@ -347,6 +358,24 @@ function validateMarkdownRenderInput(body: RenderRequestBody): {
       "includeCover 必须是布尔值"
     );
   }
+  if (rawHtml !== undefined && rawHtml !== "safe" && rawHtml !== "off") {
+    throw new RequestValidationError(
+      400,
+      "INVALID_RAW_HTML",
+      "rawHtml 必须是 safe 或 off"
+    );
+  }
+  if (
+    detailsMode !== undefined &&
+    detailsMode !== "native" &&
+    detailsMode !== "expand-all"
+  ) {
+    throw new RequestValidationError(
+      400,
+      "INVALID_DETAILS_MODE",
+      "detailsMode 必须是 native 或 expand-all"
+    );
+  }
 
   try {
     parseDocumentFrontMatter(markdown, {
@@ -367,7 +396,9 @@ function validateMarkdownRenderInput(body: RenderRequestBody): {
     markdown,
     ...(language ? { language } : {}),
     ...(resources !== undefined ? { resources } : {}),
-    ...(includeCover !== undefined ? { includeCover } : {})
+    ...(includeCover !== undefined ? { includeCover } : {}),
+    ...(rawHtml !== undefined ? { rawHtml } : {}),
+    ...(detailsMode !== undefined ? { detailsMode } : {})
   };
 }
 
@@ -786,6 +817,12 @@ export function buildApp(options: BuildAppOptions = {}) {
                 ? { includeCover: effectiveIncludeCover }
                 : {}),
               ...(hideCover ? { extraCss: HIDE_COVER_EXTRA_CSS } : {}),
+              ...(validated.rawHtml !== undefined
+                ? { rawHtml: validated.rawHtml }
+                : {}),
+              ...(validated.detailsMode !== undefined
+                ? { detailsMode: validated.detailsMode }
+                : {}),
               fileName:
                 typeof request.body?.fileName === "string"
                   ? request.body.fileName
@@ -935,7 +972,10 @@ export function buildApp(options: BuildAppOptions = {}) {
             ...(effectiveIncludeCover !== undefined
               ? { includeCover: effectiveIncludeCover }
               : {}),
-            ...(hideCover ? { extraCss: HIDE_COVER_EXTRA_CSS } : {})
+            ...(hideCover ? { extraCss: HIDE_COVER_EXTRA_CSS } : {}),
+            ...(parsed.data.htmlMode !== undefined
+              ? { htmlMode: parsed.data.htmlMode }
+              : {})
           },
           signal
         )

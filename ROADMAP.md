@@ -2,7 +2,7 @@
 title: MorphDoc 路线图
 type: roadmap
 status: active
-updated: 2026-12-21
+updated: 2026-12-23
 related:
   - "[[AGENTS]]"
   - "[[CHANGELOG]]"
@@ -30,6 +30,7 @@ related:
 | **M04 维护轮次** | `0.9.2` | 修复编辑区滚动容器错位导致的同步滚动失效及末尾标题锚点底端截断缺陷，并补齐单测与真实滚轮 E2E 回归守护 | ✅ 已发布 | [PR #51](https://github.com/TidaltoLabs/MorphDoc/pull/51) · [0.9.2 发行说明](docs/releases/v0.9.2.md) |
 | **M04 维护轮次** | `0.9.3` | 升级并精确锁定 `markdown-kit@0.8.2` 与 `morphdoc-server@0.8.2` 基座，收编 7 份重复纯协议源文件与运行时包装（净删减 4,223 行），Storybook 实现彻底零 `zod` | ✅ 已发布 | [PR #53](https://github.com/TidaltoLabs/MorphDoc/pull/53) · [0.9.3 发行说明](docs/releases/v0.9.3.md) |
 | **M04 维护轮次** | `0.9.4` | 升级 Electron 至 `43.10.1` 修复 `webContents.print()` 忽略 `duplexMode` 与 `printBackground` 的上游缺陷，并修复 `PrintDialog` 异步总页数更新重置用户参数的竞态 | ✅ 已发布 | [PR #55](https://github.com/TidaltoLabs/MorphDoc/pull/55) · [0.9.4 发行说明](docs/releases/v0.9.4.md) |
+| **M05** · [[M05-safe-html-rendering]] | `0.10.0` | 安全 HTML 解析、8 类 Markdown ↔ HTML 混合嵌套、6 层语义覆盖合并与方案 C DOCX 路由（已完成 `markdown-kit@0.9.0` 与 `morphdoc-server@0.9.0` 发布，MorphDoc 已切换纯 npm `0.9.0` 消费待提交验收） | 🔄 进行中 | [[03-html-rendering-and-sanitization]] · [[D4-safe-html-rendering-architecture]] |
 | 首个稳定大版本 | `1.0.0` | 达成正式对外稳定接口与全端能力完备基线 | ⏳ 待规划 | — |
 
 状态图例：`⏳ 待规划 / 待开工` · `🔄 进行中` · `✅ 已验收 / 已发布` · `⛔ 阻塞`
@@ -40,10 +41,11 @@ related:
 
 | 类别 | 文档 | 说明 |
 | --- | --- | --- |
-| 架构基线 | [[A1-rendering-packages]] | 通用渲染包依赖方向、统一内容块注册、媒体布局契约与 `markdown-kit` 迁出边界（`C1`–`C16`） |
+| 架构基线 | [[A1-rendering-packages]] | 通用渲染包依赖方向、统一内容块注册、媒体布局契约、`markdown-kit` 迁出边界与安全 HTML 混合解析（`C1`–`C16`、`C30`–`C35`） |
 | 架构基线 | [[A2-isomorphic-ui-shell]] | 徽墨黛青同构外壳隔离（`.md-ui-root` vs `#write`）、跨端融合标题栏 IPC、直连打印与 M04 工作室扩展（`C17`–`C27`） |
 | 历史调研 | [[01-rendering-package-baseline]] | 独立渲染包必须匹配的历史主题、分页与多格式输出证据 |
 | 前置调研 | [[02-m04-workbench-studios-and-sync]] | M04 单向滚动同步锚点、Front Matter 4 类 Profile、可视化工作室运行时与 CM6 扩展前置核查 |
+| 前置调研 | [[03-html-rendering-and-sanitization]] | M05 CommonMark/HTML5 嵌套边界、6 层语义合并、GitHub README 高定制化头部与安全 HTML 清洗方案 |
 | 审查归档 | [[R1-rendering-bootstrap-audit]] | 独立渲染包工程文档初审 |
 | 审查归档 | [[R2-isomorphic-ui-release-audit]] | 同构外壳、`README` 与 `M03` 冻结前全库一致性审查 |
 
@@ -58,6 +60,7 @@ related:
 | D1 | [[D1-independent-rendering-repositories]] | 主题、分页与 PDF 独立分仓并按锁文件消费 npm 正式包 | ✅ 已定 |
 | D2 | [[D2-markdown-kit-workspace]] | 将 6 个公共子模块整体迁出至协同总仓 `TidaltoLabs/markdown-kit` | ✅ 已定 |
 | D3 | [[D3-storybook-first-ui-design-system]] | 建立 `brand/` 与 `@tidaltolabs/morphdoc-ui`，确立「Storybook 设计先行」范式 | ✅ 已定 |
+| D4 | [[D4-safe-html-rendering-architecture]] | 先在 `packages/markdown-html` 独立孵化 L0 安全 HTML 解析包并经 Storybook 收敛，再迁出至 `markdown-kit` | ✅ 已定 |
 
 ---
 
@@ -75,3 +78,4 @@ related:
 | 2026-12-18 | 签发 `M04` 维护版 `0.9.2`（修复编辑区与预览区同步滚动容器高度链错位、末尾锚点底端截断与状态更新器副作用，并补齐真实滚轮 E2E 守护） |
 | 2026-12-19 | 签发 `M04` 维护版 `0.9.3`（升级并精确锁定 `markdown-kit@0.8.2` 与 `morphdoc-server@0.8.2`，全栈瘦身净删减 4,223 行，Storybook 实现彻底零 `zod`） |
 | 2026-12-21 | 签发 `M04` 维护版 `0.9.4`（升级 Electron 至 `43.10.1` 修复桌面端双面打印与背景打印失效，并修复 `PrintDialog` 异步页数更新重置用户参数竞态） |
+| 2026-12-23 | 启动 `M05`（绑定 `0.10.0`），落盘 `[[03-html-rendering-and-sanitization]]`、`[[D4-safe-html-rendering-architecture]]` 与 `[[A1-rendering-packages]]` `draft-v9`（`C30`–`C35`） |
