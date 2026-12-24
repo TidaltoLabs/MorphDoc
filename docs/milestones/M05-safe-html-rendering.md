@@ -1,8 +1,8 @@
 ---
 title: M05 · 安全 HTML 解析、混合嵌套与 GitHub README 保真渲染
 type: milestone
-status: draft
-updated: 2026-12-23
+status: completed
+updated: 2026-12-24
 version_range: 0.10.0
 related:
   - "[[ROADMAP]]"
@@ -120,7 +120,7 @@ related:
 ### 阶段 3 · 迁出 `markdown-kit` 与全端贯通
 
 - [x] 整包迁出至 `TidaltoLabs/markdown-kit`（全 15 仓 / 16 公开包锁步 `v0.9.0`），完成 L1/L2 联动适配与 `morphdoc-server` `v0.9.0` 同步发版，确认 `U2`、`U4` 验证结果（含方案 C `htmlMode` 5 道真实 Pandoc 3.9.0.2 门禁）。
-- [x] MorphDoc 移除本地孵化目录 `packages/markdown-html`、`local-html-bridge.ts` 与重复融合渲染器，恢复 `C16` 纯 npm `0.9.0` 消费，补齐 Web/Server/Desktop/E2E 测试门禁（导出设置 UI 与 `v0.10.0` 发版待后续按需推进）。
+- [x] MorphDoc 移除本地孵化目录 `packages/markdown-html`、`local-html-bridge.ts` 与重复融合渲染器，恢复 `C16` 纯 npm `0.9.0` 消费，补齐 Web/Server/Desktop/E2E 测试门禁并完成 [PR #57](https://github.com/TidaltoLabs/MorphDoc/pull/57) 全 15/15 项跨三平台验收与 `v0.10.0` 正式发版。
 
 ---
 
@@ -138,4 +138,5 @@ related:
 - `2026-12-23 · 阶段 0`：完成公开调研报告 [[03-html-rendering-and-sanitization]]、架构决策 [[D4-safe-html-rendering-architecture]]、架构校准 [[A1-rendering-packages]] `draft-v9`（`C30`–`C35`）与本里程碑建制，待用户确认启动阶段 1（`packages/markdown-html` 独立孵化）。
 - `2026-12-23 · 阶段 1`：在 `packages/markdown-html` 完成 `@tidaltolabs/markdown-html` 独立 L0 核心引擎孵化（`.`、`./css`、`./assets`、`./styles.css` 四子路径、`dist/` 总体积 `416K`，确认 `U1` 轻量 ESM 产物合规）；实现 CommonMark 围栏保护扫描器与显式渲染围栏、8 类混合嵌套预处理器与 `parse5` 平衡规整、`css-tree` 顺序保真合并与 AST 级 Scoped `<style>` 编译（含防伪造幂等校验）、GitHub README 7 大适配与图片抽取回写；6 组共 35 项测试（含真实仓库 `README.md` 黄金校验、红队 XSS/CSS 混淆/SVG 攻击与大规模性能基准 `U3` 耗时 `~10ms`）全绿，覆盖率达 lines `86.44%` / statements `86.47%` / functions `90.35%` / branches `74.60%`。待用户确认后进入阶段 2（Storybook 目视评审沙箱）。
 - `2026-12-23 · 阶段 2`：在 `packages/ui/stories/` 落地隔离式 Storybook 目视评审沙箱（`07-M05-Html-Sandbox.stories.tsx` 与 `m05-html-samples.ts`，所有新增依赖仅置于 `devDependencies` 并保持 Storybook 产物零 `zod`），涵盖真实仓库 `README.md`、8 类混合嵌套、Scoped 卡片围栏、6 层冲突合并与红队安全 5 组预设及诊断/纯文本大纲/有效图片资源观察栏；使用真实 Chrome 对 4 套文档主题与宣纸/端砚双外壳完成几何断言与截图目视核验，反哺修复 3 项样式细节（补充 `[data-align]` 低优先级兜底使 `style > align > data-align` 视觉兑现、`[align="center"]` 归零 `text-indent: 0` 消除中文公文缩进偏右、`a:not([href])` 收敛裸链接外观），补充回归单测（`markdown-html` `36/36` 通过）并二次复验通过。待用户确认收敛定稿后启动阶段 3（迁出 `markdown-kit`）。
-- `2026-12-23 · 阶段 3`：完成 `TidaltoLabs/markdown-kit` 全 15 仓 / 16 公开包 `v0.9.0` 严格锁步发版（`658a0a9`）及 `TidaltoLabs/morphdoc-server` `v0.9.0`（`83f5c92`，`Release #51354102709`，npm + 双架构 `0.9.0` / `0.9.0-full` GHCR，含 `full` 容器 HTML DOCX 冒烟）；MorphDoc 清理 `packages/markdown-html/`、`local-html-bridge.ts` 与 `html-markdown-renderer.ts`，全工作区切换纯 npm `0.9.0` 消费，补齐 `html-and-docx-mode.test.ts`、`html-rendering.test.ts`、`engine-client.test.ts`、`docx-contract.test.ts` 与 `e2e/tests/html-rendering.spec.ts` 全链路门禁。
+- `2026-12-23 · 阶段 3`：完成 `TidaltoLabs/markdown-kit` 全 15 仓 / 16 公开包 `v0.9.0` 严格锁步发版（`658a0a9`）及 `TidaltoLabs/morphdoc-server` `v0.9.0`（`83f5c92`，`Release #51354102709`，npm + 双架构 `0.9.0` / `0.9.0-full` GHCR，含 `full` 容器 HTML DOCX 冒烟）；MorphDoc 清理 `packages/markdown-html/`、`local-html-bridge.ts` 与重复融合渲染器，全工作区切换纯 npm `0.9.0` 消费，补齐 `html-and-docx-mode.test.ts`、`html-rendering.test.ts`、`engine-client.test.ts`、`docx-contract.test.ts` 与 `e2e/tests/html-rendering.spec.ts` 全链路门禁。
+- `2026-12-24 · 验收封箱与正式发版`：修复桌面端 `css-tree` 动态 JSON 打包路径及两处 E2E 选择器回归后，[PR #57](https://github.com/TidaltoLabs/MorphDoc/pull/57) 全部 15/15 项跨三平台检查（含三平台 `Web E2E`、Linux 7 张视觉基线与三平台 `Electron Smoke`）全绿并合入 `main`，完成 `v0.10.0` 版本标定、发行说明定稿与正式标签发布。

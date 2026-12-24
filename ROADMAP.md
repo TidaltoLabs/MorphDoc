@@ -2,7 +2,7 @@
 title: MorphDoc 路线图
 type: roadmap
 status: active
-updated: 2026-12-23
+updated: 2026-12-24
 related:
   - "[[AGENTS]]"
   - "[[CHANGELOG]]"
@@ -30,7 +30,7 @@ related:
 | **M04 维护轮次** | `0.9.2` | 修复编辑区滚动容器错位导致的同步滚动失效及末尾标题锚点底端截断缺陷，并补齐单测与真实滚轮 E2E 回归守护 | ✅ 已发布 | [PR #51](https://github.com/TidaltoLabs/MorphDoc/pull/51) · [0.9.2 发行说明](docs/releases/v0.9.2.md) |
 | **M04 维护轮次** | `0.9.3` | 升级并精确锁定 `markdown-kit@0.8.2` 与 `morphdoc-server@0.8.2` 基座，收编 7 份重复纯协议源文件与运行时包装（净删减 4,223 行），Storybook 实现彻底零 `zod` | ✅ 已发布 | [PR #53](https://github.com/TidaltoLabs/MorphDoc/pull/53) · [0.9.3 发行说明](docs/releases/v0.9.3.md) |
 | **M04 维护轮次** | `0.9.4` | 升级 Electron 至 `43.10.1` 修复 `webContents.print()` 忽略 `duplexMode` 与 `printBackground` 的上游缺陷，并修复 `PrintDialog` 异步总页数更新重置用户参数的竞态 | ✅ 已发布 | [PR #55](https://github.com/TidaltoLabs/MorphDoc/pull/55) · [0.9.4 发行说明](docs/releases/v0.9.4.md) |
-| **M05** · [[M05-safe-html-rendering]] | `0.10.0` | 安全 HTML 解析、8 类 Markdown ↔ HTML 混合嵌套、6 层语义覆盖合并与方案 C DOCX 路由（已完成 `markdown-kit@0.9.0` 与 `morphdoc-server@0.9.0` 发布，MorphDoc 已切换纯 npm `0.9.0` 消费待提交验收） | 🔄 进行中 | [[03-html-rendering-and-sanitization]] · [[D4-safe-html-rendering-architecture]] |
+| **M05** · [[M05-safe-html-rendering]] | `0.10.0` | 安全 HTML 解析、8 类 Markdown ↔ HTML 混合嵌套、6 层语义覆盖合并与方案 C DOCX 路由（`markdown-kit@0.9.0` 与 `morphdoc-server@0.9.0` 全链路切换与三平台验收完成） | ✅ 已发布 | [[03-html-rendering-and-sanitization]] · [[D4-safe-html-rendering-architecture]] · [PR #57](https://github.com/TidaltoLabs/MorphDoc/pull/57) · [0.10.0 发行说明](docs/releases/v0.10.0.md) |
 | 首个稳定大版本 | `1.0.0` | 达成正式对外稳定接口与全端能力完备基线 | ⏳ 待规划 | — |
 
 状态图例：`⏳ 待规划 / 待开工` · `🔄 进行中` · `✅ 已验收 / 已发布` · `⛔ 阻塞`
@@ -79,3 +79,4 @@ related:
 | 2026-12-19 | 签发 `M04` 维护版 `0.9.3`（升级并精确锁定 `markdown-kit@0.8.2` 与 `morphdoc-server@0.8.2`，全栈瘦身净删减 4,223 行，Storybook 实现彻底零 `zod`） |
 | 2026-12-21 | 签发 `M04` 维护版 `0.9.4`（升级 Electron 至 `43.10.1` 修复桌面端双面打印与背景打印失效，并修复 `PrintDialog` 异步页数更新重置用户参数竞态） |
 | 2026-12-23 | 启动 `M05`（绑定 `0.10.0`），落盘 `[[03-html-rendering-and-sanitization]]`、`[[D4-safe-html-rendering-architecture]]` 与 `[[A1-rendering-packages]]` `draft-v9`（`C30`–`C35`） |
+| 2026-12-24 | `M05` 验收封箱并正式发布 `0.10.0`（PR #57 全 15/15 项跨三平台检查通过，清理本地孵化包并锁定纯 npm `markdown-kit@0.9.0` / `morphdoc-server@0.9.0`） |

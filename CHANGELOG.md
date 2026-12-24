@@ -9,6 +9,18 @@ GitHub Release 页面正文的基础；构建产物、校验和及详细验收�
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-24
+
+### 新增
+
+- 完成 M05 安全 HTML 渲染、8 类 Markdown ↔ HTML 混合嵌套、GitHub README 保真适配与方案 C DOCX 分级路由（`rawHtml`、`detailsMode`、`htmlMode`），全工作区切换并锁定 `markdown-kit@0.9.0` 与 `morphdoc-server@0.9.0`（容器基座 `ghcr.io/tidaltolabs/morphdoc-server:0.9.0-full`）([#57](https://github.com/TidaltoLabs/MorphDoc/pull/57))
+- 补齐全栈单元测试、Pandoc `3.9.0.2` 三模式回归与三平台 Playwright 安全 HTML 浏览器端到端门禁，清理本地孵化包 `packages/markdown-html/` 与重复桥接实现 ([#57](https://github.com/TidaltoLabs/MorphDoc/pull/57))
+
+### 修复
+
+- 修复 `apps/desktop/scripts/build-main.mjs` 打包 `css-tree` 动态 JSON `require` 导致的 Electron 三平台启动崩溃，并修正 `preview.spec.ts` 与 `html-rendering.spec.ts` 选择器回归 ([#57](https://github.com/TidaltoLabs/MorphDoc/pull/57))
+
+
 ## [0.9.4] - 2026-12-21
 
 ### 修复
