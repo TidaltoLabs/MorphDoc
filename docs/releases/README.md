@@ -2,7 +2,7 @@
 title: MorphDoc 发行说明索引
 type: index
 status: active
-updated: 2026-12-21
+updated: 2026-12-24
 ---
 
 # MorphDoc 发行说明索引
@@ -11,6 +11,7 @@ updated: 2026-12-21
 
 | 版本 | 发布文档 | 说明 |
 | --- | --- | --- |
+| `0.10.0` | [v0.10.0](v0.10.0.md) | `M05` 安全 HTML 解析、8 类混合嵌套、GitHub README 保真渲染与方案 C DOCX 分级路由（纯 npm `0.9.0`） |
 | `0.9.4` | [v0.9.4](v0.9.4.md) | 升级 Electron 至 `43.10.1` 修复桌面端双面打印与背景打印失效，并修复 `PrintDialog` 异步重置参数竞态 |
 | `0.9.3` | [v0.9.3](v0.9.3.md) | 升级并精确锁定 `markdown-kit@0.8.2` / `morphdoc-server@0.8.2`，全栈瘦身收编（净删减 4,223 行）与 Storybook 零 `zod` |
 | `0.9.2` | [v0.9.2](v0.9.2.md) | 修复编辑与预览同步滚动失效及底端锚点截断问题，补齐真实滚轮 E2E 回归守护 |

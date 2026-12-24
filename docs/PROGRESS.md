@@ -2,12 +2,17 @@
 title: 墨呈实时进度与交接日志
 type: progress
 status: active
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # 墨呈进度
 
-最后更新：2026-12-23
+最后更新：2026-12-24
+
+## v0.10.0 正式发布：M05 安全 HTML 渲染、混合嵌套与 DOCX 分级路由（2026-12-24）
+
+- **PR #57 全绿合入与回归修复**：修复 `apps/desktop/scripts/build-main.mjs` 中 `css-tree` 动态 JSON `require` 打包路径问题（增加 `cssTreeStaticJsonPlugin` 静态内联），同步修复 `e2e/tests/preview.spec.ts`（兼容 `color: transparent`）与 `e2e/tests/html-rendering.spec.ts`（兼容分页代码块容器并将危险标签零残留断言限定至 `#preview-root`）。PR [#57](https://github.com/TidaltoLabs/MorphDoc/pull/57) 全部 **15/15 项跨三平台检查通过**（含三平台 `Web E2E`、Linux 7 张视觉基线与三平台 `Electron Smoke`），已以标准 Squash 合入 `main`。
+- **发版定稿与门禁验证**：完成 `0.10.0` 版本标定、[v0.10.0 发行说明](releases/v0.10.0.md)、[CHANGELOG.md](../CHANGELOG.md)、[ROADMAP.md](../ROADMAP.md)、[发行说明索引](releases/README.md) 与 [M05 里程碑](milestones/M05-safe-html-rendering.md) 封箱更新，通过 `node scripts/version.mjs check --tag v0.10.0 --release`、`pnpm run docs:check` 与 `pnpm run ci:local` 后经 `release/v0.10.0` 发版 PR 合入 `main` 并推送 `v0.10.0` 注释标签触发 `Release` 流水线。
 
 ## M05（`0.10.0`）阶段 3：`markdown-kit@0.9.0` / `morphdoc-server@0.9.0` 正式上线与 MorphDoc 纯 npm 切换收口（2026-12-23）
 
