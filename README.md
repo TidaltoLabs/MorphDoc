@@ -108,7 +108,7 @@
 
 ## 系统架构与技术栈
 
-MorphDoc 采用 **「公有底层基座 + 徽墨黛青同构壳层 + 极简平台集成」** 单向分层架构，严格遵循 [Storybook 设计先行（§6.5）](AGENTS.md#65-storybook-设计先行storybook-first-标准范式) 与 `.md-ui-root` / `#write` 双层样式物理隔离：
+MorphDoc 采用 **「公有底层基座 + 徽墨黛青同构壳层 + 极简平台集成」** 单向分层架构，严格遵循 [Storybook 设计先行](.agents/skills/storybook-ui-design/SKILL.md) 与 `.md-ui-root` / `#write` 双层样式物理隔离：
 
 ```mermaid
 flowchart LR
@@ -187,7 +187,7 @@ pnpm run storybook
 pnpm run desktop:dev
 ```
 
-> **开发约定**：所有视觉令牌、品牌图标与跨端壳层交互改动均遵循 [Storybook 设计先行规范（AGENTS.md §6.5）](AGENTS.md#65-storybook-设计先行storybook-first-标准范式)，须先在 `brand/` 与 `packages/ui/` 完成双主题校验与目视定稿后再同步回填 `apps/web` 与 `apps/desktop`。
+> **开发约定**：所有视觉令牌、品牌图标与跨端壳层交互改动均遵循 [Storybook 设计先行规范](.agents/skills/storybook-ui-design/SKILL.md)，须先在 `brand/` 与 `packages/ui/` 完成双主题校验与目视定稿后再同步回填 `apps/web` 与 `apps/desktop`。
 
 ### 多平台桌面端打包
 

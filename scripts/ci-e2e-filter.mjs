@@ -32,13 +32,16 @@ export function isAlwaysNonRuntimeDocPath(rawPath) {
   if (/^docs\//u.test(normalized)) {
     return true;
   }
+  if (/^\.agents\//u.test(normalized) || /^\.claude\//u.test(normalized)) {
+    return true;
+  }
   if (/^\.github\/ISSUE_TEMPLATE\//u.test(normalized)) {
     return true;
   }
   if (normalized === "themes/THEME_NOTICE.md") {
     return true;
   }
-  return /^(?:README|AGENTS|ROADMAP|CHANGELOG|LICENSE|NOTICE)(?:\.md)?$/u.test(
+  return /^(?:README|AGENTS|CLAUDE|ROADMAP|CHANGELOG|LICENSE|NOTICE)(?:\.md)?$/u.test(
     normalized
   );
 }

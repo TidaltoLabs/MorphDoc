@@ -2,13 +2,13 @@
 title: 分页适配层
 type: guide
 status: active
-updated: 2026-12-15
+updated: 2026-12-25
 ---
 
 # 分页适配层
 
 本文记录 Paged.js 的浏览器行为、分页守卫和已知限制。通用实现和源码测试已统一迁出并沉淀至 `@tidaltolabs/paging-engine` 与 `@tidaltolabs/markdown-document`（原 `packages/preview-engine` 已收口移除），由宿主通过 `DocumentPreviewRuntime` 传入载荷、主题和渲染目标。
-预览与 PDF 的一致性要求见开发规约。 [独立分页仓库](https://github.com/TidaltoLabs/paging-engine) · [AGENTS.md §6.1](../AGENTS.md#61-预览与-pdf-一致性)
+预览与 PDF 的一致性要求见开发规约。 [独立分页仓库](https://github.com/TidaltoLabs/paging-engine) · [pdf-render-and-themes](../.agents/skills/pdf-render-and-themes/SKILL.md)
 
 ## 1. 为什么需要适配层
 

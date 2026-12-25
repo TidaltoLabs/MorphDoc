@@ -2,7 +2,7 @@
 title: A1 · 通用渲染包设计
 type: architecture
 status: draft-v9
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 # A1 · 通用渲染包设计
@@ -16,12 +16,12 @@ MorphDoc 将主题、分页和 PDF 导出作为三套可独立安装的能力，
 | C1 | 通用包的公开入口由独立宿主调用。主题、分页和 PDF 核心的依赖图中均无 MorphDoc 应用或工作区包。 | 工程 | 独立包系列目标 |
 | C2 | `paging-engine` 接受浏览器 DOM、样式和已解析的页面配置。Markdown 语法和围栏渲染由外层适配。 | 工程 | 通用 HTML 分页目标 |
 | C3 | Mermaid、ECharts 和普通图片使用同一个实例级注册表。同类内容的匹配键唯一，注册冲突在启动时报告。 | 工程 | 统一注册方案 |
-| C4 | 扩展按自身契约校验配置。宿主注册加载器，并决定文档可覆盖的字段及运行限制。 | 工程 | 统一注册方案与 [MorphDoc 安全约束](../../AGENTS.md#63-安全与隐私) |
+| C4 | 扩展按自身契约校验配置。宿主注册加载器，并决定文档可覆盖的字段及运行限制。 | 工程 | 统一注册方案与 [MorphDoc 安全约束](../../.agents/skills/pdf-render-and-themes/SKILL.md) |
 | C5 | 普通图片、SVG 和 Canvas 产物共用一次媒体布局计算。尺寸使用 CSS 像素，媒体所在的行内、块级或容器上下文由布局输入表达。 | 工程 | 统一媒体布局方案 |
 | C6 | Paged.js 0.4.3 将 handler 注册写入模块级列表。 | 客观 | [Paged.js 0.4.3 注册源码](https://raw.githubusercontent.com/pagedjs/pagedjs/v0.4.3/src/utils/handlers.js) |
 | C7 | 区域测量产生局部约束，整篇文档统一确定断点、页码和媒体回填。回填后重新检查内容守恒。 | 工程 | [现有分页适配层](../PAGINATION.md#3-三层结构) |
-| C8 | 主题包提供样式、资源和可选版式建议。宿主将建议解析为页面配置，显式页面设置优先。 | 工程 | [主题规范](../../AGENTS.md#62-主题扩展)与[现有导出设置](../../apps/web/src/theme-margins.ts) |
-| C9 | 分页预览与 PDF 使用同一份文档、主题、页面配置和分页运行时。PDF 由宿主选定的 Chromium 驱动输出。 | 工程 | [预览与 PDF 一致性](../../AGENTS.md#61-预览与-pdf-一致性)及现有双端导出 |
+| C8 | 主题包提供样式、资源和可选版式建议。宿主将建议解析为页面配置，显式页面设置优先。 | 工程 | [主题规范](../../.agents/skills/pdf-render-and-themes/SKILL.md)与[现有导出设置](../../apps/web/src/theme-margins.ts) |
+| C9 | 分页预览与 PDF 使用同一份文档、主题、页面配置和分页运行时。PDF 由宿主选定的 Chromium 驱动输出。 | 工程 | [预览与 PDF 一致性](../../.agents/skills/pdf-render-and-themes/SKILL.md)及现有双端导出 |
 | C10 | `markdown-it` 的 `render(src, env)` 同步返回 HTML。 | 客观 | [markdown-it 14.3.3 渲染入口](https://raw.githubusercontent.com/markdown-it/markdown-it/14.3.3/lib/index.mjs) |
 
 分页引擎通过固定桥接层注册 Paged.js handler，按当前分页实例分派。Markdown 解析侧同步生成可序列化的块描述，浏览器侧异步加载和渲染。
@@ -273,7 +273,7 @@ MorphDoc 通过 Markdown 围栏插件和分页适配器调用图表库的公开�
 | C30 | 普通代码围栏（```` ```html ````、```` ```xml ````、```` ```jsx ````、```` ```vue ````、```` ```markdown ```` 等）与行内反引号必须由词法保护扫描器提前锁定，100% 按源代码高亮或原样展示，严禁参与 HTML 渲染或混合预处理；仅显式渲染围栏（```` ```html preview ````、```` ```html render ````、```` ```html-preview ````、```` ```{=html} ````）渲染为独立 `.md-html-block` 容器。 | 工程 | [[03-html-rendering-and-sanitization]] §3.3 与 [[D4-safe-html-rendering-architecture]] |
 | C31 | Markdown ↔ HTML 双向混合解析必须严格遵循 8 类处置矩阵：安全块级语义容器支持带空行、无空行或 `markdown="1\|block\|span"` 混合解析并剥离 ≥4 空格美化公共缩进；`<pre>`、`<code>`、`<style>`、`<svg>`、`<textarea>` 及全部属性值严格豁免；在 AST 规整与标准 HTML5 解析层提前消除 `<p>` 内块级元素、嵌套 `<a>`、重复主标题语义与未闭合标签泄漏。 | 工程 | [[03-html-rendering-and-sanitization]] §3.1–3.3 |
 | C32 | 重复声明语义必须遵循 6 层确定性级联优先级（`宿主安全与分页红线 > 用户合法内联 style > 围栏 Scoped style > HTML 显式表现属性归一化层 > Markdown 语义默认层 > 主题默认 CSS`）。内联 `style` 与围栏 `<style>` 须经 `css-tree` 按原始声明顺序校验，保留简写与长写相对顺序、同属性取 Last-Valid-Wins（非法剔除时回退前值）、统一剥离 `!important` 并产出诊断；围栏样式隔离严禁使用 Shadow DOM，必须采用 AST 级 Scoped CSS 选择器前缀重写。 | 工程 | [[03-html-rendering-and-sanitization]] §4、§6 与 Paged.js `0.4.3` 分页兼容前提 |
-| C33 | GitHub 开源仓库 README 一级适配（`#gh-light-mode-only`/`#gh-dark-mode-only` 与 `<picture>` 深浅双图择一裁剪、徽章行 `.md-html-badge-row` 行内防拉伸防竖排、`align`/`valign`/`width`/`height`/`colspan`/`rowspan`/`border` 抗主题覆盖、双栏对比布局表、`<video>`/`<audio>` 静态降级）由 `@tidaltolabs/markdown-html` 统一承载；全部有效 HTML `<img src>` 与命中分支 `<source srcset>` 必须并入 `imageSourceMap` 并沿用既有 SSRF/路径穿越/SVG 安全防线。 | 工程 | [[03-html-rendering-and-sanitization]] §5–6 与 [MorphDoc 安全约束](../../AGENTS.md#63-安全与隐私) |
+| C33 | GitHub 开源仓库 README 一级适配（`#gh-light-mode-only`/`#gh-dark-mode-only` 与 `<picture>` 深浅双图择一裁剪、徽章行 `.md-html-badge-row` 行内防拉伸防竖排、`align`/`valign`/`width`/`height`/`colspan`/`rowspan`/`border` 抗主题覆盖、双栏对比布局表、`<video>`/`<audio>` 静态降级）由 `@tidaltolabs/markdown-html` 统一承载；全部有效 HTML `<img src>` 与命中分支 `<source srcset>` 必须并入 `imageSourceMap` 并沿用既有 SSRF/路径穿越/SVG 安全防线。 | 工程 | [[03-html-rendering-and-sanitization]] §5–6 与 [MorphDoc 安全约束](../../.agents/skills/pdf-render-and-themes/SKILL.md) |
 | C34 | `@tidaltolabs/markdown-html` 必须保持纯粹 L0 零宿主耦合（严禁依赖 `apps/*` 或其他产品包，与 `C1` 一致），提供 `.`、`./css`、`./assets`、`./styles.css` 四个标准子路径导出。阶段 1–2 允许按 [[D4-safe-html-rendering-architecture]] 暂驻 `packages/markdown-html` 本地孵化并用 Storybook 沙箱收敛；定稿迁出至 `TidaltoLabs/markdown-kit` 并完成锁步发版后，须移除本地孵化目录以完全恢复 `C16` 纯 npm 锁文件消费。 | 工程 | [[D4-safe-html-rendering-architecture]] 与 `C1` / `C16` |
 | C35 | 多格式输出保持语义一致：连续预览、分页预览与 PDF 共享同一清洗后 `#write` DOM 与分页运行时（`C9`），分页引擎图片就绪等待须覆盖全部有效 HTML `<img>`；`<details>` 支持连续预览折叠与打印/PDF 默认展开双态；大纲、滚动同步锚点与封面 `firstBodyHeading` 须剥离标题内联 HTML 仅保留纯文本；DOCX 管线按复杂度分流（简单语义 HTML 走 Pandoc 原生转换，复杂围栏 HTML 块走浏览器高清截图嵌入）。 | 工程 | [[03-html-rendering-and-sanitization]] §1、§5 与 `C9` |
 
