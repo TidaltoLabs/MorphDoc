@@ -2,7 +2,7 @@
 title: A2 · 同构产品外壳与直连打印架构
 type: architecture
 status: draft-v4
-updated: 2026-12-16
+updated: 2026-12-25
 ---
 
 # A2 · 同构产品外壳与直连打印架构
@@ -13,12 +13,12 @@ updated: 2026-12-16
 
 | 编号 | 约束 | 类型 | 来源 |
 | --- | --- | --- | --- |
-| C17 | 品牌图标与徽墨黛青深浅双套设计令牌以 `brand/` 为唯一事实源，`@tidaltolabs/morphdoc-ui`（`packages/ui`）为 Web 与桌面端唯一壳层组件库；UI 令牌与跨端壳层变更必须先在 Storybook 完成评审定稿后再回填宿主。 | 工程 | [[D3-storybook-first-ui-design-system]] 与 [开发规约 §6.5](../../AGENTS.md#65-storybook-设计先行storybook-first-标准范式) |
-| C18 | 产品外壳样式严格限定在 `.md-ui-root` 作用域与 `--md-ui-*` / `--md-brand-*` CSS 变量层，与 `preview-frame.html` 内 `#write` 文档主题 CSS 物理隔离，不得改动预览与 PDF 的文档排版几何。 | 工程 | [[A1-rendering-packages]] C9 与 [开发规约 §6.1](../../AGENTS.md#61-预览与-pdf-一致性) |
+| C17 | 品牌图标与徽墨黛青深浅双套设计令牌以 `brand/` 为唯一事实源，`@tidaltolabs/morphdoc-ui`（`packages/ui`）为 Web 与桌面端唯一壳层组件库；UI 令牌与跨端壳层变更必须先在 Storybook 完成评审定稿后再回填宿主。 | 工程 | [[D3-storybook-first-ui-design-system]] 与 [Storybook 设计先行](../../.agents/skills/storybook-ui-design/SKILL.md) |
+| C18 | 产品外壳样式严格限定在 `.md-ui-root` 作用域与 `--md-ui-*` / `--md-brand-*` CSS 变量层，与 `preview-frame.html` 内 `#write` 文档主题 CSS 物理隔离，不得改动预览与 PDF 的文档排版几何。 | 工程 | [[A1-rendering-packages]] C9 与 [预览与 PDF 一致性](../../.agents/skills/pdf-render-and-themes/SKILL.md) |
 | C19 | 工作台默认采用「预览优先」单中心布局（源码编辑区默认折叠），通过 `HostPlatformProvider` 注入宿主能力矩阵适配平台差异，不按平台分叉页面组件树。 | 工程 | [[D3-storybook-first-ui-design-system]] |
 | C20 | 所有液态玻璃（backdrop blur）、水墨晕染 SVG 滤镜与连续过渡动效必须受根属性 `data-md-effects="liquid" \| "reduced"` 控制；处于 `reduced` 或系统 `prefers-reduced-motion: reduce` 时，滤镜与连续帧动画均关闭并直落可读静态表面。 | 工程 | [[D3-storybook-first-ui-design-system]] |
 | C21 | macOS Electron 窗口使用 `titleBarStyle: "hiddenInset"` 复用系统红绿灯并保留左侧安全区；Windows Electron 窗口使用 `titleBarStyle: "hidden"` 保留原生 DWM 窗框与贴边分屏，通过受 Origin 校验的 IPC 驱动标题栏窗口控件；Linux 保持原生系统标题栏。 | 客观 | Electron `BrowserWindow` 平台差异与 `apps/desktop/src/desktop-application-controller.ts` |
-| C22 | Web 与 Desktop 均须提供「不向用户导出目录落盘 PDF、直接通过 PDF 分页引擎拉起系统打印」能力：Desktop 由 `ElectronPdfGenerator` 复用 `preview-frame.html?target=pdf` 会话就绪后调用 `webContents.print()`；Web 复用 `/api/pdf`（含同输入缓存）流经内存同源隐藏 `<iframe>` 拉起打印，并在浏览器拦截 PDF 打印时降级调用分页预览帧 `window.print()`。 | 工程 | [[A1-rendering-packages]] C9 与 [开发规约 §6.1](../../AGENTS.md#61-预览与-pdf-一致性)、[§6.3](../../AGENTS.md#63-安全与隐私) |
+| C22 | Web 与 Desktop 均须提供「不向用户导出目录落盘 PDF、直接通过 PDF 分页引擎拉起系统打印」能力：Desktop 由 `ElectronPdfGenerator` 复用 `preview-frame.html?target=pdf` 会话就绪后调用 `webContents.print()`；Web 复用 `/api/pdf`（含同输入缓存）流经内存同源隐藏 `<iframe>` 拉起打印，并在浏览器拦截 PDF 打印时降级调用分页预览帧 `window.print()`。 | 工程 | [[A1-rendering-packages]] C9 与 [渲染一致性与安全约束](../../.agents/skills/pdf-render-and-themes/SKILL.md) |
 
 ## 二、模块与依赖方向
 
@@ -70,7 +70,7 @@ flowchart LR
 
 ## 四、用户界面偏好与配置映射数据模型
 
-遵循 [开发规约 §6.3](../../AGENTS.md#63-安全与隐私)，服务端与桌面端均不建立用户文档或操作历史数据库；外观偏好仅在浏览器/渲染进程本地 `localStorage` 轻量存储，结构如下（`JSON` Schema 无强绑定数据库 DDL，无持久用户文档记录）：
+遵循 [安全与隐私约束](../../.agents/skills/pdf-render-and-themes/SKILL.md)，服务端与桌面端均不建立用户文档或操作历史数据库；外观偏好仅在浏览器/渲染进程本地 `localStorage` 轻量存储，结构如下（`JSON` Schema 无强绑定数据库 DDL，无持久用户文档记录）：
 
 | `localStorage` 键 | 允许值域 | 默认值逻辑 | 损坏/未知值回退 |
 | --- | --- | --- | --- |
@@ -129,7 +129,7 @@ flowchart TD
 | C23 | **单向标题锚点滚动同步（默认关闭）**：`LiquidRail` 仅在 `editorOpen === true` 时显示滚动绑定开关且默认关闭（双方独立滚动）；开启后仅允许左侧 Markdown 编辑区通过标题锚点分段线性插值（无标题时回退比例插值）单向驱动右侧预览滚动，禁止预览滚动反向拉扯编辑区。 | 工程 | [[02-m04-workbench-studios-and-sync]] 与用户交互约定 |
 | C24 | **三态湿墨大纲胶囊与非挤压舞台**：`DocumentOutlinePanel` 支持「隐藏 ↔ 左上角湿墨水滴胶囊 ↔ 图钉常驻面板」三态流转（未固定时在预览舞台左上角以湿墨水滴轻栖，悬停润开、点击跳转或移出后自动回落水滴，随 `uiEffects` 自动降级；展开分栏时随分栏右移且底部保留安全高度），不得挤压居中 A4 纸张舞台或遮挡底部悬浮指挥条。 | 工程 | [[A2-isomorphic-ui-shell]] C18、C20 与 [[02-m04-workbench-studios-and-sync]] |
 | C25 | **统一可视化工作室插槽、场景化快捷工具、封面按需显隐与选择符兼容**：`VisualBlockStudioDialog` 为 Front Matter（覆盖默认与 `DocumentProfile` 四类扩展形态）、Mermaid（按图类型切换专属元素栏与流向开关）、ECharts（严格对齐 `@tidaltolabs/markdown-echarts` 的 `version: 1` + `option:` 协议读写标题/图注/图例/轴单位/双 Y 轴/数值标签）与 KaTeX 数学公式（三分组快捷符号）提供统一居中双栏弹窗，在 `@tidaltolabs/morphdoc-ui` 内只暴露 `renderPreview` 渲染插槽与 `diagnostics` 状态，不引入重型图表或公式运行库；预览正文顶部不额外展示非封面主题元数据横块，支持封面的主题由引擎渲染独立封面页并在 `PreviewStage` 底部指挥条按主题 `supportsCover` 能力按需显现「开启/关闭封面页」切换按钮；`MarkdownToolbar` 必须保留既有 `aria-label` 与 `command-*` 类名供既有端到端测试稳定定位。 | 工程 | [[A2-isomorphic-ui-shell]] 模块边界与 [[02-m04-workbench-studios-and-sync]] |
-| C26 | **单源源码回写与 `#write` 隔离延展**：工作室弹窗与 CodeMirror 围栏快捷入口只向当前编辑器回写规范化 Markdown/YAML 文本并交由公有渲染管线重绘，不得直接修改 `preview-frame.html` 内 `#write` DOM 节点或维护第二套解析逻辑。 | 工程 | [[A2-isomorphic-ui-shell]] C18 与 [开发规约 §6.1](../../AGENTS.md#61-预览与-pdf-一致性) |
-| C27 | **剪贴板贴图零历史与受控路径边界**：`Ctrl/⌘+V` 贴图在 Web 端以当前会话内存 `MarkdownImageResource[]` 流转，不建立服务端文件库；在 Desktop 端必须经 Origin 校验的 `DESKTOP_SAVE_PASTED_IMAGE` IPC 写入当前已保存文档同级受控 `assets/` 子目录并校验扩展名与大小上限，未关联本地路径的草稿回退内存资源且严禁路径穿越。 | 工程 | [开发规约 §6.3](../../AGENTS.md#63-安全与隐私) 与 [[02-m04-workbench-studios-and-sync]] |
+| C26 | **单源源码回写与 `#write` 隔离延展**：工作室弹窗与 CodeMirror 围栏快捷入口只向当前编辑器回写规范化 Markdown/YAML 文本并交由公有渲染管线重绘，不得直接修改 `preview-frame.html` 内 `#write` DOM 节点或维护第二套解析逻辑。 | 工程 | [[A2-isomorphic-ui-shell]] C18 与 [预览与 PDF 一致性](../../.agents/skills/pdf-render-and-themes/SKILL.md) |
+| C27 | **剪贴板贴图零历史与受控路径边界**：`Ctrl/⌘+V` 贴图在 Web 端以当前会话内存 `MarkdownImageResource[]` 流转，不建立服务端文件库；在 Desktop 端必须经 Origin 校验的 `DESKTOP_SAVE_PASTED_IMAGE` IPC 写入当前已保存文档同级受控 `assets/` 子目录并校验扩展名与大小上限，未关联本地路径的草稿回退内存资源且严禁路径穿越。 | 工程 | [安全与隐私约束](../../.agents/skills/pdf-render-and-themes/SKILL.md) 与 [[02-m04-workbench-studios-and-sync]] |
 | C28 | **通用湿墨水滴原语与编辑区围栏自动显隐导航**：三态悬浮水滴面板（`FloatingDropletPanel`）以最近 `.md-ui-root` 作用域语义变量控制明暗主题且禁止主题后代穿透选择器，支持左右双向径向扩散与 `reduced` 降级，同时承担预览大纲（`DocumentOutlinePanel`）与编辑区右上角围栏直达（`FenceBlockNavigator`）；文档无任何可编辑围栏块时 `FenceBlockNavigator` 须彻底隐去，不占位、不留空壳。 | 工程 | [[A2-isomorphic-ui-shell]] C20、C24 与 [[D3-storybook-first-ui-design-system]] |
-| C29 | **预览图类右键菜单与双端高清导出分流**：在快速分页、连续预览及工作室预览区中针对 Mermaid、ECharts 与普通图片提供的「复制图片 / 复制矢量 SVG / 另存为高清图片 / 在工作室中编辑」能力，由同源隔离消息与宿主浮层 `PreviewMediaContextMenu` / `AssetExportDialog` 统一承担，严禁污染 `#write` DOM 排版几何；「复制图片（PNG）」优先走本地 SVG/图片高分栅格化以满足浏览器剪贴板用户激活时效（纯 HTTP 环境不可写剪贴板时自动降级下载提示，Desktop 走 `clipboard.writeImage`）；「另存为高清图片」Web 端通过薄壳 BFF 透传 `morphdoc-server@0.6.0` `/api/v1/render/*` 预设能力，Desktop 端走本地离线高分渲染与原生保存对话框；精确 PDF 预览模式因渲染为栅格页面，诚实限定不支持图类 DOM 右键并提示切换模式或从工作室导出。 | 工程 | [[A2-isomorphic-ui-shell]] C18、[[02-m04-workbench-studios-and-sync]] S6 与 [开发规约 §6.1](../../AGENTS.md#61-预览与-pdf-一致性) |
+| C29 | **预览图类右键菜单与双端高清导出分流**：在快速分页、连续预览及工作室预览区中针对 Mermaid、ECharts 与普通图片提供的「复制图片 / 复制矢量 SVG / 另存为高清图片 / 在工作室中编辑」能力，由同源隔离消息与宿主浮层 `PreviewMediaContextMenu` / `AssetExportDialog` 统一承担，严禁污染 `#write` DOM 排版几何；「复制图片（PNG）」优先走本地 SVG/图片高分栅格化以满足浏览器剪贴板用户激活时效（纯 HTTP 环境不可写剪贴板时自动降级下载提示，Desktop 走 `clipboard.writeImage`）；「另存为高清图片」Web 端通过薄壳 BFF 透传 `morphdoc-server@0.6.0` `/api/v1/render/*` 预设能力，Desktop 端走本地离线高分渲染与原生保存对话框；精确 PDF 预览模式因渲染为栅格页面，诚实限定不支持图类 DOM 右键并提示切换模式或从工作室导出。 | 工程 | [[A2-isomorphic-ui-shell]] C18、[[02-m04-workbench-studios-and-sync]] S6 与 [预览与 PDF 一致性](../../.agents/skills/pdf-render-and-themes/SKILL.md) |

@@ -13,6 +13,15 @@ test("识别纯文档与治理白名单路径，绝不误放行代码或夹具�
   assert.equal(isAlwaysNonRuntimeDocPath("CHANGELOG.md"), true);
   assert.equal(isAlwaysNonRuntimeDocPath("ROADMAP.md"), true);
   assert.equal(isAlwaysNonRuntimeDocPath("AGENTS.md"), true);
+  assert.equal(isAlwaysNonRuntimeDocPath("CLAUDE.md"), true);
+  assert.equal(
+    isAlwaysNonRuntimeDocPath(".agents/skills/storybook-ui-design/SKILL.md"),
+    true
+  );
+  assert.equal(
+    isAlwaysNonRuntimeDocPath(".claude/skills/storybook-ui-design"),
+    true
+  );
   assert.equal(isAlwaysNonRuntimeDocPath("themes/THEME_NOTICE.md"), true);
 
   // 夹具与业务目录中的 Markdown 必须继续触发 E2E
@@ -73,6 +82,18 @@ test("纯文档 PR 与仅改 version + 发行说明的发版 PR 判定跳过重�
         : { baseText: baseDesktop, headText: headDesktop }
   });
   assert.equal(releaseDecision.runE2E, false);
+
+  const skillGovernanceDecision = shouldRunE2E({
+    eventName: "pull_request",
+    changedFiles: [
+      "AGENTS.md",
+      "CLAUDE.md",
+      ".agents/skills/docs-and-release-gov/SKILL.md",
+      ".claude/skills/docs-and-release-gov"
+    ],
+    readBaseAndHead: () => ({})
+  });
+  assert.equal(skillGovernanceDecision.runE2E, false);
 });
 
 test("混入源码、夹具、工作流或非 version 的 package.json 修改时必须触发 E2E", () => {

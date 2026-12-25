@@ -2,7 +2,7 @@
 title: 开发工作流与 CI/CD
 type: guide
 status: active
-updated: 2026-12-16
+updated: 2026-12-25
 ---
 
 # 开发工作流与 CI/CD
@@ -17,7 +17,7 @@ updated: 2026-12-16
 - 功能、修复、文档和流水线改动都从 `main` 切出短命分支，命名使用
   `feat/*`、`fix/*`、`docs/*`、`ci/*` 等前缀。
 - Pull Request 使用 **Squash 合并**，保持 `main` 线性历史；合并提交信息即最终
-  提交信息，需符合 [AGENTS.md §8](../AGENTS.md)：英文前缀、简体中文正文。
+  提交信息，需符合 [docs-and-release-gov](../.agents/skills/docs-and-release-gov/SKILL.md)：英文前缀、简体中文正文。
 
 ```mermaid
 flowchart LR
